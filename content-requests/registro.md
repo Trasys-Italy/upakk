@@ -68,3 +68,28 @@
   - op 0 save calabria/gerace-borgo-normanno: created
   - op 1 translation calabria/gerace-borgo-normanno [en]: created
   - op 2 translation calabria/gerace-borgo-normanno [pl]: created
+- 2026-12-13T20:38:10Z · `20261213-1000-foto-pertinenti.json` · claude — Foto pertinenti (richiesta del titolare, 13/12/2026): 8 contenuti passano da una foto di ripiego a una foto Wikimedia Commons del soggetto; testi invariati, traduzioni EN/PL ripubblicate identiche per restare aggiornate
+  - op 0 save calabria/gerace-borgo-normanno: updated
+  - op 1 translation calabria/gerace-borgo-normanno [en]: updated
+  - op 2 translation calabria/gerace-borgo-normanno [pl]: updated
+  - op 3 save calabria/rossano-la-bizantina: updated
+  - op 4 translation calabria/rossano-la-bizantina [en]: updated
+  - op 5 translation calabria/rossano-la-bizantina [pl]: updated
+  - op 6 save calabria/storia-della-calabria: updated
+  - op 7 translation calabria/storia-della-calabria [en]: updated
+  - op 8 translation calabria/storia-della-calabria [pl]: updated
+  - op 9 save dispensa/olio-evo: updated
+  - op 10 translation dispensa/olio-evo [en]: updated
+  - op 11 translation dispensa/olio-evo [pl]: updated
+  - op 12 save dispensa/finocchietto: updated
+  - op 13 translation dispensa/finocchietto [en]: updated
+  - op 14 translation dispensa/finocchietto [pl]: updated
+  - op 15 save dispensa/conserve-di-mare: updated
+  - op 16 translation dispensa/conserve-di-mare [en]: updated
+  - op 17 translation dispensa/conserve-di-mare [pl]: updated
+  - op 18 save ricette/zuppa-di-castagne-e-fagioli: updated
+  - op 19 translation ricette/zuppa-di-castagne-e-fagioli [en]: updated
+  - op 20 translation ricette/zuppa-di-castagne-e-fagioli [pl]: updated
+  - op 21 save calabria/lingue-minoritarie-calabria: updated
+  - op 22 translation calabria/lingue-minoritarie-calabria [en]: updated
+  - op 23 translation calabria/lingue-minoritarie-calabria [pl]: updated
