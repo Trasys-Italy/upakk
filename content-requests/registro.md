@@ -64,3 +64,7 @@
   - op 0 save ricette/struncatura-acciughe-olive: created
   - op 1 translation ricette/struncatura-acciughe-olive [en]: created
   - op 2 translation ricette/struncatura-acciughe-olive [pl]: created
+- 2026-12-13T07:31:15Z · `20261213-0821-gerace-borgo-normanno.json` · claude — Domenica 13/12/2026: luogo da visitare in Calabria — Gerace (Locride, RC), IT/EN/PL
+  - op 0 save calabria/gerace-borgo-normanno: created
+  - op 1 translation calabria/gerace-borgo-normanno [en]: created
+  - op 2 translation calabria/gerace-borgo-normanno [pl]: created
