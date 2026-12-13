@@ -157,6 +157,7 @@ Attività residue TPS: confronto commit per commit con `Trasys-it/fotovoltaico-p
 | 06/12/2026 | calabria (luoghi, domenica) | rossano-la-bizantina | #118 |
 | 09/12/2026 | calabria (tradizioni, mercoledì) | zampogna-novena-di-natale | #132 |
 | 11/12/2026 | ricette (venerdì) | struncatura-acciughe-olive | #138 |
+| 13/12/2026 | calabria (luoghi, domenica) | gerace-borgo-normanno | #140 |
 
 ## Newsletter
 
