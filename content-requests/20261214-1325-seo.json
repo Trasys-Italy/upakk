@@ -1,0 +1,142 @@
+{
+  "author": "autopilot",
+  "note": "SEO Autopilot 14/12/2026: solo misura di partenza (Search Console 14/11-11/12, dati dal 04/12). Nessuna modifica: le pagine candidate sono state create o modificate da meno di 14 giorni e i dati coprono solo 8 giorni. Da confrontare al ciclo del 21-28/12.",
+  "publish": false,
+  "ops": [
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "turdilli-calabresi",
+      "lang": "it",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "clicks": 0,
+        "impressions": 458,
+        "ctr": 0.0,
+        "position": 5.6
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "turdilli-calabresi",
+      "lang": "it",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "query": "turdilli calabresi",
+        "impressions": 176,
+        "clicks": 0,
+        "position": 1.7
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "turdilli-calabresi",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "clicks": 2,
+        "impressions": 222,
+        "ctr": 0.009,
+        "position": 6.1
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "turdilli-calabresi",
+      "lang": "en",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "query": "turdilli cookies",
+        "impressions": 16,
+        "clicks": 0,
+        "position": 7.6
+      }
+    },
+    {
+      "op": "observe",
+      "type": "dispensa",
+      "slug": "nduja",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "clicks": 0,
+        "impressions": 49,
+        "ctr": 0.0,
+        "position": 25.9
+      }
+    },
+    {
+      "op": "observe",
+      "type": "dispensa",
+      "slug": "nduja",
+      "lang": "en",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "query": "nduja",
+        "impressions": 30,
+        "clicks": 0,
+        "position": 13.1
+      }
+    },
+    {
+      "op": "observe",
+      "type": "calabria",
+      "slug": "tradizioni-calabresi",
+      "lang": "it",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "clicks": 2,
+        "impressions": 63,
+        "ctr": 0.0317,
+        "position": 17.2
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "crocette-di-fichi-secchi",
+      "lang": "it",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "clicks": 3,
+        "impressions": 46,
+        "ctr": 0.0652,
+        "position": 5.9
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "crocette-di-fichi-secchi",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-11",
+      "metrics": {
+        "clicks": 1,
+        "impressions": 56,
+        "ctr": 0.0179,
+        "position": 6.9
+      }
+    }
+  ]
+}
