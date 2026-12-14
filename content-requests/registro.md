@@ -93,3 +93,13 @@
   - op 21 save calabria/lingue-minoritarie-calabria: updated
   - op 22 translation calabria/lingue-minoritarie-calabria [en]: updated
   - op 23 translation calabria/lingue-minoritarie-calabria [pl]: updated
+- 2026-12-14T13:32:18Z · `20261214-1325-seo.json` · autopilot — SEO Autopilot 14/12/2026: solo misura di partenza (Search Console 14/11-11/12, dati dal 04/12). Nessuna modifica: le pagine candidate sono state create o modificate da meno di 14 giorni e i dati coprono solo 8 giorni. Da confrontare al ciclo del 21-28/12.
+  - op 0 observe ricette/turdilli-calabresi [it]: id 1
+  - op 1 observe ricette/turdilli-calabresi [it]: id 2
+  - op 2 observe ricette/turdilli-calabresi [en]: id 3
+  - op 3 observe ricette/turdilli-calabresi [en]: id 4
+  - op 4 observe dispensa/nduja [en]: id 5
+  - op 5 observe dispensa/nduja [en]: id 6
+  - op 6 observe calabria/tradizioni-calabresi [it]: id 7
+  - op 7 observe ricette/crocette-di-fichi-secchi [it]: id 8
+  - op 8 observe ricette/crocette-di-fichi-secchi [en]: id 9
