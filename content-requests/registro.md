@@ -103,3 +103,7 @@
   - op 6 observe calabria/tradizioni-calabresi [it]: id 7
   - op 7 observe ricette/crocette-di-fichi-secchi [it]: id 8
   - op 8 observe ricette/crocette-di-fichi-secchi [en]: id 9
+- 2026-12-16T06:56:11Z · `20261216-0800-strina-canto-di-capodanno.json` · claude — Mercoledì 16/12/2026: tradizioni calabresi — la strina, il canto di questua tra Natale e l'Epifania, IT/EN/PL
+  - op 0 save calabria/strina-canto-di-capodanno: created
+  - op 1 translation calabria/strina-canto-di-capodanno [en]: created
+  - op 2 translation calabria/strina-canto-di-capodanno [pl]: created
