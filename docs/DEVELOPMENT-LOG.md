@@ -943,3 +943,14 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - **Fonti**: Vito Teti, "Cuccìa" (Doppiozero, 2018); LaC News24 ("La strina, una tradizione ancora viva", 2023; "A Lago la strina atipica", 2024); bisignanoinrete.com; Reportage Online (2019); Amici del Presepe di Lago; Wikipedia EN "Strenna". Nessun verso dialettale riportato.
 - **Controlli eseguiti**: `check-content-requests.php` (3 operazioni create), build e `check-seo.mjs` in staging e in vetrina production: OK; pagina presente in `dist/` in IT/EN/PL.
 - **Esito (16/12/2026)**: PR #145 unita (`3831c846`), richiesta applicata (registro 06:56 UTC). Il primo "Pubblica sito vetrina" (run 49739197026) e un deploy di staging sono falliti per timeout di connessione a cPanel (porta 2083); rilanciato una volta solo il job fallito della vetrina: riuscito, backup verificato su Google Drive. Staging riuscito con il run successivo (49739193822). Pagina presente in `deploy-www`; apertura diretta di www.upakk.com non provata (dominio non raggiungibile da questo ambiente). Se i timeout si ripetono, controllare cPanel/firewall dell'hosting.
+
+## 2026-12-17 — Claude (chat TPS Core) — SEO Manager 0.6.0: accessi totali dal log, dashboard anche per l'Amministratore tecnico
+
+- **Base**: `main` @ `1776d07`. Branch `feat/seo-accessi-totali`. Richiesta del titolare: dashboard SEO e Analytics visibili sia all'Amministratore tecnico sia all'Amministratore operativo; statistiche con gli accessi totali dal log del sito in una sezione apposita.
+- **Cosa** (solo plugin `tps-seo-manager`, nessuna modifica al Core):
+  - Analytics ha due schede: «Visite» (com'era) e la nuova «Accessi totali (log)». La nuova scheda conta ogni riga valida del log, divisa per tipo (pagine, file, bot, squadra, pannello), per esito 2xx/3xx/4xx/5xx e per byte. Mostra anche gli indirizzi diversi del giorno, salvati come impronta col sale del giorno (nessun IP nel database), l'andamento giornaliero e gli errori 5xx.
+  - Tabelle `hits` e `hits_days` (schema 3, create al bisogno).
+  - Siti già attivi: le righe già lette prima della 0.6.0 si rileggono una volta e solo per i totali, a blocchi, senza raddoppiare le visite.
+  - Pannello tecnico: sezioni «Analytics» e «SEO» (permesso `seo.configure`), con le stesse viste del pannello operativo in sola lettura e i link interni della sezione tecnica. L'Amministratore operativo le vedeva già (`analytics.view`, `seo.manage`).
+- **Test**: `tps/plugins/tps-seo-manager/tests/PluginTest.php` verde in locale. Controlla conteggi per tipo, esiti, byte, indirizzi diversi, visitatori invariati, recupero una sola volta, scheda operativa e sezioni tecniche in sola lettura. Suite completa in CI.
+- **Release**: staging con il deploy da `main`; www con la prossima pubblicazione del software.

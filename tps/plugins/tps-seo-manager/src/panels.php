@@ -24,14 +24,23 @@ function tpsSeoLastRun(TpsSeoReport $r, string $job): string
 
 // ====================================================================== ANALYTICS (traffico)
 
-function tpsSeoAnalytics(TpsSeoManager $m, array $q): string
+const TPS_SEO_ANALYTICS_TABS = ['traffico' => 'Visite', 'accessi' => 'Accessi totali (log)'];
+
+/**
+ * Sezione Analytics. $section = indirizzo della sezione nel pannello che la mostra
+ * (operativo: "analytics"; tecnico: "p-tps-seo-manager-analytics").
+ */
+function tpsSeoAnalytics(TpsSeoManager $m, array $q, string $section = 'analytics'): string
 {
     $r = new TpsSeoReport($m->db);
     $days = tpsSeoDays($q);
     $p = TpsSeoReport::period($m->today(), $days);
     $base = $m->base();
     $u = 'TpsSeoUi';
-    $h = TpsSeoUi::css() . '<div class="seo">' . TpsSeoUi::header('Traffico del sito', 'Visite reali dai log del server: niente cookie, nessun dato personale. Aggiornato: ' . tpsSeoLastRun($r, 'log') . '.', TpsSeoUi::nav('analytics', [], 'traffico', $days, TPS_SEO_PERIODS));
+    $tab = isset(TPS_SEO_ANALYTICS_TABS[$q['tab'] ?? '']) ? (string)$q['tab'] : 'traffico';
+    $nav = TpsSeoUi::nav($section, TPS_SEO_ANALYTICS_TABS, $tab, $days, TPS_SEO_PERIODS);
+    if ($tab === 'accessi') return TpsSeoUi::css() . '<div class="seo">' . TpsSeoUi::header('Accessi totali al sito', 'Tutte le richieste registrate nel log del server: persone, file delle pagine, bot e pannello. Aggiornato: ' . tpsSeoLastRun($r, 'log') . '.', $nav) . tpsSeoAccessi($r, $p) . '</div>';
+    $h = TpsSeoUi::css() . '<div class="seo">' . TpsSeoUi::header('Traffico del sito', 'Visite reali dai log del server: niente cookie, nessun dato personale. Aggiornato: ' . tpsSeoLastRun($r, 'log') . '.', $nav);
     $now = $r->trafficTotals($p['from'], $p['to']); $prev = $r->trafficTotals($p['pfrom'], $p['pto']);
     if ($now['views'] === 0 && $prev['views'] === 0) {
         return $h . '<section class="panel"><p class="empty">Nessuna visita registrata ancora. I dati arrivano con la lettura oraria del log del server (cron del Core): se resta vuoto, controlla il log nel pannello tecnico → SEO Manager.</p></section></div>';
@@ -128,6 +137,62 @@ function tpsSeoAnalytics(TpsSeoManager $m, array $q): string
     return $h . '</div>';
 }
 
+/** Byte in forma leggibile (kB, MB, GB). */
+function tpsSeoBytes(int $b): string
+{
+    foreach (['GB' => 1 << 30, 'MB' => 1 << 20, 'kB' => 1 << 10] as $u => $d) if ($b >= $d) return TpsSeoUi::n($b / $d, $b >= 10 * $d ? 0 : 1) . ' ' . $u;
+    return TpsSeoUi::n($b) . ' B';
+}
+
+/** Scheda "Accessi totali (log)": ogni riga valida del log di Apache, senza filtri. */
+function tpsSeoAccessi(TpsSeoReport $r, array $p): string
+{
+    $now = $r->hitsByKind($p['from'], $p['to']); $prev = $r->hitsByKind($p['pfrom'], $p['pto']);
+    $first = $r->hitsFirstDay();
+    if (!$now && !$prev) return '<section class="panel"><p class="empty">Nessun accesso registrato ancora. I totali arrivano con la lettura oraria del log del server; al primo giro si recuperano anche le righe del log già lette.</p></section>';
+    $sum = static fn(array $k, string $c) => array_sum(array_map(fn($x) => (int)$x[$c], $k));
+    $tot = $sum($now, 'hits'); $ptot = $sum($prev, 'hits');
+    $daysList = TpsSeoReport::days($p['from'], $p['to']);
+    $daily = $r->hitsDaily($p['from'], $p['to']);
+    $series = fn(string $k) => array_map(fn($d) => (float)($daily[$d][$k] ?? 0), $daysList);
+    $clients = array_sum(array_map(fn($x) => $x['clients'], $daily));
+    $pclients = array_sum(array_map(fn($x) => $x['clients'], $r->hitsDaily($p['pfrom'], $p['pto'])));
+    $err5 = $sum($now, 's5xx'); $err4 = $sum($now, 's4xx');
+    $bytes = $sum($now, 'bytes');
+    $active = array_values(array_filter($daysList, fn($d) => isset($daily[$d])));
+    $avg = $active ? $tot / count($active) : 0;
+    $h = '<div class="seo-cockpit">'
+        . TpsSeoUi::tile('Richieste totali', TpsSeoUi::n($tot), TpsSeoUi::delta($tot, $ptot) . ' sul periodo precedente', $series('hits'), 'ogni riga del log: pagine, file, bot, pannello', true, false, 'blue', 'layers')
+        . TpsSeoUi::tile('Media al giorno', TpsSeoUi::n($avg), '', [], count($active) . ' giorni con dati', false, false, 'violet', 'arrow')
+        . TpsSeoUi::tile('Indirizzi diversi', TpsSeoUi::n($clients), TpsSeoUi::delta($clients, $pclients), $series('clients'), 'somma dei valori giornalieri, bot compresi', false, false, 'aqua', 'users')
+        . TpsSeoUi::tile('Dati trasferiti', tpsSeoBytes($bytes), '', [], 'byte inviati dal server', false, false, 'green', 'monitor')
+        . '<section class="panel seo-tile tile-red"><header>' . TpsSeoUi::icon('alert', $err5 ? 'red' : 'green') . '<h2>Errori del server (5xx)</h2></header><p class="seo-tile-value">' . TpsSeoUi::n($err5) . '</p><p class="seo-tile-meta">'
+        . ($err5 === 0 ? TpsSeoUi::status('good', 'nessun errore') : TpsSeoUi::status($err5 > 20 ? 'serious' : 'warning', 'risposte con errore del server')) . ' · ' . TpsSeoUi::n($err4) . ' richieste 4xx</p></section>'
+        . '</div>';
+    $tones = ['page' => 'blue', 'file' => 'violet', 'bot' => 'orange', 'staff' => 'aqua', 'panel' => 'yellow'];
+    $icons = ['page' => 'eye', 'file' => 'layers', 'bot' => 'bot', 'staff' => 'users', 'panel' => 'monitor'];
+    $parts = []; $rank = []; $rows = [];
+    foreach (TpsSeoAccessLog::KINDS as $k => $label) {
+        $x = $now[$k] ?? ['hits' => 0, 's2xx' => 0, 's3xx' => 0, 's4xx' => 0, 's5xx' => 0, 'bytes' => 0];
+        $parts[] = ['label' => $label, 'value' => (float)$x['hits'], 'cls' => 'tone-' . $tones[$k]];
+        $rank[] = ['label' => $label, 'value' => (float)$x['hits'], 'max' => (float)max(1, $tot), 'tone' => $tones[$k], 'icon' => $icons[$k], 'text' => '<strong>' . TpsSeoUi::pct($x['hits'] / max(1, $tot), 0) . '</strong> <span class="seo-muted">' . TpsSeoUi::n($x['hits']) . '</span>'];
+        $rows[] = ['<strong>' . TpsSeoUi::e($label) . '</strong>', TpsSeoUi::n($x['hits']), TpsSeoUi::pct($x['hits'] / max(1, $tot), 0), TpsSeoUi::n($x['s2xx']), TpsSeoUi::n($x['s3xx']),
+            $x['s4xx'] ? '<span class="seo-warn">' . TpsSeoUi::n($x['s4xx']) . '</span>' : '0', $x['s5xx'] ? '<span class="seo-err">' . TpsSeoUi::n($x['s5xx']) . '</span>' : '0', tpsSeoBytes($x['bytes'])];
+    }
+    $rows[] = ['<strong>Totale</strong>', '<strong>' . TpsSeoUi::n($tot) . '</strong>', '100%', TpsSeoUi::n($sum($now, 's2xx')), TpsSeoUi::n($sum($now, 's3xx')), TpsSeoUi::n($err4), TpsSeoUi::n($err5), tpsSeoBytes($bytes)];
+    usort($rank, fn($a, $b) => $b['value'] <=> $a['value']);
+    $h .= '<section class="panel"><h2>Di chi sono le richieste</h2>' . TpsSeoUi::segbar($parts, 'richieste', false) . TpsSeoUi::rankList($rank) . '</section>';
+    $h .= '<section class="panel"><h2>Andamento giornaliero</h2>' . TpsSeoUi::chart($daysList, [
+        ['label' => 'Richieste totali', 'cls' => 's1', 'values' => $series('hits')],
+        ['label' => 'Da persone (pagine e file)', 'cls' => 's2', 'values' => $series('people')],
+        ['label' => 'Da bot', 'cls' => 's3', 'values' => $series('bots')],
+    ]) . '</section>';
+    $h .= '<section class="panel"><h2>Dettaglio per tipo ed esito</h2>' . TpsSeoUi::table(['Tipo', 'Richieste', 'Quota', '2xx', '3xx', '4xx', '5xx', 'Dati'], $rows)
+        . '<p class="seo-note">Conta ogni riga valida del log di Apache, senza filtri. Le «Visite» della scheda accanto sono solo le pagine viste da persone (esito 200/304, squadra esclusa). «Squadra» sono le visite al sito di chi ha aperto il pannello lo stesso giorno. «Indirizzi diversi»: impronta di IP e browser con il sale del giorno, nessun IP salvato.'
+        . ($first ? ' Dati disponibili dal ' . TpsSeoUi::e(TpsSeoUi::date($first)) . '.' : '') . '</p></section>';
+    return $h;
+}
+
 /** Pubblico: iscritti alla newsletter (servizio del plugin Newsletter) e campagne UTM (newsletter e social). */
 function tpsSeoAudience(TpsSeoReport $r, array $p): string
 {
@@ -158,7 +223,7 @@ function tpsSeoAudience(TpsSeoReport $r, array $p): string
 
 // ====================================================================== SEO (posizionamento)
 
-function tpsSeoSeo(TpsSeoManager $m, array $q, array $user): string
+function tpsSeoSeo(TpsSeoManager $m, array $q, array $user, string $section = 'seo'): string
 {
     $r = new TpsSeoReport($m->db);
     $days = tpsSeoDays($q);
@@ -171,7 +236,7 @@ function tpsSeoSeo(TpsSeoManager $m, array $q, array $user): string
     $intro = $gsc ? 'Dati di Google Search Console fino al ' . TpsSeoUi::e(TpsSeoUi::date((string)$last)) . ' (Google li pubblica con 2–3 giorni di ritardo).'
         : ($m->gscKey() ? 'Search Console collegato: i dati arrivano con il primo aggiornamento notturno (o con "Aggiorna adesso" nel pannello tecnico).'
             : 'Search Console non ancora collegato: posizioni, ricerche e indicizzazione compaiono dopo il collegamento (pannello tecnico → SEO Manager). Salute del sito, parole chiave e registro funzionano già.');
-    $h .= TpsSeoUi::header('SEO e posizionamento su Google', $intro, TpsSeoUi::nav('seo', $tabs, $tab, $days, TPS_SEO_PERIODS));
+    $h .= TpsSeoUi::header('SEO e posizionamento su Google', $intro, TpsSeoUi::nav($section, $tabs, $tab, $days, TPS_SEO_PERIODS));
     $p = TpsSeoReport::period($last ?? $m->today(), $days);
     $base = $m->base();
     $fn = 'tpsSeoTab' . ucfirst($tab);

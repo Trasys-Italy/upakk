@@ -28,6 +28,10 @@ return static function (TwcPluginApi $tps): void {
 
     // ------------------------------------------------------------ pannello tecnico
     $tps->section('seo-manager', 'SEO Manager', 'seo.configure', static fn(): string => tpsSeoTechnical($manager()));
+    // Le stesse dashboard dell'Amministratore operativo, in sola lettura (decisione del titolare del 17/12/2026: visibili a entrambi gli amministratori)
+    $techUser = static fn(): array => ['id' => 0, 'username' => '', 'role' => 'technical_admin', 'csrf' => '', 'can' => static fn(string $p): bool => false];
+    $tps->section('analytics', 'Analytics', 'seo.configure', static fn(): string => tpsSeoAnalytics($manager(), $_GET, 'p-tps-seo-manager-analytics'));
+    $tps->section('seo', 'SEO', 'seo.configure', static fn(): string => tpsSeoSeo($manager(), $_GET, $techUser(), 'p-tps-seo-manager-seo'));
     foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true] as $action => $reauth) {
         $tps->action($action, 'seo.configure', static fn(array $post): string => tpsSeoTechAction($manager(), $action, $post), reauth: $reauth);
     }

@@ -7,9 +7,10 @@ Non modifica i contenuti: le modifiche SEO restano a SEO Autopilot e alla redazi
 
 | Pannello | Sezione | Permesso | Contenuto |
 |---|---|---|---|
-| Operativo | **Analytics** | `analytics.view` | Traffico dai log del server |
+| Operativo | **Analytics** | `analytics.view` | Traffico dai log del server; scheda **Accessi totali (log)** |
 | Operativo | **SEO** | `seo.manage` (moduli), `seo.manage`/`analytics.view` per vedere | Search Console, parole chiave, opportunità, indicizzazione, salute, registro |
 | Tecnico | **SEO Manager** | `seo.configure` (solo Amministratore tecnico) | Collegamenti, impostazioni, lavori manuali |
+| Tecnico | **Analytics**, **SEO** | `seo.configure` | Le stesse dashboard del pannello operativo, in sola lettura |
 
 ## Fonti dei dati
 
@@ -17,6 +18,7 @@ Non modifica i contenuti: le modifiche SEO restano a SEO Autopilot e alla redazi
 - Lettura incrementale ogni ora; un file ruotato si riconosce e si rilegge dall'inizio.
 - Una visita conta solo se è una richiesta GET di una pagina (non file statici, non `/backend`, non `/api`) con esito 200 o 304, e se non viene da un bot.
 - Visitatori unici: impronta di 16 caratteri di IP + user agent con un sale casuale del giorno. Il sale si cancella dopo due giorni, poi l'impronta non è più riconducibile. **Non si salvano IP, user agent né query string.**
+- **Accessi totali** (0.6.0, scheda «Accessi totali (log)»): ogni riga valida del log, senza filtri, per tipo (pagine, file, bot, squadra, pannello), esito e byte, più gli indirizzi diversi del giorno con la stessa impronta col sale.
 - I bot si riconoscono dallo user agent: motori di ricerca, crawler AI, altri bot. Il riconoscimento non è verificato con il DNS inverso.
 
 **Google Search Console** (API gratuita, ambito `webmasters.readonly`).
@@ -50,7 +52,7 @@ Registrazioni e chiavi: [docs/tps/SEO-PROVIDER-SETUP.md](../../../docs/tps/SEO-P
 ## Dati e tabelle
 
 Tabelle `twc_p_tps_seo_manager_*` (comprese nei backup del Core):
-- `daily`, `vis`, `pages`, `sources`, `dims`, `bots`, `botpages`, `notfound`;
+- `daily`, `vis`, `pages`, `sources`, `dims`, `bots`, `botpages`, `notfound`, `hits`, `hits_days`;
 - `gsc_days`, `gsc_rows`, `gsc_dims`, `gsc_index`;
 - `keywords`, `runs`.
 
