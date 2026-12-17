@@ -104,6 +104,7 @@ jobs:
           php tests/backup-mysql.php
           php tests/commerce-mysql.php
           php tests/shipping-mysql.php
+          php tests/indabox-mysql.php
           php tests/content-mysql.php
           php tests/seo-manager-mysql.php
           php tests/image-optimizer-mysql.php

@@ -1,6 +1,6 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 10/12/2026 (Trasys Radar: CRM 0.3). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 17/12/2026 (punti di ritiro IndaBox, spenti). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
 ## Staging → produzione (10/12/2026)
 - Dal pannello tecnico dello staging passano in produzione **solo le evoluzioni tecniche** (Core, tema, plugin) con **Sync in produzione** (Staging > Operazioni), che compare solo se lo staging ha una versione nuova. I contenuti non si sincronizzano più: si scrivono su www. Il token GitHub in Staging > Opzioni serve a far partire il workflow `tps-release.yml`.
@@ -45,6 +45,11 @@ Stato, regole, mappa del Core e prossimo punto di ripartenza in [HANDOVER-CORE.m
 
 ## TPS Content Editor (chat dedicata) — 03/12/2026 · superato dall'editor nel Core (04/12/2026)
 Fase A completata in `feature/content-editor-fase-a`: plugin `tps/plugins/tps-content-editor` 0.1.0 (disattivo finché non lo si attiva), formato `tps-content-export` v1, tema 0.3.0 con `tpsSource()`. La CI prova che la build dall'export è identica a quella dai Markdown. Stato, decisioni e prossimo passo (Runtime 1.1) in [HANDOVER-CONTENT-EDITOR](HANDOVER-CONTENT-EDITOR.md).
+
+## Punti di ritiro IndaBox (chat Logistica) — 17/12/2026
+- Codice pronto e **spento**: punti IndaBox nella mappa del checkout (solo Italia), verifica del punto, condizioni IndaBox, segnalazione e stato del ritiro dalla Logistica. Vedi [indabox.md](indabox.md).
+- In attesa: account **Merchant** IndaBox (richiesto il 17/12/2026), poi secret `INDABOX_MERCHANT_ID` / `INDABOX_API_KEY`, prova in sandbox, accensione da Logistica → Impostazioni IndaBox. La produzione si attiva dopo il contratto firmato con IndaBox.
+- Da decidere (titolare): corriere per portare i pacchi ai punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg).
 
 ## Spedizioni InPost con l'API Global (chat Logistica) — 03/12/2026
 - Il robot InPost Direct non c'è più nel piano. Le spedizioni si creano dalla dashboard **Logistica → Spedizioni InPost** con l'API Global: vedi [spedizioni-inpost.md](spedizioni-inpost.md).

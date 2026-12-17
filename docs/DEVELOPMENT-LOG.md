@@ -943,3 +943,31 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - **Fonti**: Vito Teti, "Cuccìa" (Doppiozero, 2018); LaC News24 ("La strina, una tradizione ancora viva", 2023; "A Lago la strina atipica", 2024); bisignanoinrete.com; Reportage Online (2019); Amici del Presepe di Lago; Wikipedia EN "Strenna". Nessun verso dialettale riportato.
 - **Controlli eseguiti**: `check-content-requests.php` (3 operazioni create), build e `check-seo.mjs` in staging e in vetrina production: OK; pagina presente in `dist/` in IT/EN/PL.
 - **Esito (16/12/2026)**: PR #145 unita (`3831c846`), richiesta applicata (registro 06:56 UTC). Il primo "Pubblica sito vetrina" (run 49739197026) e un deploy di staging sono falliti per timeout di connessione a cPanel (porta 2083); rilanciato una volta solo il job fallito della vetrina: riuscito, backup verificato su Google Drive. Staging riuscito con il run successivo (49739193822). Pagina presente in `deploy-www`; apertura diretta di www.upakk.com non provata (dominio non raggiungibile da questo ambiente). Se i timeout si ripetono, controllare cPanel/firewall dell'hosting.
+
+## 2026-12-17 — Claude (chat Logistica) — Punti di ritiro IndaBox (preparati, spenti)
+
+- Base: `main` @ `1776d07`, branch `feat/indabox`. Modulo locale uPakk `backend/indabox/`. Nel Core: solo le nuove azioni `ship_ibx_*` nell'elenco ammesso del pannello operativo.
+- Perché, decisione del titolare (17/12/2026): offrire anche i punti IndaBox, come rete di riserva rispetto a InPost (tutti i corrieri, anche i deperibili). Il codice deve essere pronto prima che arrivino ID merchant e API key: l'account Merchant è stato chiesto a IndaBox lo stesso giorno.
+- Cosa:
+  - **client API v1.2**: firma HMAC-SHA256, sandbox e produzione;
+  - **punti vicini**: cache di 24 h per zona, punti già visti per la verifica del checkout;
+  - **mappa**:
+    - in Italia `nearest` unisce i punti InPost e quelli IndaBox;
+    - filtro "IndaBox";
+    - al checkout, casella obbligatoria per le condizioni IndaBox;
+    - `shop/api.php` accetta un punto `IBX-` solo se IndaBox è acceso, il punto è noto e le condizioni sono accettate;
+  - **Logistica**:
+    - indirizzo del punto a cui spedire;
+    - "Segnala a IndaBox" (`submitOrder`) con codice Authenticator, che salva il codice di ritiro;
+    - aggiornamento dello stato;
+    - pannello Impostazioni IndaBox con prova collegamento.
+  - **Deploy**: i secret `INDABOX_MERCHANT_ID` / `INDABOX_API_KEY` diventano `indabox.json` (0600), come per InPost.
+  - **Testi**: nuovi testi della mappa in 5 lingue (EN e PL con impronte aggiornate).
+  - **Refactoring**: `pudoGeocode` spostata da `pudo/api.php` a `pudo-core.php`, senza modifiche.
+- Test, tutti con un finto server IndaBox (`tests/fixtures/indabox/`):
+  - nuovi `tests/indabox.php`, `tests/indabox-api.php`, `tests/indabox-mysql.php` (in CI);
+  - `tests/shipping-view.php` esteso.
+
+  Suite PHP verde in locale, tranne `tps-crm/tests/CrmB2bTest.php`, che fallisce già su `main` (non toccato). Build Astro riuscita.
+- Non verificato: API IndaBox reale (credenziali non ancora disponibili). Aperti: corriere verso i punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg), consumo di crediti delle ricerche.
+- Documentazione: `docs/indabox.md`.

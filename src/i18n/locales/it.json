@@ -389,7 +389,12 @@
       "filterShops": "Negozi",
       "locker": "Locker InPost (24/7)",
       "shop": "Negozio InPost Point",
-      "open247": "Aperto 24 ore su 24"
+      "open247": "Aperto 24 ore su 24",
+      "filterIndabox": "IndaBox",
+      "indabox": "Punto IndaBox (bar, edicola, negozio)",
+      "infoIndabox": "Quando il pacco arriva nel punto, IndaBox ti manda il codice per ritirarlo.",
+      "indaboxTerms": "Ritiro in un punto IndaBox: accetto le",
+      "indaboxTermsLink": "condizioni del servizio IndaBox"
     }
   },
   "shop": {
