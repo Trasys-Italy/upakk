@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../backend/site-config.php'; // identità del sito (titolare e pagante degli annunci)
 // TPS CRM e TPS Social & Ads su MySQL (CI: servizio mysql:8.4): migrazioni ripetibili, indici unici, lead idempotenti,
 // ON DUPLICATE KEY delle impostazioni e dei collegamenti, ordinamenti dei compiti, anonimizzazione con CASE.
 $p = dirname(__DIR__) . '/tps/plugins';
@@ -43,10 +44,10 @@ $l = $crm->lead($id);
 ok($l['stage'] === 'lost' && $l['lost_reason'] === 'anonimizzato' && $l['contact']['email'] === '' && !$crm->hasConsent('ewa@example.pl', 'marketing'), 'anonimizzazione (ordine delle assegnazioni in MySQL): ' . $l['stage'] . '/' . $l['lost_reason']);
 ok($crm->anonymizeStale() === 0, 'conservazione: nulla da fare');
 // 0.2: aziende, referenti, appuntamenti, impostazioni (colonne aggiunte con ALTER TABLE su MySQL)
-$x = $crm->upsertLead(['source' => 'cold_call', 'name' => 'Giuseppe Russo', 'job_title' => 'Titolare', 'company' => ['name' => 'Trattoria Da Peppe srl', 'vat' => 'IT01234567890', 'city' => 'Cirò Marina'], 'appointment' => ['at' => '2026-12-15T10:30', 'mode' => 'customer']]);
+$x = $crm->upsertLead(['source' => 'cold_call', 'name' => 'Giuseppe Russo', 'job_title' => 'Titolare', 'company' => ['name' => 'Trattoria Da Peppe srl', 'vat' => 'IT01234567890', 'city' => 'Cirò Marina'], 'appointment' => ['at' => '2030-12-15T10:30', 'mode' => 'customer']]);
 $y = $crm->upsertLead(['source' => 'event', 'name' => 'giuseppe  russo', 'company' => ['name' => 'TRATTORIA DA PEPPE SRL', 'vat' => 'IT01234567890']]);
 ok($x['created'] && !$y['created'] && $y['lead'] === $x['lead'] && count($crm->company((int)$crm->lead($x['lead_id'])['company_id'])['contacts']) === 1, 'azienda e referente deduplicati su MySQL');
-ok($crm->lead($x['lead_id'])['stage'] === 'appointment' && count($crm->appointments()) === 1 && $crm->leads(['q' => 'peppe'])[0]['next_appointment'] === '2026-12-15 09:30:00', 'appuntamento e fase su MySQL');
+ok($crm->lead($x['lead_id'])['stage'] === 'appointment' && count($crm->appointments()) === 1 && $crm->leads(['q' => 'peppe'])[0]['next_appointment'] === '2030-12-15 09:30:00', 'appuntamento e fase su MySQL');
 $crm->saveConfig(array_map(fn($k, $v) => ['key' => $k, 'label' => $v, 'active' => true], array_keys(TpsCrm::STAGES), TpsCrm::STAGES), [['label' => 'LinkedIn', 'active' => true]], ['Ristorazione'], null);
 ok(isset($crm->sources()['x_linkedin']) && count($crm->companies('peppe')) === 1, 'impostazioni e ricerca aziende su MySQL');
 

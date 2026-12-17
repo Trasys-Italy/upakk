@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__, 4) . '/backend/site-config.php'; // identità del sito (marchio, titolare)
 // TPS SEO Manager: runtime, log del server, Search Console (Google finto), salute del sito, pannelli e azioni.
 $repo = dirname(__DIR__, 4);
 require $repo . '/backend/plugin-runtime.php';

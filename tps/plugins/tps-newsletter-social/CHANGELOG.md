@@ -1,5 +1,8 @@
 # Changelog — TPS Newsletter e Social
 
+## 0.2.2 — 17/12/2026
+- Testi del pannello senza riferimenti al sito di origine.
+
 ## 0.2.1 — 08/12/2026
 - Testata delle email con il **logo** del sito (configurazione `logo`: URL https di un PNG, `logo_width`), collegato alla home. Senza logo resta il nome del marchio in testo. Vale per conferma iscrizione, email automatiche, invii dal pannello e archivio online.
 

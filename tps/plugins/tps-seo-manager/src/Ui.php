@@ -264,10 +264,14 @@ final class TpsSeoUi
         return $h . '</ul>';
     }
 
+    /** Marchio del sito (backend/site.php). */
+    public static function brand(): string { return function_exists('webCoreBrand') ? webCoreBrand() : 'il sito'; }
+    public static function domain(): string { return function_exists('webCoreSiteDefinition') ? (string)webCoreSiteDefinition()['domain'] : 'il sito'; }
+
     /** Testata colorata della sezione. */
     public static function header(string $title, string $subtitle, string $nav): string
     {
-        return self::defs() . '<section class="seo-banner"><div><p class="seo-banner-kicker">uPakk · ' . self::e(date('Y')) . '</p><h2>' . self::e($title) . '</h2><p>' . $subtitle . '</p></div>' . $nav . '</section>';
+        return self::defs() . '<section class="seo-banner"><div><p class="seo-banner-kicker">' . self::e(self::brand()) . ' · ' . self::e(date('Y')) . '</p><h2>' . self::e($title) . '</h2><p>' . $subtitle . '</p></div>' . $nav . '</section>';
     }
 
     /** Sfumature per aree e tendenze (una volta per pagina). */

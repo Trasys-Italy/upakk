@@ -1,6 +1,10 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 10/12/2026 (Trasys Radar: CRM 0.3). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 17/12/2026 (attivazione del backend da file, nuovi siti senza riferimenti a uPakk). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+
+## Attivazione del backend e nuovi siti (17/12/2026)
+- Il backend di un sito nuovo si attiva con `activation-key.txt` (16 caratteri) nella cartella principale e la stessa chiave in `/backend/`. Identità del sito solo in `backend/site.php` (nuovi campi `brand`, `legal_name`); il pacchetto di un altro sito con residui di uPakk viene fermato. Guida: [tps/ATTIVAZIONE.md](tps/ATTIVAZIONE.md).
+- **Prossimo punto di ripartenza**: prima installazione vera di un sito diverso da uPakk con questa procedura; ripulire i moduli e-commerce; decidere se ritirare il token mostrato dal pannello dello staging. Su www arriva con **Sync in produzione**.
 
 ## Staging → produzione (10/12/2026)
 - Dal pannello tecnico dello staging passano in produzione **solo le evoluzioni tecniche** (Core, tema, plugin) con **Sync in produzione** (Staging > Operazioni), che compare solo se lo staging ha una versione nuova. I contenuti non si sincronizzano più: si scrivono su www. Il token GitHub in Staging > Opzioni serve a far partire il workflow `tps-release.yml`.

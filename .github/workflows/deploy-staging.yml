@@ -152,7 +152,7 @@ jobs:
           deployment:
             tasks:
               - export DEPLOYPATH=$HOME/staging.upakk.com/
-              - /usr/bin/rsync -a --delete --exclude=.well-known --exclude=.user.ini --exclude=php.ini --exclude=error_log --exclude=/backend/plugins/ --exclude=/media/ public/ $DEPLOYPATH
+              - /usr/bin/rsync -a --delete --exclude=.well-known --exclude=.user.ini --exclude=php.ini --exclude=error_log --exclude=/activation-key.txt --exclude=/backend/plugins/ --exclude=/media/ public/ $DEPLOYPATH
               - /bin/mkdir -p $DEPLOYPATH/backend/plugins
               - /bin/rm -rf $DEPLOYPATH/backend/plugins/tps-content-editor
               - /usr/bin/rsync -a public/backend/plugins/.htaccess $DEPLOYPATH/backend/plugins/.htaccess

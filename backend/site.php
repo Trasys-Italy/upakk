@@ -4,6 +4,9 @@
 // fuori dal webroot (vedi docs/configurazione.md).
 return [
  'project' => 'UPAKK',
+ // Marchio come si scrive nei testi (pannello, email, backup) e ragione sociale di chi paga (es. annunci): facoltativi.
+ 'brand' => 'uPakk',
+ 'legal_name' => 'Aloisio Elettronica e Tlc sas',
  'slug' => 'upakk',
  'owner' => 'uPakk – Aloisio sas',
  'domain' => 'upakk.com',
