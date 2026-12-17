@@ -971,3 +971,4 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
   Suite PHP verde in locale, tranne `tps-crm/tests/CrmB2bTest.php`, che fallisce già su `main` (non toccato). Build Astro riuscita.
 - Non verificato: API IndaBox reale (credenziali non ancora disponibili). Aperti: corriere verso i punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg), consumo di crediti delle ricerche.
 - Documentazione: `docs/indabox.md`.
+- Nella stessa PR: `tps-crm/tests/CrmB2bTest.php` usava un appuntamento fisso al 15/12/2026, ormai passato, e dal 16/12 falliva anche su `main`. L'ho spostato al 15/12/2030. Cambia solo il test, il plugin non è toccato.
