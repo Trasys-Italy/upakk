@@ -961,3 +961,4 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
   - Test: invio fallito (nessuno stato), invio riuscito, nessun doppione dal cron, indirizzo assente, orario prima/dopo le 01:00, contenuto e lunghezza del testo (sotto 8000 caratteri). `tests/seo-manager-mysql.php` crea anche le tabelle `hits` e `hits_days` e controlla i totali su MySQL.
   - La capacità `mail` aggiunta non richiede una nuova attivazione: per i plugin del repository master il runtime legge le capacità dal manifest pubblicato.
   - Prerequisito per ricevere l'audit: SMTP del Core funzionante (pannello tecnico → SMTP). La diagnosi del 04/12 segnalava il mittente inesistente (550).
+- Stesso problema di date scadute in `tests/crm-mysql.php`, dove l'appuntamento del 15/12/2026 non risultava più tra i prossimi. Spostate al 2030 la data dell'appuntamento e la scadenza di prova; il codice del CRM resta invariato.
