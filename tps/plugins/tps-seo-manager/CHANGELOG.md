@@ -1,5 +1,16 @@
 # Changelog — TPS SEO Manager
 
+## 0.6.0 — 17/12/2026
+
+- **Accessi totali dal log**: nuova scheda «Accessi totali (log)» nella sezione Analytics. Conta ogni riga valida del log di Apache, senza filtri, divisa per tipo (pagine viste da persone, file delle pagine, bot e crawler, squadra, pannello `/backend`), per esito (2xx, 3xx, 4xx, 5xx) e per byte inviati. Mostra anche gli indirizzi diversi del giorno (impronta col sale del giorno, nessun IP salvato) e l'andamento giornaliero.
+- Tabelle nuove `hits` e `hits_days`, create al bisogno (schema 3, nessun «Aggiorna database»).
+- Siti già attivi: le righe del log lette prima della 0.6.0 si rileggono **solo per i totali**, a blocchi, senza contare due volte le visite.
+- **Audit giornaliero via email** all'Amministratore tecnico. Parte ogni giorno dalle 01:00 ora italiana, al primo passaggio del cron del Core, con i dati del giorno precedente: visite, canali, fonti, pagine; accessi totali dal log; bot; 404; Search Console (ultimo giorno disponibile, ricerche, parole chiave seguite, indicizzazione); Bing; salute del sito; velocità; errori dei lavori. In testa c'è l'elenco «Da guardare».
+  - Invio con l'SMTP del Core tramite `$tps->mailAdmin()` (Runtime 1.7): il plugin non vede l'indirizzo.
+  - Se l'invio fallisce, si riprova all'ora successiva.
+  - Nel pannello tecnico c'è il pulsante «Invia adesso l'audit di ieri». Nuova capacità richiesta: `mail`.
+- **Pannello tecnico**: oltre a «SEO Manager» ci sono le sezioni «Analytics» e «SEO», con le stesse dashboard dell'Amministratore operativo, in sola lettura. Decisione del titolare: dashboard visibili a entrambi gli amministratori.
+
 ## 0.5.3 — 05/12/2026
 - **PageSpeed anche da desktop**: ogni pagina viene misurata da mobile e da desktop.
 - Scheda *Velocità*:
