@@ -101,6 +101,7 @@ jobs:
       - name: MySQL tests
         run: |
           php tests/staff-mysql.php
+          php tests/activation-mysql.php
           php tests/backup-mysql.php
           php tests/commerce-mysql.php
           php tests/shipping-mysql.php

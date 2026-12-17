@@ -1,5 +1,8 @@
 # Changelog — TPS SEO Manager
 
+## 0.5.4 — 17/12/2026
+- Marchio e dominio nei testi del pannello presi da `backend/site.php` (prima scritti nel plugin).
+
 ## 0.5.3 — 05/12/2026
 - **PageSpeed anche da desktop**: ogni pagina viene misurata da mobile e da desktop.
 - Scheda *Velocità*:

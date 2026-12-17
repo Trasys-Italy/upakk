@@ -431,7 +431,7 @@ function tpsCrmOptionsView(TpsCrm $crm, array $user): string
         . '<p><small>Per ora tutte le notifiche vanno a un unico indirizzo; più avanti ognuna potrà andare a chi è di competenza (agente, responsabile, marketing). '
         . 'Le email partono dall\'SMTP configurato nel pannello tecnico (SMTP) e contengono nome, azienda, fonte, fase, agente e valore, mai email o telefono del contatto. Se l\'invio non riesce si ritenta ogni ora, fino a 5 volte.</small></p>'
         . $state
-        . tpsCrmForm($user, 'p_crm_notify', '<label>Indirizzo email per le notifiche (vuoto = spente) <input type="email" name="to" maxlength="254" value="' . tpsCrmE($c['to']) . '" placeholder="es. vendite@upakk.com"></label>'
+        . tpsCrmForm($user, 'p_crm_notify', '<label>Indirizzo email per le notifiche (vuoto = spente) <input type="email" name="to" maxlength="254" value="' . tpsCrmE($c['to']) . '" placeholder="es. vendite@esempio.it"></label>'
             . '<fieldset><legend>Cosa notificare</legend>' . $ev . '</fieldset>', 'Salva', true)
         . ($c['to'] !== '' ? tpsCrmForm($user, 'p_crm_notify_test', '', 'Invia un\'email di prova') : '')
         . ($st['failed'] > 0 ? tpsCrmForm($user, 'p_crm_notify_retry', '', 'Ritenta le ' . $st['failed'] . ' non riuscite') : '')

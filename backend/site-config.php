@@ -15,6 +15,7 @@ function webCoreValidateSite(mixed $s): array {
  foreach (['project','slug','owner','domain','version','session_prefix','private_dir'] as $k) {
   if (!is_string($s[$k] ?? null) || $s[$k] === '') throw new RuntimeException('site '.$k);
  }
+ foreach (['brand','legal_name'] as $k) if (isset($s[$k]) && (!is_string($s[$k]) || $s[$k] === '' || preg_match('/[\x00-\x1F<>]/', $s[$k]))) throw new RuntimeException('site '.$k);
  if (!preg_match('/^[a-z0-9-]{2,40}$/D', $s['slug']) || !preg_match('/^[A-Za-z0-9]{2,12}$/D', $s['session_prefix'])
   || !preg_match('/^[a-z0-9_.-]{2,64}$/D', $s['private_dir']) || str_contains($s['private_dir'], '..')) throw new RuntimeException('site format');
  if (!is_array($s['environments'] ?? null) || $s['environments'] === []) throw new RuntimeException('site environments');
@@ -58,6 +59,8 @@ function webCoreRequireEnvironment(): string {
 
 function webCoreHost(string $env): string { return webCoreSiteDefinition()['environments'][$env]['host']; }
 function webCoreBackendBase(string $env): string { return 'https://'.webCoreHost($env).'/backend/'; }
+/** Nome del marchio come si scrive nei testi (site.php "brand"); se manca, il nome del progetto. */
+function webCoreBrand(): string { $s = webCoreSiteDefinition(); return $s['brand'] ?? $s['project']; }
 function webCoreProjectName(): string { return webCoreSiteDefinition()['project']; }
 function webCoreEnvironmentLabel(string $env): string { return $env === 'production' ? 'Produzione' : 'Staging'; }
 function webCoreSessionName(string $env): string { return '__Secure-'.webCoreSiteDefinition()['session_prefix'].($env === 'production' ? 'prod' : 'stage'); }

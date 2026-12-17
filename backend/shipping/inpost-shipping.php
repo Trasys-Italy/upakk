@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * uPakk — spedizioni InPost con la Global API (Shipping v2, Account v1). Sostituisce il robot InPost Direct mai realizzato.
+ * TPS — spedizioni InPost con la Global API (Shipping v2, Account v1). Sostituisce il robot InPost Direct mai realizzato.
  *
  * Credenziali: le stesse dei punti di ritiro, <dir privata>/inpost-global.json (client_id, secret, api), scritte dal deploy
  * di staging dai secret GitHub INPOST_GLOBAL_ID / INPOST_GLOBAL_KEY (ambiente cpanel-upakk). Mai nel repository.
@@ -12,6 +12,7 @@ declare(strict_types=1);
  * dalla dashboard Logistica e, finché "Codice Authenticator obbligatorio" è acceso, chiede il codice TOTP ogni volta.
  * Documentazione: docs/spedizioni-inpost.md.
  */
+require_once __DIR__.'/../site-config.php';
 require_once __DIR__.'/../pudo/pudo-core.php';
 
 /** Permessi InPost: chiave della dashboard => scope OAuth (nomi del Merchant Portal). */
@@ -137,7 +138,7 @@ function inpostShipMissing(array $s, ?array $cred): array {
 function inpostHttp(string $method, string $url, array $headers = [], ?string $body = null): array {
  $ch = curl_init($url);
  $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_HTTPHEADER => $headers,
-  CURLOPT_USERAGENT => 'uPakk-shipping/1.0 (+https://upakk.com)'];
+  CURLOPT_USERAGENT => preg_replace('/[^A-Za-z0-9-]/', '', webCoreBrand()).'-shipping/1.0 (+https://'.webCoreSiteDefinition()['domain'].')'];
  if ($method === 'POST') { $opt[CURLOPT_POST] = true; $opt[CURLOPT_POSTFIELDS] = (string)$body; }
  curl_setopt_array($ch, $opt);
  $res = curl_exec($ch);
@@ -204,7 +205,7 @@ function inpostPointId(string $id, string $cc): string {
 
 /** ID anti-doppione stabile per ordine + pacco: un nuovo tentativo non crea una seconda etichetta. */
 function inpostDedupId(string $orderId, int $parcel): string {
- $h = hash('sha256', 'upakk-ship|'.$orderId.'|'.$parcel);
+ $h = hash('sha256', webCoreSiteDefinition()['slug'].'-ship|'.$orderId.'|'.$parcel);
  return sprintf('%s-%s-4%s-%s%s-%s', substr($h, 0, 8), substr($h, 8, 4), substr($h, 13, 3), dechex(8 | (hexdec($h[16]) & 3)), substr($h, 17, 3), substr($h, 20, 12));
 }
 

@@ -1,5 +1,8 @@
 # Changelog — TPS CRM
 
+## 0.4.1 — 17/12/2026
+- Esempio neutro nel campo dell'indirizzo delle notifiche.
+
 ## 0.4.0 — 10/12/2026
 - Nuova scheda **Opzioni** → **Notifiche email** (crm.manage; l'indirizzo si cambia con password + Authenticator): un'email per ogni lead acquisito da qualsiasi canale (sito, social, Lead Ads, WhatsApp, cold call, agenti, inserimento a mano, servizio `crm.lead.upsert`), per ogni nuova richiesta su un lead aperto e per ogni cambio di fase (anche automatico), con autore e link alla scheda. Eventi attivabili singolarmente; import CSV = un solo riepilogo.
 - Indirizzo unico per ora (scelta del titolare); la coda registra il destinatario di ogni email, pronta per inviare in futuro a chi è di competenza.

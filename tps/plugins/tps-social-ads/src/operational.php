@@ -87,7 +87,7 @@ function tpsSocPostForm(TpsSocialEngine $e, array $q, array $user): string
         foreach (TpsSocialEngine::POST_CHANNELS as $c => $label) $ch .= '<label class="staff-check"><input type="checkbox" name="channels[]" value="' . $c . '"' . (in_array($c, $p['channels'], true) ? ' checked' : '') . '> ' . tpsSocE($label) . '</label>';
         $out .= tpsSocForm($user, 'p_soc_post_save', '<input type="hidden" name="id" value="' . (int)$p['id'] . '">'
             . '<label>Titolo interno <input name="title" maxlength="120" required value="' . tpsSocE($p['title']) . '"></label>'
-            . '<label>Pagina del sito da promuovere (prodotto, pacco, ricetta, articolo) <input type="url" name="link" maxlength="400" required placeholder="https://www.upakk.com/…" value="' . tpsSocE($p['link']) . '"></label>'
+            . '<label>Pagina del sito da promuovere (prodotto, pacco, ricetta, articolo) <input type="url" name="link" maxlength="400" required placeholder="https://www.esempio.it/…" value="' . tpsSocE($p['link']) . '"></label>'
             . '<label>Foto (https, JPEG per Instagram) <input type="url" name="image_url" maxlength="490" value="' . tpsSocE($p['image_url']) . '"></label>'
             . '<fieldset><legend>Canali</legend>' . $ch . '</fieldset>'
             . '<label>Testo per Facebook <textarea name="msg_facebook" rows="5" maxlength="63206">' . tpsSocE($p['messages']['facebook'] ?? '') . '</textarea></label>'

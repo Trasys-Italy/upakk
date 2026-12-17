@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__, 4) . '/backend/site-config.php'; // identità del sito (marchio, titolare)
 // TPS Social & Ads 0.2 — S1 (post su Facebook e Instagram) e S4 (sponsorizzate Meta) con un Meta finto: nessuna rete.
 // Verifica: validazioni, UTM, coda idempotente, ritentativi, programmazione, verifica dei collegamenti, sponsorizzate create in pausa,
 // budget modificabile prima della pubblicazione (anche su Meta), solo Italia, approvazione con tetti per ruolo, stop, risultati.

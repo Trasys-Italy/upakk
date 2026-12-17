@@ -173,7 +173,7 @@ jobs:
           fi
           [ "$dr" = "$home/$DEST" ] || { echo "::error::la cartella di $DEST non è ~/$DEST: mi fermo per non scrivere altrove"; exit 1; }
           # 2) cartella del dominio vuota (niente sovrascritture di un sito esistente)
-          others=$(uapi Fileman/list_files "dir=$dr" | jq -r '[.data[] | select(.file != "cgi-bin" and .file != ".well-known" and .file != ".htaccess") | .file] | join(" ")')
+          others=$(uapi Fileman/list_files "dir=$dr" | jq -r '[.data[] | select(.file != "cgi-bin" and .file != ".well-known" and .file != ".htaccess" and .file != "activation-key.txt") | .file] | join(" ")')
           if [ -n "$others" ]; then
             if [ "$created" = 1 ] || [ "$PROVA" = true ]; then echo "Cartella di prova con: $others (sostituiti dal deploy)"
             else echo "::error::la cartella di $DEST non è vuota ($others): la prima installazione non sovrascrive un sito esistente"; exit 1; fi

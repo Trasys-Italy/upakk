@@ -28,10 +28,10 @@ try {
   if (!is_file($dir.'/smtp.enc')) return;
   $cfg = smtpValidate(json_decode(bkpUnseal(bkpPrivate($dir.'/smtp.enc'), $key), true, 512, JSON_THROW_ON_ERROR));
   $to = (string)$pdo->query('SELECT email FROM twc_admin WHERE id=1')->fetchColumn();
-  if ($to !== '') smtpSendText($cfg, $to, 'uPakk - '.$subject, $text);
+  if ($to !== '') smtpSendText($cfg, $to, webCoreBrand().' - '.$subject, $text);
  };
  $newsletter = dirname($dir).'/www/newsletter.sqlite';
- $r = bkpRun($pdo, $dir, $kind, $reason, 'cron', 'uPakk backup - '.webCoreHost($env), $env === 'production' ? $newsletter : null, 'bkpHttp', $alert);
+ $r = bkpRun($pdo, $dir, $kind, $reason, 'cron', webCoreBrand().' backup - '.webCoreHost($env), $env === 'production' ? $newsletter : null, 'bkpHttp', $alert);
  echo '  archivio '.$r['file'].' ('.number_format($r['bytes'] / 1024, 0, ',', '.')." KB) su Google Drive, verificato\n";
  echo '  copie rimosse dalla rotazione: '.$r['rotated']."\n";
  echo "ESITO: OK\n";

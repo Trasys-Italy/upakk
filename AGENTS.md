@@ -22,6 +22,7 @@ Riferimento versionato: [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/t
 - **Nessun merge, rilascio o deploy di codice non autorizzato** (vedi autorizzazione permanente sopra); budget aggiuntivo zero; nessuna modifica a protezioni dei branch o permessi senza autorizzazione.
 - **Test non eseguito = non verificato.** Non inventare risultati, commit, approvazioni o deploy.
 - **Editor** (regole v1.2, 04/12/2026): l'editor dei contenuti fa parte del **TPS Core** (`backend/content/`, interfaccia Decap CMS in `backend/editor/`); il plugin `tps-content-editor` è ritirato. Astro disegna i modelli, il Core genera le pagine (fase 2). Fotovoltaico Pro adotta lo stesso editor. Non creare editor alternativi. Guida: [docs/tps/EDITOR.md](docs/tps/EDITOR.md).
+- **Attivazione del backend e nuovi siti** (decisione del titolare, 17/12/2026): il backend si attiva con `activation-key.txt` (16 caratteri) nella cartella principale del sito e la stessa chiave in `/backend/`. Installando un nuovo sito si tolgono tutti i riferimenti a uPakk; Core e plugin leggono nome, domini e titolare solo da `backend/site.php`. Guida: [docs/tps/ATTIVAZIONE.md](docs/tps/ATTIVAZIONE.md).
 - Nomi esistenti (TWC, `twc-*`, percorsi, namespace) **non si rinominano** automaticamente.
 
 ## 2. Continuità e rendicontazione (regole §15)
