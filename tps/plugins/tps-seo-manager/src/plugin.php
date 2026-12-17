@@ -8,7 +8,7 @@ declare(strict_types=1);
  *  Cron: log ogni ora; Search Console, indicizzazione e salute del sito una volta al giorno.
  */
 foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoHealth' => 'SiteHealth.php',
-    'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php', 'TpsSeoUi' => 'Ui.php'] as $class => $file) {
+    'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php', 'TpsSeoUi' => 'Ui.php', 'TpsSeoAudit' => 'Audit.php'] as $class => $file) {
     if (!class_exists($class, false)) require_once __DIR__ . '/' . $file;
 }
 if (!function_exists('tpsSeoAnalytics')) require_once __DIR__ . '/panels.php';
@@ -47,6 +47,21 @@ return static function (TwcPluginApi $tps): void {
         foreach ($jobs as $job) { try { $m->job($job); } catch (Throwable $e) { $errors[] = "$job: " . $e->getMessage(); } }
         if ($errors) throw new RuntimeException(implode(' | ', $errors));
     });
+
+    // Audit giornaliero all'Amministratore tecnico (decisione del titolare del 17/12/2026): dalle 01:00 ora italiana,
+    // al primo passaggio del cron del Core, con i dati del giorno precedente. Registrato dopo "log": il cron lo esegue dopo la lettura.
+    $tps->cron('audit', 'hourly', static function () use ($manager, $tps): void {
+        $m = $manager();
+        $day = TpsSeoAudit::due($m);
+        if ($day !== null) TpsSeoAudit::run($m, $day, static fn(string $s, string $t) => $tps->mailAdmin($s, $t));
+    });
+    $tps->action('seo_audit_send', 'seo.configure', static function () use ($manager, $tps): string {
+        $m = $manager();
+        $day = (new DateTimeImmutable('now', new DateTimeZone(TpsSeoAudit::TZ)))->modify('-1 day')->format('Y-m-d');
+        @set_time_limit(90);
+        try { return 'Fatto. ' . TpsSeoAudit::run($m, $day, static fn(string $s, string $t) => $tps->mailAdmin($s, $t)) . '.'; }
+        catch (Throwable $e) { return 'Non riuscito: ' . mb_substr($e->getMessage(), 0, 300); }
+    }, reauth: false);
 
     // ------------------------------------------------------------ servizio per altri plugin
     $tps->service('seo.summary', static fn() => static function () use ($manager): array {

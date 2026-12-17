@@ -12,6 +12,7 @@
     "cron",
     "db.own-tables",
     "http.outbound",
+    "mail",
     "service"
   ],
   "permissions": {

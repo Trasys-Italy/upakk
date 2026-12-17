@@ -651,6 +651,15 @@ function tpsSeoTechnical(TpsSeoManager $m): string
 
     $h = TpsSeoUi::css() . '<div class="seo"><h2>SEO Manager</h2><p>Raccoglie i dati per le sezioni <strong>Analytics</strong> e <strong>SEO</strong> del pannello operativo. Apri una fonte per vederne le impostazioni. Lavori automatici: log del server ogni ora, tutte le altre fonti ogni notte (PageSpeed una volta a settimana).</p><div class="seo-provs">';
 
+    // Audit giornaliero (0.6.0)
+    $aud = $m->readJson('audit-state.json');
+    $audLast = $m->db->rows('SELECT started_at, ok, message FROM ' . $m->db->t('runs') . " WHERE job='audit' ORDER BY id DESC LIMIT 1")[0] ?? null;
+    $h .= tpsSeoProvider('audit', 'Audit giornaliero via email', $audLast && !(int)$audLast['ok'] ? 'err' : ($aud ? 'ok' : 'off'), $aud ? 'ultimo audit: ' . TpsSeoUi::date((string)$aud['day']) : 'non ancora inviato',
+        'all\'Amministratore tecnico, ogni giorno dalle 01:00 (ora italiana)',
+        '<p class="seo-steps">Ogni giorno, al primo passaggio del cron dopo le 01:00 ora italiana, l\'Amministratore tecnico riceve un\'email con i dati del giorno precedente: visite, accessi totali dal log, bot, pagine non trovate, Search Console, Bing, salute del sito, velocità ed eventuali errori dei lavori. Si usa l\'SMTP del Core; se l\'invio fallisce si riprova all\'ora successiva.</p>'
+        . ($audLast ? '<p class="seo-muted">Ultimo tentativo: ' . TpsSeoUi::e(substr((string)$audLast['started_at'], 0, 16)) . ' UTC · ' . TpsSeoUi::e(mb_substr((string)$audLast['message'], 0, 200)) . '</p>' : '')
+        . tpsSeoTechForm('seo_audit_send', '', 'Invia adesso l\'audit di ieri', false), false, null);
+
     // Log del server
     $logOk = $log !== null && is_readable($log);
     $h .= tpsSeoProvider('log', 'Log del server (Analytics)', $logOk ? 'ok' : 'err', $logOk ? 'collegato' : 'non trovato',

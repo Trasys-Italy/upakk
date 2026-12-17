@@ -159,3 +159,9 @@ Esempio completo: `tests/fixtures/plugins/tps-hello`.
 - Capacità **`mail`**: `$tps->mail(string $to, string $subject, string $text)` invia un'email di solo testo con l'**SMTP del Core** (pannello tecnico → SMTP). Oggetto ridotto ad ASCII (max 160), testo max 8000 caratteri, al massimo 50 email per richiesta e per plugin. Eccezione se l'SMTP non è configurato o l'invio non riesce: il plugin decide se ritentare (esempio: coda `outbox` di `tps-crm` 0.4).
 - Le funzioni crittografiche di base (`validPrivate`, `keyRead`, `seal`, `unseal`) sono passate da `backend/index.php` a `backend/core-crypto.php`, caricato anche da `backend/tools/cron.php`: l'SMTP cifrato funziona anche nei lavori programmati.
 - Nei test: `$runtime->mailer = fn($to, $subject, $text) => …` sostituisce l'invio.
+
+## Runtime 1.7 (17/12/2026) — email all'Amministratore tecnico
+
+- Capacità **`mail`**: `$tps->mailAdmin(string $subject, string $text)` invia un'email di solo testo all'**Amministratore tecnico**. Il Core legge l'indirizzo da `twc_admin` e il plugin non lo vede mai. Limiti ed eccezioni sono quelli di `mail()`; se l'indirizzo manca si ha un'eccezione.
+- Primo uso: audit giornaliero di `tps-seo-manager` 0.6.0.
+- Nei test: `$runtime->adminEmailFor = fn() => 'tecnico@example.test'`.

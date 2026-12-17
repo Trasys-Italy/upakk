@@ -335,6 +335,27 @@ sok(str_contains($tS, 'SEO e posizionamento') && str_contains($tS, '?section=p-t
 $_GET = [];
 $tech = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-seo-manager']['render']);
 sok(str_contains($tech, 'example.main.it-ssl_log') && str_contains($tech, 'Stato: collegato') && str_contains($tech, 'id="fonte-bing"') && str_contains($tech, 'Ultimo tentativo') && str_contains($tech, 'seo_gsc_key') && str_contains($tech, 'name="csrf" value="c"'), 'pannello tecnico');
+sok(str_contains($tech, 'id="fonte-audit"') && str_contains($tech, 'seo_audit_send'), 'audit giornaliero nel pannello tecnico');
+// ---------------------------------------------------------------- audit giornaliero (0.6.0)
+sok(isset($r->actions['seo_audit_send']) && $r->actions['seo_audit_send']['permission'] === 'seo.configure', 'azione di invio dell\'audit');
+$rome = new DateTimeZone('Europe/Rome');
+sok(TpsSeoAudit::due($m, new DateTimeImmutable('2030-03-10 00:40', $rome)) === null, 'prima delle 01:00 nessun audit');
+sok(TpsSeoAudit::due($m, new DateTimeImmutable('2030-03-10 01:07', $rome)) === '2030-03-09', 'dalle 01:00 l\'audit del giorno prima');
+[$aSubj, $aText] = TpsSeoAudit::compose($m, $today);
+foreach (['VISITE (PERSONE', 'ACCESSI TOTALI DAL LOG DEL SERVER', 'Richieste totali', 'BOT E CRAWLER', 'Google [motore]', 'PAGINE NON TROVATE', '/pagina-sparita/', 'SEO: GOOGLE SEARCH CONSOLE', 'SALUTE DEL SITO', 'Punteggio', 'LAVORI AUTOMATICI', 'p-tps-seo-manager-analytics'] as $want) sok(str_contains($aText, $want), 'testo dell\'audit: ' . $want);
+sok(mb_strlen($aText) <= 8000 && str_contains($aSubj, 'visitatori'), 'audit entro i limiti del Core');
+$mails = [];
+$r->adminEmailFor = fn() => 'tecnico@example.test';
+$r->mailer = function (string $to, string $subj, string $text) { throw new RuntimeException('SMTP giù'); };
+$res = $r->run('tps-seo-manager', $r->actions['seo_audit_send']['handler'], []);
+sok(str_starts_with($res, 'Non riuscito') && !isset($m->readJson('audit-state.json')['day']), 'invio fallito: nessuno stato, si riprova');
+$r->mailer = function (string $to, string $subj, string $text) use (&$mails) { $mails[] = [$to, $subj, $text]; };
+$res = $r->run('tps-seo-manager', $r->actions['seo_audit_send']['handler'], []);
+$yday = (new DateTimeImmutable('now', $rome))->modify('-1 day')->format('Y-m-d');
+sok(str_starts_with($res, 'Fatto') && count($mails) === 1 && $mails[0][0] === 'tecnico@example.test' && preg_match('/^[\x20-\x7e]+$/', $mails[0][1]) === 1, 'audit inviato all\'Amministratore tecnico: ' . $res);
+sok(($m->readJson('audit-state.json')['day'] ?? '') === $yday && TpsSeoAudit::due($m) === null, 'audit di ieri segnato come inviato: nessun doppione dal cron');
+$r->adminEmailFor = fn() => '';
+sok(str_contains($r->run('tps-seo-manager', $r->actions['seo_audit_send']['handler'], []), 'Amministratore tecnico non disponibile') && count($mails) === 1, 'senza indirizzo dell\'Amministratore tecnico nessun invio');
 sok(str_contains(tpsSeoTechAction($m, 'seo_settings', ['timezone' => 'Marte/Base']), 'Non salvate'), 'impostazione non valida rifiutata');
 sok(str_contains(tpsSeoTechAction($m, 'seo_secret', ['name' => 'bing', 'value' => "\u{00A0}BINGKEY0123456789abcdef\u{200B} "]), 'Bing collegato'), 'chiave Bing con spazi invisibili ripulita');
 tpsSeoTechAction($m, 'seo_secret', ['name' => 'psi', 'value' => 'corta']);

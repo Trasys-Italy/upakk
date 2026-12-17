@@ -69,8 +69,23 @@ File nella cartella privata `plugin-data/tps-seo-manager/`:
 |---|---|---|
 | `log` | ogni ora | Legge le righe nuove del log |
 | `nightly` | una volta al giorno | Salute del sito → Search Console → indicizzazione |
+| `audit` | ogni ora, invia una volta al giorno dalle 01:00 | Email di audit del giorno precedente all'Amministratore tecnico |
 
 Dal pannello tecnico si può lanciare ogni lavoro subito.
+
+## Audit giornaliero (0.6.0)
+
+Ogni giorno dalle **01:00 ora italiana**, al primo passaggio del cron del Core (ogni ora al minuto 7), parte un'email di solo testo all'**Amministratore tecnico**. Contiene i dati del giorno precedente:
+- visite;
+- accessi totali dal log;
+- bot e 404;
+- Search Console, Bing e parole chiave seguite;
+- salute del sito e velocità;
+- errori dei lavori.
+
+In testa c'è l'elenco «Da guardare».
+
+L'invio passa dall'SMTP del Core (`$tps->mailAdmin`, Runtime 1.7) e il plugin non vede l'indirizzo. Se l'invio non riesce, si riprova all'ora successiva. Lo stato è in `plugin-data/tps-seo-manager/audit-state.json`. Nel pannello tecnico (SEO Manager → Audit giornaliero) c'è il pulsante «Invia adesso l'audit di ieri».
 
 ## Servizio per altri plugin
 
