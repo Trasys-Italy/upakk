@@ -1,8 +1,8 @@
 # TPS Core — Shared Development & Integration Rules
 
 **Progetto:** Trasys Project Studio (TPS)  
-**Versione documento:** 1.3  
-**Data:** 5 dicembre 2026 (v1.2: 4 dicembre 2026; v1.1: 2 dicembre 2026)  
+**Versione documento:** 1.4  
+**Data:** 18 dicembre 2026 (v1.3: 5 dicembre 2026; v1.2: 4 dicembre 2026; v1.1: 2 dicembre 2026)  
 **Destinatari:** tutti i provider AI, sviluppatori e manutentori dei progetti TPS  
 **Validità:** direttive comuni di sviluppo; le decisioni implementative ancora aperte sono esplicitamente indicate.
 
@@ -268,7 +268,8 @@ Il primo output richiesto al provider è un inventario verificabile e un piano d
 
 **uPakk (`edomea/upakk`) è il Developer Master dell’ecosistema TPS.** Ha priorità nella roadmap dei componenti comuni e nella risoluzione dei conflitti tecnici. Fotovoltaico Pro, IperNatura e i futuri Template sono Developer Contributor. Tutti possono proporre e sviluppare miglioramenti, ma nessuna modifica condivisa proveniente da altri progetti o plugin può essere integrata nella sorgente comune senza approvazione tecnica del Developer Master. La priorità non autorizza regressioni negli altri Template.
 
-Il ruolo Master riguarda la governance dello sviluppo, non la proprietà dei dati o l’esecuzione runtime dei siti. La sorgente ufficiale di TPS Core e di ogni plugin resta unica e indipendente da uPakk. Il sito pubblico uPakk non deve ospitare un servizio di approvazione esposto né diventare una dipendenza operativa degli altri siti. Le modifiche puramente locali che non alterano contratti o codice condiviso non richiedono il gate Master.
+Il ruolo Master riguarda la governance dello sviluppo, non la proprietà dei dati o l’esecuzione runtime dei siti. La sorgente ufficiale di TPS Core e di ogni plugin è unica ed è custodita nel repository master `edomea/upakk` (decisione del titolare del 02/12/2026, resa obbligatoria per tutti i siti il 18/12/2026: vedi §14.3). Il sito pubblico uPakk non deve ospitare un servizio di approvazione esposto né diventare una dipendenza operativa degli altri siti. Le modifiche puramente locali che non alterano contratti o codice condiviso non richiedono il gate Master.
+
 
 ### 14.1 Flusso obbligatorio delle modifiche condivise
 
@@ -291,6 +292,18 @@ Controlli minimi: aggiornamento rispetto alla base ufficiale, build, lint, test 
 L’automazione deve poter deliberare autonomamente per modifiche ordinarie che soddisfano le policy, senza richiedere la presenza continua di un provider AI. Modifiche a sicurezza, identità, dati, contratti incompatibili, policy del validator, operazioni distruttive o spese aggiuntive richiedono invece autorizzazione esplicita. Se il Master non è disponibile o non ha accesso, la PR resta bloccata; nessun bypass.
 
 Verificare i permessi tra `edomea` e `Trasys-it`, la disponibilità delle protezioni GitHub e le quote CI prima di attivare il sistema. Budget extra zero. Al momento il Validator, le protezioni cross-repository e il gate automatico non sono stati implementati né verificati. Non dichiararli operativi.
+
+### 14.3 Repository master obbligatorio per tutti i siti TPS (decisione del titolare, 18/12/2026)
+
+**`edomea/upakk`, ramo `main`, è il repository master di TPS. Tutti i siti TPS lo seguono obbligatoriamente.** Vale per Trasys, Fotovoltaico Pro, IperNatura e ogni sito futuro.
+
+1. **Nascita di un sito**: Core (`backend/`), plugin (`tps/plugins/`) e tema base (`tps/themes/tps-base/`) si copiano da un commit del master, indicato per SHA nel diario del nuovo repository. Le parti di uPakk (contenuti, traduzioni, foto, configurazione, moduli e-commerce non richiesti) restano fuori.
+2. **Aggiornamenti**: un sito riceve le nuove versioni di Core e plugin solo dal master. Copia o confronto da un commit del master, mai da un altro sito.
+3. **Sviluppo nato in un altro sito**: una modifica a Core, plugin o tema base fatta in un altro repository, anche per un'urgenza in produzione, va riportata nel master con una PR nello stesso ciclo di lavoro. Il master la riceve, la prova con i test comuni, le assegna la versione e la pubblica. Poi il sito di origine si riallinea alla versione del master. Finché la PR non è nel master, la modifica è una **divergenza aperta** e va annotata nell'handover di entrambi i repository.
+4. **Versioni**: i numeri di versione di Core e plugin si assegnano solo nel master. In un altro sito non si crea una versione che il master non ha.
+5. **Divergenze già presenti**: si chiudono riallineando il sito all'ultima versione del master. Per esempio, Trasys ha SEO Manager 0.5.7 mentre il master è alla 0.6.1, che contiene già l'OAuth di Trasys.
+6. **Personalizzazioni locali** (contenuti, testi, colori, configurazione del sito, moduli solo suoi): restano nel repository del sito e non passano dal master, purché non modifichino Core, plugin o contratti comuni.
+7. Il master resta una **sorgente di codice**, non un servizio. Nessun sito dipende dal sito pubblico uPakk per funzionare.
 
 ## 15. Continuità dello sviluppo e rendicontazione obbligatoria
 
