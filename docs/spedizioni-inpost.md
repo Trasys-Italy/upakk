@@ -66,3 +66,5 @@ Regole:
   - il formato esatto di `pointId` (oggi si toglie l'eventuale prefisso `IT_`);
   - il valore di `shippingMethod` per il ritiro in magazzino;
   - la tratta IT→PL.
+
+Per gli ordini con un punto **IndaBox** la Logistica mostra invece l'indirizzo del punto e la segnalazione a IndaBox: vedi [indabox.md](indabox.md).

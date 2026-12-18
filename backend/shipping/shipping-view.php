@@ -1,6 +1,7 @@
 <?php
 // Vista della sezione Logistica: spedizioni InPost (inclusa da operational-view.php, variabile $shippingView da shipViewData()).
 $sv = $shippingView; $ss = $sv['settings']; $sf = $sv['form'];
+$ibx = $sv['ibx'] ?? ['settings' => indaboxDefaults(), 'cred' => false, 'rows' => [], 'points' => []]; $is = $ibx['settings'];
 $shipErr = function (string $form, string $field, ?string $order = null) use ($sf): string {
  if (!$sf || ($sf['form'] ?? '') !== $form || ($order !== null && ($sf['order'] ?? '') !== $order) || empty($sf['errors'][$field])) return '';
  return ' <strong class="field-error" role="alert">'.e(implode(', ', (array)$sf['errors'][$field])).'</strong>';
@@ -31,6 +32,31 @@ $sizeLabel = ['S' => 'S · 8×38×64 cm', 'M' => 'M · 19×38×64 cm', 'L' => 'L
   <article class="panel" id="ordine-<?=e($oid)?>">
    <h3><?=e($o['pack_name'])?> · <?=e($o['country'])?> · <?=e($o['created_at'])?> UTC</h3>
    <p>Punto: <?=e((string)$o['locker'])?> · Cellulare: <?=e((string)$o['phone'])?> · Cliente: <?=e(trim($o['payer_name'].' '.$o['payer_email']))?></p>
+   <?php if (str_starts_with($pickupId, INDABOX_PREFIX)): $ir = $ibx['rows'][$oid] ?? null; $ip = $ibx['points'][$oid] ?? null; ?>
+    <p><strong>Punto IndaBox</strong> (<?=e($pickupId)?>): spedisci il pacco con il corriere a questo indirizzo, intestato al cliente presso il punto:<br>
+     <?php if ($ip): ?><?=e($ip[1])?>, <?=e($ip[4])?>, <?=e($ip[5])?> <?=e($ip[6])?><?=$ip[7] !== '' ? ' · '.e($ip[7]) : ''?><?php else: ?><?=e((string)$o['locker'])?> <em>(dettagli del punto non più in cache: verifica su indabox.it)</em><?php endif; ?></p>
+    <p>Quando il pacco è partito, segnalalo a IndaBox: il cliente riceverà il codice per ritirarlo.</p>
+    <?php if ($ir && $ir['status'] === 'submitted'): ?>
+     <p>Segnalato a IndaBox (<?=e($ir['mode'])?>): codice di ritiro <code><?=e((string)$ir['codice'])?></code> · stato <strong><?=e((string)($ir['pickup_state'] ?? 'in attesa'))?></strong> · da <?=e($ir['created_by'])?>.</p>
+     <?php formStart(); ?><input type="hidden" name="order" value="<?=e($oid)?>"><?php action('ship_ibx_status', 'Aggiorna stato IndaBox'); ?>
+    <?php endif; ?>
+    <?php if (!$ir || $ir['status'] !== 'submitted' || $ir['mode'] !== $is['mode']): ?>
+     <?php if ($ir && $ir['status'] === 'failed'): ?><p><strong>Segnalazione non riuscita</strong>: <?=e((string)$ir['error'])?>. Correggi e riprova.</p><?php endif; ?>
+     <details<?=($sf['form'] ?? '') === 'ibx' && ($sf['order'] ?? '') === $oid ? ' open' : ''?>>
+      <summary>Segnala a IndaBox (<?=e($is['mode'])?>)</summary>
+      <?php formStart(); ?>
+       <input type="hidden" name="order" value="<?=e($oid)?>">
+       <label>Nome <input name="first_name" required maxlength="60" value="<?=e($shipVal('ibx', 'first_name', (string)($names[0] ?? ''), $oid))?>"></label><?=$shipErr('ibx', 'first_name', $oid)?>
+       <label>Cognome <input name="last_name" required maxlength="60" value="<?=e($shipVal('ibx', 'last_name', (string)($names[1] ?? ''), $oid))?>"></label><?=$shipErr('ibx', 'last_name', $oid)?>
+       <label>Email <input type="email" name="email" required value="<?=e($shipVal('ibx', 'email', (string)$o['payer_email'], $oid))?>"></label><?=$shipErr('ibx', 'email', $oid)?>
+       <label>Cellulare (per l'SMS IndaBox) <input name="mobile" value="<?=e($shipVal('ibx', 'mobile', (string)$o['phone'], $oid))?>"></label><?=$shipErr('ibx', 'mobile', $oid)?>
+       <label>Valore della merce (€, max 500) <input name="value" required inputmode="decimal" value="<?=e($shipVal('ibx', 'value', isset($o['amount_cents']) ? number_format($o['amount_cents'] / 100, 2, ',', '') : '', $oid))?>"></label><?=$shipErr('ibx', 'value', $oid)?>
+       <?php if ($is['require_totp']): ?><label>Codice Authenticator <input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><?=$shipErr('ibx', 'otp', $oid)?><?php endif; ?>
+       <?=$shipErr('ibx', 'order', $oid)?>
+      <?php action('ship_ibx_submit', $is['mode'] === 'production' ? 'Segnala a IndaBox (reale, consuma un credito)' : 'Segnala a IndaBox (prova in sandbox)'); ?>
+     </details>
+    <?php endif; ?>
+   <?php else: ?>
    <?php foreach ($ships as $n => $r): ?>
     <p>Pacco <?=(int)$n?>:
      <?php if ($r['status'] === 'created'): ?>
@@ -63,6 +89,7 @@ $sizeLabel = ['S' => 'S · 8×38×64 cm', 'M' => 'M · 19×38×64 cm', 'L' => 'L
       <?php if ($sf && ($sf['order'] ?? '') === $oid) foreach ($sf['errors'] as $k => $v) if (!in_array($k, ['first_name', 'last_name', 'email', 'phone', 'point_id', 'size', 'weight_kg', 'otp', 'country', 'order'], true)) echo '<p class="field-error" role="alert">'.e($k.': '.implode(', ', (array)$v)).'</p>'; ?>
      <?php action('ship_create', 'Crea spedizione (reale, a pagamento)'); ?>
     </details>
+   <?php endif; ?>
    <?php endif; ?>
   </article>
  <?php endforeach; endif; ?>
@@ -100,4 +127,24 @@ $sizeLabel = ['S' => 'S · 8×38×64 cm', 'M' => 'M · 19×38×64 cm', 'L' => 'L
   </fieldset>
   <label>Codice Authenticator <input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><?=$shipErr('settings', 'otp')?>
  <?php action('ship_settings_save', 'Salva impostazioni InPost'); ?>
+</section>
+
+<section class="panel profile-forms">
+ <h2>Impostazioni IndaBox</h2>
+ <p>Punti di ritiro IndaBox (bar, edicole, negozi) nella mappa del checkout, solo in Italia.
+  Stato: <strong><?=$is['enabled'] && $ibx['cred'] ? 'visibili ai clienti' : 'non visibili ai clienti'?></strong>
+  · credenziali <?=$ibx['cred'] ? 'presenti sul server' : '<strong>non presenti</strong> (secret INDABOX_MERCHANT_ID / INDABOX_API_KEY)'?>
+  · ambiente <strong><?=e($is['mode'])?></strong>.
+  <?php if ($is['changed_at']): ?>Ultima modifica: <?=e($is['changed_at'])?> UTC<?=$is['changed_by'] ? ' da '.e($is['changed_by']) : ''?>.<?php endif; ?></p>
+ <?php formStart(); ?><p>Prova collegamento: conta i punti IndaBox a Cirò Marina, senza segnalare spedizioni.</p><?php action('ship_ibx_test', 'Prova collegamento IndaBox'); ?>
+ <?php formStart(); ?>
+  <label><input type="checkbox" name="enabled" value="1"<?=$is['enabled'] ? ' checked' : ''?>> Mostra i punti IndaBox al checkout (Italia)</label>
+  <fieldset><legend>Ambiente</legend>
+   <label><input type="radio" name="mode" value="sandbox"<?=$is['mode'] === 'sandbox' ? ' checked' : ''?>> Sandbox (prove, nessun effetto reale)</label>
+   <label><input type="radio" name="mode" value="production"<?=$is['mode'] === 'production' ? ' checked' : ''?>> Produzione (solo dopo il contratto firmato con IndaBox)</label>
+  </fieldset><?=$shipErr('ibx_settings', 'mode')?>
+  <label>Raggio di ricerca dei punti (km, 1–50) <input name="radius_km" required inputmode="numeric" value="<?=e($shipVal('ibx_settings', 'radius_km', (string)$is['radius_km']))?>"></label><?=$shipErr('ibx_settings', 'radius_km')?>
+  <label><input type="checkbox" name="require_totp" value="1"<?=$is['require_totp'] ? ' checked' : ''?>> Codice Authenticator obbligatorio per ogni segnalazione</label>
+  <label>Codice Authenticator <input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><?=$shipErr('ibx_settings', 'otp')?>
+ <?php action('ship_ibx_settings_save', 'Salva impostazioni IndaBox'); ?>
 </section>

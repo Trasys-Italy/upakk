@@ -258,6 +258,8 @@ jobs:
           INPOST_GLOBAL_ID: ${{ secrets.INPOST_GLOBAL_ID }}
           INPOST_GLOBAL_KEY: ${{ secrets.INPOST_GLOBAL_KEY }}
           INPOST_GLOBAL_API: ${{ vars.INPOST_GLOBAL_API }}
+          INDABOX_MERCHANT_ID: ${{ secrets.INDABOX_MERCHANT_ID }}
+          INDABOX_API_KEY: ${{ secrets.INDABOX_API_KEY }}
         run: bash scripts/cpanel-pudo-cron.sh ensure
       - name: Verifica staging
         run: |

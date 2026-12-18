@@ -1004,3 +1004,30 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - **Cosa**: richiesta all'editor `content-requests/20261218-0800-pitta-mpigliata.json` — ricetta `ricette/pitta-mpigliata` (dolce di Natale, San Giovanni in Fiore, solo ingredienti a lunga conservazione; da casa acqua e sale) con traduzioni EN e PL (`machine`, da rileggere). Ingredienti collegati a `olio-evo` e `fichi-secchi`; correlate `crocette-di-fichi-secchi`, `mostaccioli-calabresi`. Foto già presente `fichi-secchi`: Commons non è raggiungibile da questo ambiente, quindi nessuna foto del dolce è stata verificata.
 - **Fonti**: ARSAC, opuscolo DOP IGP PAT (voce PAT); CalabriaMagnifica, Cammina Sila, e-borghi (contratto di matrimonio del 1728, nomi per zona, versione senza uova); Great Italian Chefs, Cammina Sila, Linkiesta (proporzioni, forma, cottura). Le dosi sono un adattamento redazionale, non provato in cucina.
 - **Controlli eseguiti**: `check-content-requests.php` (3 operazioni create), build e `check-seo.mjs` in staging e in vetrina production: OK; pagina presente in `dist/` in IT/EN/PL, link interni esistenti.
+## 2026-12-17 — Claude (chat Logistica) — Punti di ritiro IndaBox (preparati, spenti)
+
+- Base: `main` @ `1776d07`, branch `feat/indabox`. Modulo locale uPakk `backend/indabox/`. Nel Core: solo le nuove azioni `ship_ibx_*` nell'elenco ammesso del pannello operativo.
+- Perché, decisione del titolare (17/12/2026): offrire anche i punti IndaBox, come rete di riserva rispetto a InPost (tutti i corrieri, anche i deperibili). Il codice deve essere pronto prima che arrivino ID merchant e API key: l'account Merchant è stato chiesto a IndaBox lo stesso giorno.
+- Cosa:
+  - **client API v1.2**: firma HMAC-SHA256, sandbox e produzione;
+  - **punti vicini**: cache di 24 h per zona, punti già visti per la verifica del checkout;
+  - **mappa**:
+    - in Italia `nearest` unisce i punti InPost e quelli IndaBox;
+    - filtro "IndaBox";
+    - al checkout, casella obbligatoria per le condizioni IndaBox;
+    - `shop/api.php` accetta un punto `IBX-` solo se IndaBox è acceso, il punto è noto e le condizioni sono accettate;
+  - **Logistica**:
+    - indirizzo del punto a cui spedire;
+    - "Segnala a IndaBox" (`submitOrder`) con codice Authenticator, che salva il codice di ritiro;
+    - aggiornamento dello stato;
+    - pannello Impostazioni IndaBox con prova collegamento.
+  - **Deploy**: i secret `INDABOX_MERCHANT_ID` / `INDABOX_API_KEY` diventano `indabox.json` (0600), come per InPost.
+  - **Testi**: nuovi testi della mappa in 5 lingue (EN e PL con impronte aggiornate).
+  - **Refactoring**: `pudoGeocode` spostata da `pudo/api.php` a `pudo-core.php`, senza modifiche.
+- Test, tutti con un finto server IndaBox (`tests/fixtures/indabox/`):
+  - nuovi `tests/indabox.php`, `tests/indabox-api.php`, `tests/indabox-mysql.php` (in CI);
+  - `tests/shipping-view.php` esteso.
+
+  Suite PHP verde in locale. Build Astro riuscita.
+- Non verificato: API IndaBox reale (credenziali non ancora disponibili). Aperti: corriere verso i punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg), consumo di crediti delle ricerche.
+- Documentazione: `docs/indabox.md`.

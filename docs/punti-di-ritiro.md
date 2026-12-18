@@ -44,6 +44,9 @@ Paesi = `ship_to` del catalogo: oggi **IT, PL**. Le fonti per ES, BE, NL, LU res
 - ~~Aggiornare i testi "locker"~~ fatto nelle 5 lingue: negozi InPost Point ovunque, Paczkomat in Polonia.
 - Volumi alti: valutare un servizio di geocodifica e di mappe a pagamento (policy d'uso di Nominatim e delle tile OSM).
 
+## IndaBox (Italia)
+- Punti IndaBox nella stessa mappa, spenti finché non si accendono in Logistica: vedi [indabox.md](indabox.md).
+
 ## Etichette
 - **Dal 03/12/2026: API InPost Global** dalla dashboard Logistica, vedi [spedizioni-inpost.md](spedizioni-inpost.md). Le righe sotto sono i canali precedenti, restano come piano B.
 - Italia → Italia: InPost Direct (S 4,99 / M 5,99 / L 6,99 €, IVA inclusa).

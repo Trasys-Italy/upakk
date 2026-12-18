@@ -261,6 +261,11 @@
       "pickup.map.locker": "bccf13d52876",
       "pickup.map.shop": "30965056eb16",
       "pickup.map.open247": "4aea96548e9d",
+      "pickup.map.filterIndabox": "38e8f7d917db",
+      "pickup.map.indabox": "70eca800698f",
+      "pickup.map.infoIndabox": "bf42376e9e08",
+      "pickup.map.indaboxTerms": "6cceab65c59f",
+      "pickup.map.indaboxTermsLink": "74e2b7e5207c",
       "shop.title": "5a297361de88",
       "shop.description": "9b896d41fd7f",
       "shop.eyebrow": "2bc9477cdc1f",
@@ -1144,7 +1149,12 @@
       "filterShops": "Shops",
       "locker": "InPost locker (24/7)",
       "shop": "InPost Point shop",
-      "open247": "Open 24 hours a day"
+      "open247": "Open 24 hours a day",
+      "filterIndabox": "IndaBox",
+      "indabox": "IndaBox point (bar, newsagent, shop)",
+      "infoIndabox": "When the parcel reaches the point, IndaBox sends you the code to collect it.",
+      "indaboxTerms": "Collection at an IndaBox point: I accept the",
+      "indaboxTermsLink": "IndaBox terms of service"
     }
   },
   "shop": {

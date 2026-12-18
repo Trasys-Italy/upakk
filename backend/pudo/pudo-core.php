@@ -187,4 +187,23 @@ function pudoNearest(array $points, float $lat, float $lng, int $n = 5, ?string 
   'km' => round($x[1], 2)], array_slice($c, 0, $n));
 }
 
+/** Geocodifica con Nominatim (OpenStreetMap): cache su file privato, al massimo 1 richiesta al secondo. */
+function pudoGeocode(string $env, string $q, string $cc): ?array {
+ $dir = pudoDataDir($env).'/geocode';
+ if (!is_dir($dir)) @mkdir($dir, 0700, true);
+ $key = $dir.'/'.hash('sha256', strtolower($cc.'|'.$q)).'.json';
+ if (is_file($key) && filemtime($key) > time() - 90 * 86400) return json_decode((string)file_get_contents($key), true);
+ $lock = fopen($dir.'/.lock', 'c');
+ if ($lock && flock($lock, LOCK_EX)) { $last = (float)stream_get_contents($lock); $wait = 1.05 - (microtime(true) - $last); if ($wait > 0) usleep((int)($wait * 1e6)); }
+ $ch = curl_init('https://nominatim.openstreetmap.org/search?'.http_build_query(['q' => $q, 'countrycodes' => strtolower($cc), 'format' => 'jsonv2', 'limit' => 1]));
+ curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'uPakk/1.0 (https://upakk.com)']);
+ $body = curl_exec($ch); curl_close($ch);
+ if ($lock) { ftruncate($lock, 0); rewind($lock); fwrite($lock, (string)microtime(true)); flock($lock, LOCK_UN); fclose($lock); }
+ $j = is_string($body) ? json_decode($body, true) : null;
+ if (!is_array($j) || !isset($j[0]['lat'], $j[0]['lon'])) return null;
+ $res = ['lat' => (float)$j[0]['lat'], 'lng' => (float)$j[0]['lon']];
+ @file_put_contents($key, json_encode($res));
+ return $res;
+}
+
 require_once __DIR__.'/locker-season.php';

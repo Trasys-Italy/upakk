@@ -26,6 +26,21 @@ if [ -n "${INPOST_GLOBAL_ID:-}" ] && [ -n "${INPOST_GLOBAL_KEY:-}" ]; then
 else
   echo "Credenziali InPost Global non presenti nei secret: Spagna, Belgio, Olanda e Lussemburgo restano senza punti"
 fi
+# Credenziali IndaBox (merchant): se i secret esistono, le scrive nella directory privata (0600). Vedi docs/indabox.md.
+if [ -n "${INDABOX_MERCHANT_ID:-}" ] && [ -n "${INDABOX_API_KEY:-}" ]; then
+  echo "::add-mask::$INDABOX_API_KEY"
+  envdir="$home/upakk-private/staging"
+  content=$(jq -cn --arg id "$INDABOX_MERCHANT_ID" --arg k "$INDABOX_API_KEY" '{merchant_id:$id, api_key:$k}')
+  w=$(curl -sS --max-time 60 -H "$AUTH" "https://$CPANEL_HOST:2083/execute/Fileman/save_file_content" \
+    --data-urlencode "dir=$envdir" --data-urlencode "file=indabox.json" --data-urlencode "content=$content")
+  [ "$(jq -r '.status' <<<"$w")" = 1 ] || { echo "::error::Credenziali IndaBox non scritte: $(jq -c '.errors' <<<"$w")"; exit 1; }
+  curl -sS --max-time 60 -H "$AUTH" "https://$CPANEL_HOST:2083/json-api/cpanel" --data-urlencode "cpanel_jsonapi_user=$CPANEL_USER" \
+    --data-urlencode cpanel_jsonapi_apiversion=2 --data-urlencode cpanel_jsonapi_module=Fileman --data-urlencode cpanel_jsonapi_func=fileop \
+    --data-urlencode op=chmod --data-urlencode "sourcefiles=$envdir/indabox.json" --data-urlencode metadata=0600 >/dev/null
+  echo "✓ Credenziali IndaBox aggiornate"
+else
+  echo "Credenziali IndaBox non presenti nei secret: punti IndaBox non disponibili"
+fi
 cmd="/opt/cpanel/ea-php84/root/usr/bin/php $home/staging.upakk.com/backend/pudo/sync.php staging >> $home/upakk-private/staging/pudo-sync.log 2>&1"
 api2() { curl -sS --max-time 60 -H "$AUTH" -G "https://$CPANEL_HOST:2083/json-api/cpanel" \
   --data-urlencode "cpanel_jsonapi_user=$CPANEL_USER" --data-urlencode cpanel_jsonapi_apiversion=2 \

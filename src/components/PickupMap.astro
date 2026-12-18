@@ -1,6 +1,8 @@
 ---
 // Mappa dei punti di ritiro InPost: negozi (InPost Point / PaczkoPunkt) ovunque, locker (Paczkomat) solo dove
 // il backend li ammette (Polonia). Con i locker presenti compare il filtro Tutti / Locker / Negozi.
+// IndaBox (Italia, se acceso nel backend): i punti vicini arrivano con "nearest" (tipo I) e compare il filtro IndaBox;
+// scegliendone uno, al checkout diventa obbligatoria l'accettazione delle condizioni IndaBox (campo indabox_terms).
 // Stessa ricerca e stessi criteri per la pagina pubblica (mode="browse") e per il checkout (mode="checkout").
 //  - Paesi = catalog.ship_to (gli stessi del checkout); dati da /backend/pudo/api.php.
 //  - checkout: con `address` preseleziona il punto più vicino; senza, riprende il punto salvato dal cliente;
@@ -34,6 +36,7 @@ const H = heading;
     <button type="button" class="pm-chip" data-kind="" aria-pressed="true">{t.filterAll}</button>
     <button type="button" class="pm-chip" data-kind="L" aria-pressed="false">{t.filterLockers}</button>
     <button type="button" class="pm-chip" data-kind="P" aria-pressed="false">{t.filterShops}</button>
+    <button type="button" class="pm-chip" data-kind="I" aria-pressed="false" data-ibx-chip hidden>{t.filterIndabox}</button>
   </div>
 
   <p class="pm-msg" data-msg aria-live="polite"></p>
@@ -51,6 +54,10 @@ const H = heading;
       <input type="hidden" name="pudo_cc" data-f="cc" />
       <input type="hidden" name="pudo_name" data-f="name" />
       <input type="hidden" name="pudo_address" data-f="address" />
+      <label class="pm-terms" data-ibx-terms hidden>
+        <input type="checkbox" name="indabox_terms" value="1" disabled />
+        <span>{t.indaboxTerms} <a href="https://www.indabox.it/condizioni-api/" target="_blank" rel="noopener">{t.indaboxTermsLink}</a></span>
+      </label>
     </>
   )}
 </section>
@@ -81,6 +88,9 @@ const H = heading;
   .pm-chosen :global(.up-btn) { margin-top: var(--space-3); }
   .pm-chosen :global(.ok) { margin: var(--space-3) 0 0; font-weight: 700; color: var(--olive); }
   .pm-kind .pm-chip { min-height: 40px; font-weight: 500; }
+  .pm-terms { display: flex; gap: var(--space-2); align-items: flex-start; font-size: 14px; }
+  .pm-terms input { width: 20px; height: 20px; margin-top: 2px; }
+  .pm :global(.pm-ibx) { display: block; width: 18px; height: 18px; border-radius: 50%; background: #f5c400; border: 3px solid var(--ink); box-shadow: 0 0 0 1px rgba(36, 26, 20, 0.5); }
   .pm-kind .pm-chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
   .pm-list :global(.tp) { font-size: 12px; font-weight: 700; color: var(--ink-muted); text-transform: none; }
   .pm :global(.pm-lock) { display: block; width: 18px; height: 18px; border-radius: 4px; background: var(--ink); border: 3px solid var(--kraft); box-shadow: 0 0 0 1px rgba(36, 26, 20, 0.5); }
@@ -98,7 +108,7 @@ const H = heading;
   import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 
   type Row = [string, string, number, number, string, string, string, string, string[], ('P' | 'L')?, number?];
-  type Pt = { id: string; name: string; lat: number; lng: number; street: string; zip: string; city: string; desc: string; hours: string[]; kind: 'P' | 'L'; h24: number; km?: number };
+  type Pt = { id: string; name: string; lat: number; lng: number; street: string; zip: string; city: string; desc: string; hours: string[] | null; kind: 'P' | 'L' | 'I'; h24: number; km?: number };
   const API = '/backend/pudo/api.php';
   const KEY = 'upakk_pudo';
 
@@ -130,7 +140,7 @@ const H = heading;
       if (on === shopsOnly) return;
       shopsOnly = on;
       if (!all.length) return;
-      $('[data-kinds]').toggleAttribute('hidden', !all.some((p) => p.kind === 'L') || shopsOnly);
+      $('[data-kinds]').toggleAttribute('hidden', !(all.some((p) => p.kind === 'L') || indabox) || shopsOnly);
       if (shopsOnly && chosen?.kind === 'L') {
         chosen = null;
         root.querySelectorAll<HTMLInputElement>('[data-f]').forEach((el) => { el.value = ''; });
@@ -143,11 +153,15 @@ const H = heading;
     const pin = L.divIcon({ className: '', html: '<span class="pm-pin"></span>', iconSize: [18, 18] });
     const lockPin = L.divIcon({ className: '', html: '<span class="pm-lock"></span>', iconSize: [18, 18] });
     const you = L.divIcon({ className: '', html: '<span class="pm-you"></span>', iconSize: [14, 14] });
+    const ibxPin = L.divIcon({ className: '', html: '<span class="pm-ibx"></span>', iconSize: [18, 18] });
+    // Punti IndaBox: non c'è l'elenco completo, solo i vicini dell'ultima ricerca (livello a parte).
+    const ibxLayer = L.layerGroup().addTo(map);
+    let indabox = false;
 
     let cc = '', all: Pt[] = [], near: Pt[] = [], chosen: Pt | null = null, youMarker: any = null, kind = '', lastQuery: Record<string, string> | null = null;
     // Solo negozi (niente locker): per i pacchi con prodotti che temono il caldo. Lo shop lo attiva con 'upakk:pudo-shops-only'.
     let shopsOnly = root.dataset.shopsOnly === '1';
-    const kindLabel = (p: Pt) => p.kind === 'L' ? T.locker : T.shop;
+    const kindLabel = (p: Pt) => p.kind === 'L' ? T.locker : p.kind === 'I' ? T.indabox : T.shop;
     function drawMarkers() {
       cluster.clearLayers();
       const shown = kind ? all.filter((p) => p.kind === kind) : all;
@@ -157,12 +171,13 @@ const H = heading;
     const today = (h: string[]) => !Array.isArray(h) ? T.hoursNa : h[dayIdx()] ? `${T.today} ${h[dayIdx()].replace(/,/g, ' · ')}` : T.closedToday;
     const addr = (p: Pt) => [p.street, [p.zip, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const fromRow = (r: Row): Pt => ({ id: r[0], name: r[1], lat: r[2], lng: r[3], street: r[4], zip: r[5], city: r[6], desc: r[7], hours: r[8], kind: r[9] === 'L' ? 'L' : 'P', h24: r[10] ?? 0 });
-    const hoursText = (p: Pt) => p.h24 ? T.open247 : today(p.hours);
+    const hoursText = (p: Pt) => p.kind === 'I' ? (p.desc || T.hoursNa) : p.h24 ? T.open247 : today(p.hours as string[]);
     const fmtN = (n: number) => String(T.found).replace('{n}', n.toLocaleString(lang));
 
     async function loadCountry(code: string): Promise<boolean> {
       cc = code; all = []; near = []; chosen = null; lastQuery = null; kind = ''; cluster.clearLayers(); renderList(); $('[data-chosen]').setAttribute('hidden', '');
       $('[data-kinds]').setAttribute('hidden', '');
+      ibxLayer.clearLayers(); indabox = false; termsFor(null);
       if (youMarker) { map.removeLayer(youMarker); youMarker = null; }
       root.querySelectorAll<HTMLButtonElement>('[data-cc]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cc === code)));
       const c = CENTER[code] || [50, 10, 4]; map.setView([c[0], c[1]], c[2]);
@@ -174,7 +189,9 @@ const H = heading;
         const d = await r.json();
         all = (d.p as Row[]).map(fromRow);
         const hasLockers = all.some((p) => p.kind === 'L');
-        $('[data-kinds]').toggleAttribute('hidden', !hasLockers || shopsOnly);
+        indabox = !!d.indabox;
+        $('[data-ibx-chip]').toggleAttribute('hidden', !indabox);
+        $('[data-kinds]').toggleAttribute('hidden', !(hasLockers || indabox) || shopsOnly);
         setKind(shopsOnly ? 'P' : '', false);
         msg(fmtN(all.length));
         return true;
@@ -200,6 +217,8 @@ const H = heading;
         if (!r.ok) { msg(r.status === 404 ? (all.length ? T.notFound : T.soon) : T.error); return; }
         const d = await r.json();
         near = d.points || [];
+        ibxLayer.clearLayers();
+        near.filter((p) => p.kind === 'I').forEach((p) => ibxLayer.addLayer(L.marker([p.lat, p.lng], { icon: ibxPin, title: p.name }).bindPopup(() => popup(p))));
         if (youMarker) map.removeLayer(youMarker);
         youMarker = L.marker([d.origin.lat, d.origin.lng], { icon: you, interactive: false }).addTo(map);
         if (near[0]) {
@@ -226,13 +245,25 @@ const H = heading;
       chosen = p;
       const set = (f: string, v: string) => { const el = root.querySelector<HTMLInputElement>(`[data-f="${f}"]`); if (el) el.value = v; };
       set('id', p.id); set('cc', cc); set('name', p.name); set('address', addr(p));
+      termsFor(p);
       const box = $('[data-chosen]');
       box.removeAttribute('hidden');
       const head = label ?? (mode === 'browse' ? '' : T.chosen);
-      box.innerHTML = `${esc(head)}<strong>${esc(p.name)}</strong>${esc(addr(p))}<br><small>${esc(kindLabel(p))} · ${esc(hoursText(p))}${p.desc ? ' · ' + esc(p.desc) : ''}</small>
-        <p class="info">${esc(T.info)}</p>${mode === 'browse' ? `<button type="button" class="up-btn up-btn-primary" data-keep>${esc(T.keep)}</button>` : ''}`;
+      box.innerHTML = `${esc(head)}<strong>${esc(p.name)}</strong>${esc(addr(p))}<br><small>${esc(kindLabel(p))} · ${esc(hoursText(p))}${p.desc && p.kind !== 'I' ? ' · ' + esc(p.desc) : ''}</small>
+        <p class="info">${esc(p.kind === 'I' ? T.infoIndabox : T.info)}</p>${mode === 'browse' ? `<button type="button" class="up-btn up-btn-primary" data-keep>${esc(T.keep)}</button>` : ''}`;
       renderList();
       window.dispatchEvent(new CustomEvent('upakk:pudo-selected', { detail: { ...p, cc } }));
+    }
+
+    // Condizioni IndaBox: visibili e obbligatorie solo con un punto IndaBox scelto (checkout).
+    function termsFor(p: Pt | null) {
+      const box = root.querySelector<HTMLElement>('[data-ibx-terms]');
+      if (!box) return;
+      const on = !!p && p.kind === 'I';
+      box.toggleAttribute('hidden', !on);
+      const cb = box.querySelector<HTMLInputElement>('input')!;
+      cb.disabled = !on; cb.required = on;
+      if (!on) cb.checked = false;
     }
 
     function selectSaved(): boolean {
@@ -262,7 +293,7 @@ const H = heading;
     map.on('popupopen', (ev: any) => {
       const btn = ev.popup.getElement()?.querySelector('[data-pick]') as HTMLButtonElement | null;
       btn?.addEventListener('click', () => {
-        const p = all.find((x) => x.id === btn.dataset.pick);
+        const p = all.find((x) => x.id === btn.dataset.pick) ?? near.find((x) => x.id === btn.dataset.pick);
         if (p) { select(near.find((x) => x.id === p.id) ?? p); map.closePopup(); }
       });
     });
