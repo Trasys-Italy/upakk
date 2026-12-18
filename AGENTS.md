@@ -1,6 +1,6 @@
 # AGENTS.md — regole comuni per tutte le chat e tutti i provider AI che lavorano su UPAKK
 
-Riferimento versionato: [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md) — **versione 1.1 del 02/12/2026** (sostituisce la 1.0, recuperabile dallo storico Git). Leggere prima di ogni intervento, insieme a [`docs/HANDOVER.md`](docs/HANDOVER.md) e [`docs/DEVELOPMENT-LOG.md`](docs/DEVELOPMENT-LOG.md).
+Riferimento versionato: [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md) — **versione 1.4 del 18/12/2026** (le precedenti sono recuperabili dallo storico Git). Leggere prima di ogni intervento, insieme a [`docs/HANDOVER.md`](docs/HANDOVER.md) e [`docs/DEVELOPMENT-LOG.md`](docs/DEVELOPMENT-LOG.md).
 
 ## 0. uPakk è il Developer Master di TPS (decisione del titolare, 02/12/2026)
 
@@ -9,6 +9,11 @@ Riferimento versionato: [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/t
 - La priorità **non autorizza regressioni** negli altri Template. Anche le modifiche nate in uPakk passano i controlli comuni.
 - Il ruolo riguarda la governance dello sviluppo, non i dati né il runtime: **il sito uPakk non ospita servizi di approvazione** e non diventa dipendenza degli altri siti.
 - **Sorgente ufficiale nel repository uPakk (decisione del titolare, 02/12/2026, prevale sul testo v1.1 §5 e §14 che la indicava indipendente da uPakk):** il TPS Core originale e i plugin ufficiali sono custoditi in `edomea/upakk`, in cartelle dedicate e separate dal Template (struttura proposta in [`docs/ROADMAP.md`](docs/ROADMAP.md), da approvare). Resta un'unica sorgente: gli altri Template ne ricevono solo release identificabili; dati, segreti e configurazioni del sito uPakk non entrano mai nelle cartelle del Core o dei plugin.
+- **Tutti i siti TPS seguono obbligatoriamente il repository master (decisione del titolare, 18/12/2026):** `edomea/upakk` (ramo `main`) è il **repository master**. Ogni sito TPS nuovo o esistente (Trasys, Fotovoltaico Pro, IperNatura, i futuri) prende Core, plugin e tema base **solo** da qui. Le regole sono nel §14.3 di [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md):
+  - un sito nuovo parte da un commit di `edomea/upakk` indicato per SHA;
+  - una modifica condivisa fatta in un altro sito (anche urgente) va **riportata nel master** con una PR nello stesso ciclo di lavoro, e il sito poi si riallinea al master;
+  - i numeri di versione di Core e plugin si assegnano **solo nel master**;
+  - una versione diversa da quella del master è una divergenza da chiudere, non un ramo da mantenere.
 - Il **TPS Master Validator** (gate automatico) **non è ancora implementato né verificato**: non dichiararlo operativo. Piano in [`docs/ROADMAP.md`](docs/ROADMAP.md). Finché manca, le PR condivise restano bloccate in attesa di revisione esplicita.
 
 ## 1. Regole TPS (vincolanti)

@@ -81,6 +81,14 @@ $fake = function (string $method, string $url, array $headers, string $body) use
     $calls[] = [$method, $url];
     if (str_ends_with($url, '/token')) {
         parse_str($body, $f);
+        if (($f['grant_type'] ?? '') === 'authorization_code') {
+            sok($f['code'] === 'test-code' && strlen($f['code_verifier']) === 43 && $f['redirect_uri'] === 'https://www.example.test/backend/seo-oauth-return.php', 'scambio OAuth con PKCE');
+            return [200, json_encode(['access_token' => 'tok', 'refresh_token' => 'fake-refresh', 'scope' => TpsSeoGsc::SCOPE])];
+        }
+        if (($f['grant_type'] ?? '') === 'refresh_token') {
+            sok($f['refresh_token'] === 'fake-refresh', 'rinnovo OAuth');
+            return [200, '{"access_token":"tok"}'];
+        }
         [$h, $c, $s] = explode('.', $f['assertion']);
         $sig = base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4));
         if (openssl_verify("$h.$c", $sig, $pub, OPENSSL_ALGO_SHA256) !== 1) return [400, '{"error":"invalid_grant"}'];
@@ -109,6 +117,7 @@ $fake = function (string $method, string $url, array $headers, string $body) use
         return ($b['key'] ?? '') === 'testkey12345' && ($b['keyLocation'] ?? '') === 'https://www.example.test/testkey12345.txt' ? [202, ''] : [403, 'chiave'];
     }
     if (!in_array('Authorization: Bearer tok', $headers, true)) return [401, '{"error":{"message":"no auth"}}'];
+    if (str_ends_with($url, '/webmasters/v3/sites/' . rawurlencode('sc-domain:example.test'))) return [200, json_encode(['siteUrl' => 'sc-domain:example.test', 'permissionLevel' => 'siteOwner'])];
     if (str_ends_with($url, '/webmasters/v3/sites')) return [200, json_encode(['siteEntry' => [['siteUrl' => 'sc-domain:example.test', 'permissionLevel' => 'siteRestrictedUser']]])];
     if (str_contains($url, '/searchAnalytics/query')) {
         $b = json_decode($body, true);
@@ -145,6 +154,7 @@ $r->activate('tps-seo-manager');
 $r = $rt(); sok($r->boot() === [], 'caricato senza problemi');
 sok(isset($r->opSections['seo'], $r->opSections['analytics']), 'sezioni operative SEO e Analytics');
 sok(isset($r->sections['p-tps-seo-manager-seo-manager']) && $r->sections['p-tps-seo-manager-seo-manager']['permission'] === 'seo.configure', 'sezione tecnica');
+sok(($r->sections['p-tps-seo-manager-analytics']['permission'] ?? '') === 'seo.configure' && ($r->sections['p-tps-seo-manager-seo']['permission'] ?? '') === 'seo.configure', 'Analytics e SEO anche nel pannello tecnico');
 sok($r->actions['seo_gsc_key']['reauth'] === true && $r->actions['seo_run']['reauth'] === false, 'reauth sulle azioni sensibili');
 sok(isset($r->opActions['p_seo_kw_add'], $r->opActions['p_seo_kw_remove']), 'azioni operative');
 
@@ -182,6 +192,18 @@ sok(($langs['en'] ?? 0) === 1 && ($dev['mobile'] ?? 0) === 3, 'lingue e disposit
 $dump = '';
 foreach ($pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'twc_p_tps_seo_manager_%'")->fetchAll(PDO::FETCH_COLUMN) as $tb) $dump .= json_encode($pdo->query("SELECT * FROM $tb")->fetchAll(PDO::FETCH_ASSOC));
 sok(!str_contains($dump, '203.0.113') && !str_contains($dump, '198.51.100') && !str_contains($dump, 'Chrome/131'), 'nessun IP o user agent nel database');
+// accessi totali (0.6.0): ogni riga valida del log, per tipo ed esito
+$hk = $rep->hitsByKind($today, $today);
+sok(($hk['page']['hits'] ?? 0) === 7 && ($hk['file']['hits'] ?? 0) === 1 && ($hk['bot']['hits'] ?? 0) === 7 && ($hk['panel']['hits'] ?? 0) === 1 && !isset($hk['staff']), 'accessi per tipo: ' . json_encode($hk));
+sok(array_sum(array_column($hk, 's4xx')) === 3 && array_sum(array_column($hk, 'bytes')) === 16 * 1234, 'esiti e byte degli accessi totali');
+sok(($rep->hitsDaily($today, $today)[$today]['clients'] ?? 0) === 12, 'indirizzi diversi del giorno: ' . json_encode($rep->hitsDaily($today, $today)));
+sok($rep->trafficTotals($today, $today)['visitors'] === 4, 'le impronte dei totali non cambiano i visitatori unici');
+// recupero per i siti già attivi: totali assenti, log già letto → si rileggono solo i totali, le visite non raddoppiano
+foreach (['hits', 'hits_days'] as $tb) $pdo->exec("DELETE FROM twc_p_tps_seo_manager_$tb");
+$st = $m->readJson('log-state.json'); unset($st['totals']); $m->writeJson('log-state.json', $st);
+$msg = $m->job('log');
+sok(str_contains($msg, 'recuperati da 17 righe') && array_sum(array_column($rep->hitsByKind($today, $today), 'hits')) === 16 && $rep->trafficTotals($today, $today)['views'] === 6, 'recupero dei totali: ' . $msg);
+sok(!str_contains($m->job('log'), 'recuperati'), 'recupero fatto una volta sola');
 // lettura incrementale: nessun doppio conteggio, poi righe nuove, poi rotazione
 $m->job('log');
 sok($rep->trafficTotals($today, $today)['views'] === 6, 'seconda lettura senza righe nuove: nessun doppio conteggio');
@@ -217,6 +239,13 @@ $notice = tpsSeoTechAction($m, 'seo_gsc_key', ['key' => $keyJson, 'property' => 
 sok(str_contains($notice, 'collegato'), 'collegamento: ' . $notice);
 $enc = (string)file_get_contents($priv . '/plugin-data/tps-seo-manager/gsc.key.enc');
 sok(!str_contains($enc, 'PRIVATE KEY') && !str_contains(base64_decode($enc), 'PRIVATE KEY') && $m->gscKey()['client_email'] === 'seo@progetto.iam.gserviceaccount.com', 'chiave cifrata e rileggibile');
+$clientJson = json_encode(['web' => ['client_id' => 'test.apps.googleusercontent.com', 'client_secret' => 'fake.secret.test', 'redirect_uris' => [$m->oauthRedirect()]]]);
+$pending = $m->gscOAuthStart($clientJson);
+sok(str_contains($pending['url'], 'access_type=offline') && str_contains($pending['url'], 'code_challenge_method=S256'), 'OAuth offline e PKCE');
+try { TpsSeoGsc::oauthExchange(TpsSeoGsc::oauthClient($clientJson, $m->oauthRedirect()), $pending, 'wrong-state', 'test-code', time(), $fake); sok(false, 'state errato accettato'); } catch (RuntimeException) {}
+sok($m->gscOAuthFinish($pending, $pending['state'], 'test-code') === 'siteOwner', 'verifica proprietà via OAuth');
+sok($m->gscOAuth()['refresh_token'] === 'fake-refresh' && !str_contains((string)file_get_contents($m->dataDir . '/gsc.oauth.enc'), 'fake-refresh'), 'refresh token cifrato');
+sok($m->gscKey() !== null, 'account servizio preservato');
 $msg = $m->job('gsc');
 sok(str_contains($msg, '2 giorni') && str_contains($msg, '3 righe'), 'sincronizzazione: ' . $msg);
 $p = TpsSeoReport::period($lastDay, 7);
@@ -234,6 +263,9 @@ sok(str_contains($msg, '4 indirizzi') && $idx['https://www.example.test/ricette/
 sok($rep->strikingDistance($p['from'], $p['to'])[0]['query'] === 'fileja nduja', 'ricerca in posizione 4–20');
 sok($rep->lowCtr($p['from'], $p['to'], 50)[0]['page'] === 'https://www.example.test/', 'CTR basso in posizione 3');
 sok(in_array('https://www.example.test/ricette/orfana/', $rep->noImpressions($h['urls'], $p['from'], $p['to']), true), 'pagine senza impressioni');
+
+$m->removeSecret('gsc_oauth');
+sok($m->gscOAuth() === null && $m->gsc() !== null, 'fallback account di servizio');
 
 // ---------------------------------------------------------------- Bing, PageSpeed, IndexNow
 sok(str_contains(tpsSeoTechAction($m, 'seo_secret', ['name' => 'bing', 'value' => 'BINGKEYSBAGLIATA0000']), 'non riuscito'), 'chiave Bing errata rifiutata');
@@ -310,8 +342,39 @@ $html = $r->run('tps-seo-manager', $r->opSections['seo']['render'], ['tab' => 'r
 sok(str_contains($html, 'Archivio dell') || str_contains($html, 'Nessuna modifica'), 'registro senza editor nel test');
 $ro = ['can' => fn(string $perm) => false] + $user;
 sok(!str_contains($r->run('tps-seo-manager', $r->opSections['seo']['render'], ['tab' => 'parole'], $ro), 'p_seo_kw_add'), 'senza seo.manage nessun modulo');
+$acc = $r->run('tps-seo-manager', $r->opSections['analytics']['render'], ['tab' => 'accessi'], $user);
+sok(str_contains($acc, 'Accessi totali al sito') && str_contains($acc, 'Bot e crawler') && str_contains($acc, 'Pannello di gestione') && str_contains($acc, '?section=analytics&amp;tab=accessi'), 'scheda Accessi totali (operativo)');
+sok(str_contains($r->run('tps-seo-manager', $r->opSections['analytics']['render'], [], $user), 'Accessi totali (log)'), 'scheda raggiungibile da Analytics');
+$_GET = ['tab' => 'accessi'];
+$tA = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-analytics']['render']);
+sok(str_contains($tA, 'Accessi totali al sito') && str_contains($tA, '?section=p-tps-seo-manager-analytics&amp;tab=traffico'), 'Analytics nel pannello tecnico, link della sezione tecnica');
+$_GET = ['tab' => 'parole'];
+$tS = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-seo']['render']);
+sok(str_contains($tS, 'SEO e posizionamento') && str_contains($tS, '?section=p-tps-seo-manager-seo&amp;tab=') && !str_contains($tS, 'p_seo_kw_add'), 'SEO nel pannello tecnico in sola lettura');
+$_GET = [];
 $tech = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-seo-manager']['render']);
 sok(str_contains($tech, 'example.main.it-ssl_log') && str_contains($tech, 'Stato: collegato') && str_contains($tech, 'id="fonte-bing"') && str_contains($tech, 'Ultimo tentativo') && str_contains($tech, 'seo_gsc_key') && str_contains($tech, 'name="csrf" value="c"'), 'pannello tecnico');
+sok(str_contains($tech, 'id="fonte-audit"') && str_contains($tech, 'seo_audit_send'), 'audit giornaliero nel pannello tecnico');
+// ---------------------------------------------------------------- audit giornaliero (0.6.0)
+sok(isset($r->actions['seo_audit_send']) && $r->actions['seo_audit_send']['permission'] === 'seo.configure', 'azione di invio dell\'audit');
+$rome = new DateTimeZone('Europe/Rome');
+sok(TpsSeoAudit::due($m, new DateTimeImmutable('2030-03-10 00:40', $rome)) === null, 'prima delle 01:00 nessun audit');
+sok(TpsSeoAudit::due($m, new DateTimeImmutable('2030-03-10 01:07', $rome)) === '2030-03-09', 'dalle 01:00 l\'audit del giorno prima');
+[$aSubj, $aText] = TpsSeoAudit::compose($m, $today);
+foreach (['VISITE (PERSONE', 'ACCESSI TOTALI DAL LOG DEL SERVER', 'Richieste totali', 'BOT E CRAWLER', 'Google [motore]', 'PAGINE NON TROVATE', '/pagina-sparita/', 'SEO: GOOGLE SEARCH CONSOLE', 'SALUTE DEL SITO', 'Punteggio', 'LAVORI AUTOMATICI', 'p-tps-seo-manager-analytics'] as $want) sok(str_contains($aText, $want), 'testo dell\'audit: ' . $want);
+sok(mb_strlen($aText) <= 8000 && str_contains($aSubj, 'visitatori'), 'audit entro i limiti del Core');
+$mails = [];
+$r->adminEmailFor = fn() => 'tecnico@example.test';
+$r->mailer = function (string $to, string $subj, string $text) { throw new RuntimeException('SMTP giù'); };
+$res = $r->run('tps-seo-manager', $r->actions['seo_audit_send']['handler'], []);
+sok(str_starts_with($res, 'Non riuscito') && !isset($m->readJson('audit-state.json')['day']), 'invio fallito: nessuno stato, si riprova');
+$r->mailer = function (string $to, string $subj, string $text) use (&$mails) { $mails[] = [$to, $subj, $text]; };
+$res = $r->run('tps-seo-manager', $r->actions['seo_audit_send']['handler'], []);
+$yday = (new DateTimeImmutable('now', $rome))->modify('-1 day')->format('Y-m-d');
+sok(str_starts_with($res, 'Fatto') && count($mails) === 1 && $mails[0][0] === 'tecnico@example.test' && preg_match('/^[\x20-\x7e]+$/', $mails[0][1]) === 1, 'audit inviato all\'Amministratore tecnico: ' . $res);
+sok(($m->readJson('audit-state.json')['day'] ?? '') === $yday && TpsSeoAudit::due($m) === null, 'audit di ieri segnato come inviato: nessun doppione dal cron');
+$r->adminEmailFor = fn() => '';
+sok(str_contains($r->run('tps-seo-manager', $r->actions['seo_audit_send']['handler'], []), 'Amministratore tecnico non disponibile') && count($mails) === 1, 'senza indirizzo dell\'Amministratore tecnico nessun invio');
 sok(str_contains(tpsSeoTechAction($m, 'seo_settings', ['timezone' => 'Marte/Base']), 'Non salvate'), 'impostazione non valida rifiutata');
 sok(str_contains(tpsSeoTechAction($m, 'seo_secret', ['name' => 'bing', 'value' => "\u{00A0}BINGKEY0123456789abcdef\u{200B} "]), 'Bing collegato'), 'chiave Bing con spazi invisibili ripulita');
 tpsSeoTechAction($m, 'seo_secret', ['name' => 'psi', 'value' => 'corta']);

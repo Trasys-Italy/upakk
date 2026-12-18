@@ -9,9 +9,10 @@ function ok(bool $v, string $why): void { if (!$v) throw new RuntimeException('F
 
 $pdo = new PDO('mysql:host=127.0.0.1;dbname=twc_ci;charset=utf8mb4', 'twc_ci', 'ci-only-password', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]);
 $table = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
-foreach (['daily', 'vis', 'pages', 'sources', 'dims', 'bots', 'botpages', 'notfound', 'gsc_days', 'gsc_rows', 'gsc_dims', 'gsc_index', 'keywords', 'runs', 'bing_days', 'bing_rows', 'psi'] as $n) $pdo->exec('DROP TABLE IF EXISTS ' . $table($n));
+foreach (['daily', 'vis', 'pages', 'sources', 'dims', 'bots', 'botpages', 'notfound', 'gsc_days', 'gsc_rows', 'gsc_dims', 'gsc_index', 'keywords', 'runs', 'bing_days', 'bing_rows', 'psi', 'hits', 'hits_days'] as $n) $pdo->exec('DROP TABLE IF EXISTS ' . $table($n));
 TpsSeoDb::migrate1($pdo, $table);
 TpsSeoDb::migrate1($pdo, $table); // ripetibile (indici già presenti)
+TpsSeoDb::ensure3($pdo, $table); TpsSeoDb::ensure3($pdo, $table); // accessi totali (0.6.0), ripetibile
 $db = new TpsSeoDb($pdo, $table);
 
 $home = sys_get_temp_dir() . '/tps-seo-my-' . bin2hex(random_bytes(4));
@@ -37,6 +38,9 @@ $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/Rome')))->format
 $t = $rep->trafficTotals($today, $today);
 ok($t['views'] === 6 && $t['visitors'] === 2 && $t['search'] === 4, 'somme con ON DUPLICATE KEY, visitatori con INSERT IGNORE: ' . json_encode($t));
 $bp = $pdo->query("SELECT last_day, hits FROM {$table('botpages')} WHERE path='/dispensa/nduja/' AND bot='Google'")->fetch(PDO::FETCH_ASSOC);
+$hk = $rep->hitsByKind($today, $today);
+ok(($hk['page']['hits'] ?? 0) === 8 && ($hk['bot']['hits'] ?? 0) === 4 && ($hk['page']['s4xx'] ?? 0) === 2 && ($hk['page']['bytes'] ?? 0) === 80, 'accessi totali su MySQL: ' . json_encode($hk));
+ok(($rep->hitsDaily($today, $today)[$today]['clients'] ?? 0) === 4, 'indirizzi diversi su MySQL');
 ok($bp['last_day'] === $today && (int)$bp['hits'] === 4, 'ultima visita di Googlebot con GREATEST');
 ok((int)$rep->notFound($today, $today)[0]['humans'] === 2 && $rep->notFound($today, $today)[0]['referer'] === 'altro.it', '404');
 ok(array_map('intval', array_column($rep->channels($today, $today), 'views', 'channel')) === ['Ricerca' => 4], 'canali');

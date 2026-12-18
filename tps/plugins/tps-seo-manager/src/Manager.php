@@ -18,7 +18,7 @@ final class TpsSeoManager
         'bing_site' => '', 'indexnow_key' => '', 'psi_pages' => 8];
 
     /** Fonti con chiave segreta (file cifrati nella cartella privata). */
-    public const SECRETS = ['gsc' => 'gsc.key.enc', 'bing' => 'bing.key.enc', 'psi' => 'psi.key.enc'];
+    public const SECRETS = ['gsc' => 'gsc.key.enc', 'gsc_oauth' => 'gsc.oauth.enc', 'gsc_oauth_pending' => 'gsc.oauth.pending.enc', 'bing' => 'bing.key.enc', 'psi' => 'psi.key.enc'];
 
     /** @var callable */ private $http;
 
@@ -29,6 +29,10 @@ final class TpsSeoManager
         if (!is_file($dataDir . '/schema-2')) {
             TpsSeoDb::ensure2($db->pdo, fn(string $n) => $db->t($n));
             @file_put_contents($dataDir . '/schema-2', gmdate('c'));
+        }
+        if (!is_file($dataDir . '/schema-3')) {
+            TpsSeoDb::ensure3($db->pdo, fn(string $n) => $db->t($n));
+            @file_put_contents($dataDir . '/schema-3', gmdate('c'));
         }
     }
 
@@ -166,9 +170,40 @@ final class TpsSeoManager
 
     public function gscWith(array $key): TpsSeoGsc { return new TpsSeoGsc($key, $this->settings()['property'], $this->http); }
 
+    public function oauthRedirect(): string { return $this->base() . '/backend/seo-oauth-return.php'; }
+
+    public function gscOAuth(): ?array
+    {
+        $p = $this->secret('gsc_oauth');
+        $k = $p === null ? null : json_decode($p, true);
+        return is_array($k) && ($k['property'] ?? '') === $this->settings()['property'] ? $k : null;
+    }
+
+    public function gscOAuthStart(string $json): array
+    {
+        $client = TpsSeoGsc::oauthClient($json, $this->oauthRedirect());
+        $pending = TpsSeoGsc::oauthStart($client, $this->oauthRedirect(), $this->settings()['property'], time());
+        $this->saveSecret('gsc_oauth_pending', json_encode($client, JSON_THROW_ON_ERROR));
+        return $pending;
+    }
+
+    public function gscOAuthFinish(array $pending, string $state, string $code): string
+    {
+        if (($pending['property'] ?? '') !== $this->settings()['property'] || ($pending['redirect'] ?? '') !== $this->oauthRedirect())
+            throw new RuntimeException('Configurazione modificata: ripeti il collegamento.');
+        $secret = $this->secret('gsc_oauth_pending');
+        $client = $secret === null ? null : json_decode($secret, true);
+        if (!is_array($client)) throw new RuntimeException('Configurazione OAuth assente: ripeti il collegamento.');
+        $this->removeSecret('gsc_oauth_pending');
+        $key = TpsSeoGsc::oauthExchange($client, $pending, $state, $code, time(), $this->http);
+        $permission = $this->gscWith($key)->propertyPermission();
+        $this->saveSecret('gsc_oauth', json_encode($key, JSON_THROW_ON_ERROR));
+        return $permission;
+    }
+
     public function gsc(): ?TpsSeoGsc
     {
-        $k = $this->gscKey();
+        $k = $this->gscOAuth() ?? $this->gscKey();
         return $k ? new TpsSeoGsc($k, $this->settings()['property'], $this->http) : null;
     }
 
@@ -213,14 +248,33 @@ final class TpsSeoManager
         $rebuilt = false;
         if (($state['v'] ?? 1) < self::TRAFFIC_VERSION) {
             // regole di conteggio cambiate (0.4.0: visite della squadra escluse): si ricalcola tutto rileggendo il log da capo
-            foreach (['daily', 'vis', 'pages', 'sources', 'dims', 'bots', 'botpages', 'notfound'] as $t) $this->db->exec('DELETE FROM ' . $this->db->t($t));
+            foreach (['daily', 'vis', 'pages', 'sources', 'dims', 'bots', 'botpages', 'notfound', 'hits', 'hits_days'] as $t) $this->db->exec('DELETE FROM ' . $this->db->t($t));
             $state = []; $rebuilt = true;
         }
         $s = $this->settings();
-        $r = (new TpsSeoAccessLog($this->db, $this->ownHosts(), $s['timezone'], $this->dataDir . '/salts'))->ingest($file, $state);
-        $this->writeJson('log-state.json', $r['state'] + ['read_at' => $this->now(), 'v' => self::TRAFFIC_VERSION]);
+        $reader = new TpsSeoAccessLog($this->db, $this->ownHosts(), $s['timezone'], $this->dataDir . '/salts');
+        // 0.6.0: accessi totali. Le righe già lette prima di questa versione si rileggono solo per i totali
+        // (le visite non si contano due volte), a blocchi, finché il file è lo stesso.
+        $back = $state['totals'] ?? null;
+        if ($back === null) {
+            $back = $rebuilt || empty($state['offset']) ? ['done' => true] : ['inode' => (int)($state['inode'] ?? 0), 'offset' => 0, 'end' => (int)$state['offset']];
+        }
+        $backMsg = '';
+        if (empty($back['done'])) {
+            clearstatcache(true, $file);
+            if ((int)(@stat($file)['ino'] ?? -1) !== (int)$back['inode'] || (int)$back['offset'] >= (int)$back['end']) {
+                $back = ['done' => true];
+            } else {
+                $b = $reader->ingest($file, ['path' => $file, 'inode' => (int)$back['inode'], 'offset' => (int)$back['offset']], max(1, min(60_000_000, (int)$back['end'] - (int)$back['offset'])), true);
+                $back['offset'] = (int)$b['state']['offset'];
+                if ($back['offset'] >= (int)$back['end'] || $b['lines'] === 0) $back = ['done' => true];
+                $backMsg = sprintf(' · accessi totali recuperati da %d righe già lette%s', $b['lines'], empty($back['done']) ? ' (continua al prossimo giro)' : '');
+            }
+        }
+        $r = $reader->ingest($file, $state);
+        $this->writeJson('log-state.json', $r['state'] + ['read_at' => $this->now(), 'v' => self::TRAFFIC_VERSION, 'totals' => $back]);
         return sprintf('%s: %d righe lette, %d visualizzazioni di pagine, %d richieste di bot, %d visite della squadra escluse%s', basename($file), $r['lines'], $r['views'], $r['bots'], $r['staff'],
-            $rebuilt ? ' (conteggi ricalcolati da capo)' : ($r['rotated'] ? ' (file nuovo o ruotato: letto dall\'inizio)' : ''));
+            $rebuilt ? ' (conteggi ricalcolati da capo)' : ($r['rotated'] ? ' (file nuovo o ruotato: letto dall\'inizio)' : '')) . $backMsg;
     }
 
     private function jobGsc(): string

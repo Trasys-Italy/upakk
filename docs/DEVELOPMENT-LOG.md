@@ -944,6 +944,66 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - **Controlli eseguiti**: `check-content-requests.php` (3 operazioni create), build e `check-seo.mjs` in staging e in vetrina production: OK; pagina presente in `dist/` in IT/EN/PL.
 - **Esito (16/12/2026)**: PR #145 unita (`3831c846`), richiesta applicata (registro 06:56 UTC). Il primo "Pubblica sito vetrina" (run 49739197026) e un deploy di staging sono falliti per timeout di connessione a cPanel (porta 2083); rilanciato una volta solo il job fallito della vetrina: riuscito, backup verificato su Google Drive. Staging riuscito con il run successivo (49739193822). Pagina presente in `deploy-www`; apertura diretta di www.upakk.com non provata (dominio non raggiungibile da questo ambiente). Se i timeout si ripetono, controllare cPanel/firewall dell'hosting.
 
+## 2026-12-17 — Claude (chat TPS Core) — SEO Manager 0.6.0: accessi totali dal log, dashboard anche per l'Amministratore tecnico
+
+- **Base**: `main` @ `1776d07`. Branch `feat/seo-accessi-totali`. Richiesta del titolare: dashboard SEO e Analytics visibili sia all'Amministratore tecnico sia all'Amministratore operativo; statistiche con gli accessi totali dal log del sito in una sezione apposita.
+- **Cosa** (solo plugin `tps-seo-manager`, nessuna modifica al Core):
+  - Analytics ha due schede: «Visite» (com'era) e la nuova «Accessi totali (log)». La nuova scheda conta ogni riga valida del log, divisa per tipo (pagine, file, bot, squadra, pannello), per esito 2xx/3xx/4xx/5xx e per byte. Mostra anche gli indirizzi diversi del giorno, salvati come impronta col sale del giorno (nessun IP nel database), l'andamento giornaliero e gli errori 5xx.
+  - Tabelle `hits` e `hits_days` (schema 3, create al bisogno).
+  - Siti già attivi: le righe già lette prima della 0.6.0 si rileggono una volta e solo per i totali, a blocchi, senza raddoppiare le visite.
+  - Pannello tecnico: sezioni «Analytics» e «SEO» (permesso `seo.configure`), con le stesse viste del pannello operativo in sola lettura e i link interni della sezione tecnica. L'Amministratore operativo le vedeva già (`analytics.view`, `seo.manage`).
+- **Test**: `tps/plugins/tps-seo-manager/tests/PluginTest.php` verde in locale. Controlla conteggi per tipo, esiti, byte, indirizzi diversi, visitatori invariati, recupero una sola volta, scheda operativa e sezioni tecniche in sola lettura. Suite completa in CI.
+- **Release**: staging con il deploy da `main`; www con la prossima pubblicazione del software.
+- **Correzione di un test (fuori dal plugin SEO)**: `tps/plugins/tps-crm/tests/CrmB2bTest.php` falliva anche su `main` perché l'appuntamento di prova (15/12/2026) era diventato passato e l'agente non lo vedeva più tra i prossimi. Spostato al 15/01/2030, solo nel test: il codice del CRM non cambia. Tutti i test dei plugin sono verdi in locale.
+- **Aggiunta del titolare (stessa sera)**: audit giornaliero via email all'Amministratore tecnico, alle 01:00 ora italiana, con tutti i dati del giorno precedente su SEO, Analytics e salute del sito.
+  - Plugin: `src/Audit.php`; cron `audit` (orario, invia una volta al giorno dal primo passaggio dopo le 01:00, cioè intorno alle 01:07); stato `audit-state.json`. Se l'invio fallisce, si riprova all'ora successiva. Pulsante «Invia adesso l'audit di ieri» nel pannello tecnico. Capacità `mail` aggiunta al manifest.
+  - **Core (Runtime 1.7)**: `TwcPluginApi::mailAdmin()` invia all'indirizzo dell'Amministratore tecnico letto da `twc_admin`, senza passarlo al plugin. Documentato in `docs/tps/PLUGIN-RUNTIME.md`.
+  - Test: invio fallito (nessuno stato), invio riuscito, nessun doppione dal cron, indirizzo assente, orario prima/dopo le 01:00, contenuto e lunghezza del testo (sotto 8000 caratteri). `tests/seo-manager-mysql.php` crea anche le tabelle `hits` e `hits_days` e controlla i totali su MySQL.
+  - La capacità `mail` aggiunta non richiede una nuova attivazione: per i plugin del repository master il runtime legge le capacità dal manifest pubblicato.
+  - Prerequisito per ricevere l'audit: SMTP del Core funzionante (pannello tecnico → SMTP). La diagnosi del 04/12 segnalava il mittente inesistente (550).
+- Stesso problema di date scadute in `tests/crm-mysql.php`, dove l'appuntamento del 15/12/2026 non risultava più tra i prossimi. Spostate al 2030 la data dell'appuntamento e la scadenza di prova; il codice del CRM resta invariato.
+
+## 2026-12-18 — Claude (chat UPAKK) — Nuovo claim "uPakk: La Calabria in un Pacco"
+
+- Base `main` @ `8caeb41`, branch `feat/claim-calabria-in-un-pacco`. Decisione del titolare: il claim diventa "uPakk: La Calabria in un Pacco" (EN "uPakk: Calabria in a Box", PL "uPakk: Kalabria w paczce").
+- Sostituito in `src/i18n/locales/{it,en,pl}.json`: `hub.payoff` (pillola in apertura della home), `home.payoff` (home dello shop) e `chrome.footerAbout` (footer di tutte le pagine, con la spiegazione del servizio). Impronte i18n aggiornate. Title e description SEO invariati.
+- Prove: build vetrina e `check-seo.mjs` OK.
+
+## 2026-12-18 — Claude (chat UPAKK) — Icona del pacco nel claim
+
+- Base `main` @ `9ea6501`, branch `feat/claim-icona-pacco`. Richiesta del titolare: nella pillola del claim in home, al posto della "u" l'icona del pacco della favicon (`/favicon.svg`) in un cerchio bianco (`src/views/Home.astro`). Traduzioni del claim confermate.
+- Prove: build vetrina, `check-seo.mjs` OK, screenshot della pillola.
+
+## 2026-12-18 — Claude (chat "Contenuti e auto-SEO") — SEO Manager 0.6.1: OAuth 2.0 per Search Console (piano B da Trasys)
+
+- **Contesto** (riepilogo del titolare dalla chat Trasys):
+  - su Trasys Search Console non riconosceva l'indirizzo dell'account di servizio;
+  - la soluzione adottata è OAuth 2.0 in sola lettura, con l'app OAuth pubblicata in Produzione (in modalità Test Google rispondeva 403).
+  - Il titolare chiede di allineare gli altri siti TPS a questa configurazione di riserva.
+- **Plugin**:
+  - portato il commit `edomea/trasys@8068cef` sulla linea di uPakk 0.6.0;
+  - i conflitti in `panels.php` e `plugin.php` sono stati risolti a mano;
+  - non portato il monitor privato di Trasys (`d2dd164`), specifico di quel sito.
+- **Core**: aggiunto `backend/seo-oauth-return.php`, con il titolo reso generico (non più "Trasys").
+- **Guida** `docs/tps/SEO-PROVIDER-SETUP.md`: nuovo punto 2.b (piano B OAuth). Spiega app OAuth, ambito, pubblicazione in Produzione, URI di ritorno, passaggi nel pannello, sicurezza e revoca.
+- **uPakk**: nessun cambio di configurazione. Search Console resta collegato con l'account di servizio.
+- **Divergenza da sistemare**: la linea Trasys (0.5.7, senza accessi totali né audit 0.6.0) e quella di uPakk (0.6.1) vanno riallineate. La prossima sincronizzazione di Trasys deve partire da questa versione.
+- **Prove**: `PluginTest.php` (casi OAuth portati da Trasys); `scripts/test-php.sh`.
+
+## 2026-12-18 — Claude (chat "Contenuti e auto-SEO") — Regola: tutti i siti TPS seguono il repository master uPakk
+
+- **Decisione del titolare**: "il sito uPakk rimane il repository master e tutti i nuovi siti TPS devono seguire il repository master obbligatoriamente".
+- **Regole TPS 1.4**: nuovo §14.3. Fissa il master (`edomea/upakk` main) e la nascita dei siti da un commit del master indicato per SHA. Gli aggiornamenti arrivano solo dal master. Le modifiche nate altrove si riportano con una PR nello stesso ciclo, poi il sito si riallinea. Le versioni si assegnano solo nel master. Le divergenze si chiudono; le personalizzazioni locali restano escluse.
+- Nel §14 il testo che indicava una sorgente "indipendente da uPakk" ora rimanda al master.
+- **AGENTS.md §0**: nuova voce obbligatoria e riferimento alla versione 1.4.
+- **Divergenza aperta**: Trasys ha SEO Manager 0.5.7 contro la 0.6.1 del master, che include già l'OAuth di Trasys. Va riallineata al prossimo intervento su Trasys.
+
+## 2026-12-18 — Claude (contenuti programmati) — Venerdì: pitta 'mpigliata
+
+- **Base**: `main` @ `4d827aa`, branch `contenuti/2026-12-18-pitta-mpigliata`. Personalizzazione locale (solo contenuti, nessun gate Master).
+- **Cosa**: richiesta all'editor `content-requests/20261218-0800-pitta-mpigliata.json` — ricetta `ricette/pitta-mpigliata` (dolce di Natale, San Giovanni in Fiore, solo ingredienti a lunga conservazione; da casa acqua e sale) con traduzioni EN e PL (`machine`, da rileggere). Ingredienti collegati a `olio-evo` e `fichi-secchi`; correlate `crocette-di-fichi-secchi`, `mostaccioli-calabresi`. Foto già presente `fichi-secchi`: Commons non è raggiungibile da questo ambiente, quindi nessuna foto del dolce è stata verificata.
+- **Fonti**: ARSAC, opuscolo DOP IGP PAT (voce PAT); CalabriaMagnifica, Cammina Sila, e-borghi (contratto di matrimonio del 1728, nomi per zona, versione senza uova); Great Italian Chefs, Cammina Sila, Linkiesta (proporzioni, forma, cottura). Le dosi sono un adattamento redazionale, non provato in cucina.
+- **Controlli eseguiti**: `check-content-requests.php` (3 operazioni create), build e `check-seo.mjs` in staging e in vetrina production: OK; pagina presente in `dist/` in IT/EN/PL, link interni esistenti.
 ## 2026-12-17 — Claude (chat Logistica) — Punti di ritiro IndaBox (preparati, spenti)
 
 - Base: `main` @ `1776d07`, branch `feat/indabox`. Modulo locale uPakk `backend/indabox/`. Nel Core: solo le nuove azioni `ship_ibx_*` nell'elenco ammesso del pannello operativo.
@@ -968,7 +1028,6 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
   - nuovi `tests/indabox.php`, `tests/indabox-api.php`, `tests/indabox-mysql.php` (in CI);
   - `tests/shipping-view.php` esteso.
 
-  Suite PHP verde in locale, tranne `tps-crm/tests/CrmB2bTest.php`, che fallisce già su `main` (non toccato). Build Astro riuscita.
+  Suite PHP verde in locale. Build Astro riuscita.
 - Non verificato: API IndaBox reale (credenziali non ancora disponibili). Aperti: corriere verso i punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg), consumo di crediti delle ricerche.
 - Documentazione: `docs/indabox.md`.
-- Nella stessa PR: `tps-crm/tests/CrmB2bTest.php` e `tests/crm-mysql.php` usavano un appuntamento fisso al 15/12/2026, ormai passato, e dal 16/12 falliva anche su `main`. Li ho spostati al 15/12/2030. Cambiano solo i test, il plugin non è toccato.

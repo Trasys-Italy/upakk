@@ -36,6 +36,38 @@ final class TpsSeoReport
         return ['views' => (int)$r['v'], 'visitors' => (int)$r['u'], 'days' => (int)$r['d'], 'search' => $search, 'entries' => $entries];
     }
 
+    /** Accessi totali dal log per tipo. @return array<string,array{hits:int,s2xx:int,s3xx:int,s4xx:int,s5xx:int,bytes:int}> */
+    public function hitsByKind(string $from, string $to): array
+    {
+        $out = [];
+        foreach ($this->db->rows('SELECT kind, SUM(hits) hits, SUM(s2xx) s2xx, SUM(s3xx) s3xx, SUM(s4xx) s4xx, SUM(s5xx) s5xx, SUM(bytes) bytes FROM ' . $this->t('hits') . ' WHERE day>=? AND day<=? GROUP BY kind', [$from, $to]) as $r) {
+            $out[(string)$r['kind']] = array_map('intval', array_diff_key($r, ['kind' => 1]));
+        }
+        return $out;
+    }
+
+    /** Accessi totali al giorno. @return array<string,array{hits:int,people:int,bots:int,clients:int}> */
+    public function hitsDaily(string $from, string $to): array
+    {
+        $out = [];
+        foreach ($this->db->rows('SELECT day, SUM(hits) hits, SUM(CASE WHEN kind IN (\'page\',\'file\') THEN hits ELSE 0 END) people, SUM(CASE WHEN kind=\'bot\' THEN hits ELSE 0 END) bots FROM ' . $this->t('hits') . ' WHERE day>=? AND day<=? GROUP BY day', [$from, $to]) as $r) {
+            $out[(string)$r['day']] = ['hits' => (int)$r['hits'], 'people' => (int)$r['people'], 'bots' => (int)$r['bots'], 'clients' => 0];
+        }
+        foreach ($this->db->rows('SELECT day, clients FROM ' . $this->t('hits_days') . ' WHERE day>=? AND day<=?', [$from, $to]) as $r) {
+            $out[(string)$r['day']] ??= ['hits' => 0, 'people' => 0, 'bots' => 0, 'clients' => 0];
+            $out[(string)$r['day']]['clients'] = (int)$r['clients'];
+        }
+        ksort($out);
+        return $out;
+    }
+
+    /** Primo giorno con accessi totali registrati (null = nessuno). */
+    public function hitsFirstDay(): ?string
+    {
+        $d = $this->db->one('SELECT MIN(day) FROM ' . $this->t('hits'));
+        return $d ? (string)$d : null;
+    }
+
     /** @return array<string,array{views:int,visitors:int}> */
     public function trafficDaily(string $from, string $to): array
     {

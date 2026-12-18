@@ -107,3 +107,11 @@
   - op 0 save calabria/strina-canto-di-capodanno: created
   - op 1 translation calabria/strina-canto-di-capodanno [en]: created
   - op 2 translation calabria/strina-canto-di-capodanno [pl]: created
+- 2026-12-18T07:12:18Z · `20261218-0800-pitta-mpigliata.json` · claude — Venerdì 18/12/2026: nuova ricetta, pitta 'mpigliata di San Giovanni in Fiore (dolce di Natale, PAT), IT/EN/PL
+  - op 0 save ricette/pitta-mpigliata: created
+  - op 1 translation ricette/pitta-mpigliata [en]: created
+  - op 2 translation ricette/pitta-mpigliata [pl]: created
+- 2026-12-18T08:45:15Z · `20261218-1100-trasferirsi-in-calabria.json` · claude — Guida 'Trasferirsi in Calabria' rivista ed estesa (visti, sanità, casa, tasse, auto, soggiorni stagionali), IT/EN/PL, verificata il 18/12/2026 (richiesta del titolare)
+  - op 0 save calabria/trasferirsi-in-calabria: updated
+  - op 1 translation calabria/trasferirsi-in-calabria [en]: updated
+  - op 2 translation calabria/trasferirsi-in-calabria [pl]: updated

@@ -1,7 +1,7 @@
 {
   "id": "tps-seo-manager",
   "name": "TPS SEO Manager",
-  "version": "0.5.3",
+  "version": "0.6.1",
   "api": "twc-plugin-api-1",
   "requires_core": ">=0.1.0",
   "entrypoint": "src/plugin.php",
@@ -12,6 +12,7 @@
     "cron",
     "db.own-tables",
     "http.outbound",
+    "mail",
     "service"
   ],
   "permissions": {

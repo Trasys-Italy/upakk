@@ -25,7 +25,7 @@
     },
     "whatsappOrder": "Ordina su WhatsApp",
     "language": "Lingua",
-    "footerAbout": "Spedizioni di ingredienti dalla Calabria per comporre le tue ricette. Intanto le raccontiamo qui, una per una. Da {origin}.",
+    "footerAbout": "uPakk: La Calabria in un Pacco. Ingredienti dalla Calabria per comporre le tue ricette, che intanto raccontiamo qui, una per una. Da {origin}.",
     "footer": {
       "packs": "I pacchi",
       "shipping": "Spedizione e ritiro",
@@ -100,7 +100,7 @@
   "home": {
     "title": "uPakk | Pacchi di prodotti calabresi spediti in {countries}",
     "description": "Ricette e prodotti di piccoli produttori calabresi in un unico pacco, da ritirare in un punto InPost vicino a casa tua. Prezzo fisso, spedizione inclusa.",
-    "payoff": "U pacc, da Cirò Marina a casa tua",
+    "payoff": "uPakk: La Calabria in un Pacco",
     "h1": "La Calabria in un pacco, da ritirare sotto casa.",
     "lead": "{pack}: {count} {label} per {serves}, con ingredienti di piccoli produttori calabresi. Lo prepariamo a Cirò Marina e lo ritiri in un punto InPost in {countries}.",
     "ctaPacks": "Scegli il tuo pacco",
@@ -637,7 +637,7 @@
   "hub": {
     "title": "Cucina calabrese: ricette, ingredienti e storie | uPakk",
     "description": "Ricette tradizionali calabresi con legumi secchi, spezie, pasta e conserve: storie, produttori e chef. Il progetto uPakk nasce a Cirò Marina.",
-    "payoff": "Spedizioni di ingredienti dalla Calabria per comporre le tue ricette",
+    "payoff": "uPakk: La Calabria in un Pacco",
     "h1": "La Calabria non sta in un vasetto. Sta in una ricetta.",
     "lead": "Raccogliamo le ricette della cucina calabrese che si possono fare ovunque, con ingredienti che durano mesi: legumi secchi, spezie, pasta artigianale, conserve. Le raccontiamo una per una, insieme agli chef e ai produttori che le tengono vive.",
     "ctaRecipes": "Scopri le ricette",

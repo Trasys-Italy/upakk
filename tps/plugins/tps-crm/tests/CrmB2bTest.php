@@ -56,7 +56,7 @@ try {
     bok(str_contains($html, 'value="cold_call" selected') && str_contains($html, 'rocco · Agente') && !str_contains($html, 'nino ·') && !str_contains($html, 'value="meta_lead_ads"'), 'modulo: fonti a mano, agenti dal Core');
     $post = ['kind' => 'company', 'co_name' => 'Trattoria Da Peppe srl', 'co_vat' => 'IT01234567890', 'co_sector' => 'Ristorazione', 'co_city' => 'Cirò Marina', 'co_province' => 'KR', 'co_phone' => '0962 31000',
         'r1_name' => 'Giuseppe Russo', 'r1_job' => 'Titolare', 'r1_phone' => '+39 333 1112223', 'r2_name' => 'Anna Russo', 'r2_job' => 'Acquisti', 'r2_email' => 'acquisti@dapeppe.it',
-        'source' => 'cold_call', 'source_detail' => 'Lista ristoranti KR', 'stage' => 'new', 'agent' => '31', 'ap_at' => '2030-12-15T10:30', 'ap_mode' => 'customer', 'ap_place' => 'In trattoria', 'note' => 'Interessato ai pacchi per la cucina', 'assign_me' => '1'];
+        'source' => 'cold_call', 'source_detail' => 'Lista ristoranti KR', 'stage' => 'new', 'agent' => '31', 'ap_at' => '2030-01-15T10:30', 'ap_mode' => 'customer', 'ap_place' => 'In trattoria', 'note' => 'Interessato ai pacchi per la cucina', 'assign_me' => '1'];
     $res = $act('p_crm_new', $post, $admin);
     $lid = (int)substr($res['query'], strlen('tab=lead&id='));
     $crm = new TpsCrm($pdo, fn(string $n) => 'twc_p_tps_crm_' . $n, (new TwcPluginApi('tps-crm', ['capabilities' => ['secrets']], null, "$priv/plugin-data"))->secretKey('crm.pii'));
@@ -64,11 +64,11 @@ try {
     bok($l['company']['name'] === 'Trattoria Da Peppe srl' && $l['company']['vat'] === 'IT01234567890' && count($l['company']['contacts']) === 2, 'azienda con 2 referenti');
     bok($l['contact']['name'] === 'Giuseppe Russo' && $l['contact']['job_title'] === 'Titolare' && $l['company']['contacts'][0]['is_primary'], 'referente principale');
     bok((int)$l['agent_id'] === 31 && (int)$l['owner_id'] === 2 && $l['source'] === 'cold_call' && $l['source_detail'] === 'Lista ristoranti KR', 'fonte, agente e responsabile');
-    bok($l['stage'] === 'appointment' && count($l['appointments']) === 1 && $l['appointments'][0]['at'] === '2030-12-15 09:30:00', 'agente assegnato → appuntamento fissato (fase avanzata da sola)');
+    bok($l['stage'] === 'appointment' && count($l['appointments']) === 1 && $l['appointments'][0]['at'] === '2030-01-15 09:30:00', 'agente assegnato → appuntamento fissato (fase avanzata da sola)');
     $kinds = array_column($crm->timeline($lid), 'kind');
     bok(in_array('appointment', $kinds, true) && in_array('stage', $kinds, true), 'cronologia con appuntamento e fasi');
     $list = $render(['tab' => 'lead'], $admin);
-    bok(str_contains($list, 'Trattoria Da Peppe srl') && str_contains($list, 'Cold call') && str_contains($list, 'rocco') && str_contains($list, '15/12/2030 10:30'), 'elenco: azienda, fonte, agente, appuntamento');
+    bok(str_contains($list, 'Trattoria Da Peppe srl') && str_contains($list, 'Cold call') && str_contains($list, 'rocco') && str_contains($list, '15/01/2030 10:30'), 'elenco: azienda, fonte, agente, appuntamento');
     bok(str_contains($render(['tab' => 'lead', 'q' => 'peppe'], $admin), 'Trattoria') && str_contains($render(['tab' => 'lead', 'q' => 'IT01234567890'], $admin), 'Trattoria'), 'ricerca per nome e partita IVA');
 
     // stessa azienda da un'altra fonte: nessun doppione
