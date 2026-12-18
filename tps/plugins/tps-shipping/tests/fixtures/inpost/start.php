@@ -1,5 +1,5 @@
 <?php
-// Avvia il finto server InPost e prepara la directory privata con le credenziali di test. Ritorna [base, dir, stop].
+// Avvia il finto server InPost e prepara una cartella con inpost-global.json di test (base: INPOST_TEST_BASE). Ritorna [base, dir, stop].
 declare(strict_types=1);
 function inpostFakeStart(): array {
  $dir = sys_get_temp_dir().'/upakk-ship-'.bin2hex(random_bytes(4));
@@ -10,7 +10,7 @@ function inpostFakeStart(): array {
  for ($i = 0; $i < 50; $i++) { $s = @fsockopen('127.0.0.1', $port, $en, $es, 0.1); if ($s) { fclose($s); break; } usleep(100000); }
  file_put_contents("$dir/inpost-global.json", json_encode(['client_id' => 'test-id', 'secret' => 'test-secret', 'api' => 'production']));
  chmod("$dir/inpost-global.json", 0600);
- putenv('TWC_PRIVATE_DIR='.$dir);
+ putenv("INPOST_TEST_BASE=http://127.0.0.1:$port");
  putenv("PUDO_TEST_GLOBAL_BASE=http://127.0.0.1:$port");
  $stop = function () use ($proc, $dir) { proc_terminate($proc); proc_close($proc); exec('rm -rf '.escapeshellarg($dir)); };
  return ["http://127.0.0.1:$port", $dir, $stop];

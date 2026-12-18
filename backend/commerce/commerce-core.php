@@ -80,7 +80,7 @@ function commercePickupFromPost(array $post): ?array {
  return ['id' => $id, 'cc' => $cc, 'name' => commerceCleanText($post['pudo_name'] ?? '', 80), 'address' => commerceCleanText($post['pudo_address'] ?? '', 160)];
 }
 
-/** Codice del punto di ritiro dal riepilogo salvato ("CODICE | nome | indirizzo"); per le spedizioni InPost (backend/shipping). */
+/** Codice del punto di ritiro dal riepilogo salvato ("CODICE | nome | indirizzo"); per le spedizioni (plugin tps-shipping). */
 function commercePickupId(string $locker): string {
  return trim(explode(' | ', $locker, 2)[0]);
 }

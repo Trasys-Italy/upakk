@@ -1,16 +1,16 @@
 <?php
-// IndaBox con il database: segnalazione dell'ordine (una volta per ambiente), errore registrato e nuovo tentativo, stato del ritiro.
+// TPS Shipping, IndaBox con il database (MySQL): segnalazione dell'ordine (una volta per ambiente), errore registrato e nuovo tentativo, stato del ritiro.
 declare(strict_types=1);
-require __DIR__.'/fixtures/indabox/start.php';
+require __DIR__.'/../tps/plugins/tps-shipping/tests/fixtures/indabox/start.php';
 [$base, $dir, $stop] = indaboxFakeStart();
-require __DIR__.'/../backend/indabox/indabox-core.php';
+require __DIR__.'/../tps/plugins/tps-shipping/src/indabox.php';
 $ok = fn(bool $c, string $m) => $c ?: throw new RuntimeException($m);
 try {
  $pdo = new PDO('mysql:host=127.0.0.1;port=3306;dbname=twc_ci;charset=utf8mb4', 'twc_ci', 'ci-only-password', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]);
- $pdo->exec('DROP TABLE IF EXISTS twc_shop_indabox');
+ $pdo->exec('DROP TABLE IF EXISTS '.TPS_SHIP_T_INDABOX);
  indaboxSchema($pdo); indaboxSchema($pdo);
- $cred = indaboxCredentials('staging');
- $s = indaboxSaveSettings('staging', ['enabled' => '1', 'mode' => 'sandbox', 'radius_km' => '10', 'require_totp' => '1'], 'ops');
+ $cred = indaboxCredentials(json_decode((string)file_get_contents("$dir/indabox.json"), true));
+ $s = indaboxSaveSettings($dir, ['enabled' => '1', 'mode' => 'sandbox', 'radius_km' => '10', 'require_totp' => '1'], 'ops');
  $order = ['id' => str_repeat('e', 32), 'status' => 'paid', 'locker' => 'IBX-2597 | Bar Centrale | Via Roma 10'];
  $in = ['first_name' => 'Rosa', 'last_name' => 'Bianchi', 'email' => 'rosa@example.test', 'mobile' => '3331234567', 'value' => '64,90'];
 
@@ -35,7 +35,7 @@ try {
  $ok(indaboxRows($pdo, [$order['id']])[$order['id']]['pickup_state'] === 'arrivata', 'stato "arrivata"');
 
  // Passaggio in produzione: lo stesso ordine si può segnalare con il riferimento di produzione
- $p = indaboxSaveSettings('staging', ['enabled' => '1', 'mode' => 'production', 'radius_km' => '10', 'require_totp' => '1'], 'ops');
+ $p = indaboxSaveSettings($dir, ['enabled' => '1', 'mode' => 'production', 'radius_km' => '10', 'require_totp' => '1'], 'ops');
  $row = indaboxSubmitOrder($pdo, $cred, $p, $order, $in, 'ops');
  $last = json_decode(array_values(array_filter(indaboxFakeLog($dir), fn($x) => $x['script'] === 'submitOrder'))[2]['msg'], true);
  $ok($row['mode'] === 'production' && $last['ref'] === 'UPK-'.$order['id'], 'produzione con riferimento separato');

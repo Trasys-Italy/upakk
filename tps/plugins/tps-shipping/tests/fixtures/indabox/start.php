@@ -1,5 +1,5 @@
 <?php
-// Avvia il finto server IndaBox e prepara la directory privata con credenziali di test. Ritorna [base, dir, stop].
+// Avvia il finto server IndaBox e prepara una cartella con indabox.json di test. Ritorna [base, dir, stop].
 declare(strict_types=1);
 function indaboxFakeStart(): array {
  $dir = sys_get_temp_dir().'/upakk-ibx-'.bin2hex(random_bytes(4));
@@ -9,7 +9,6 @@ function indaboxFakeStart(): array {
  for ($i = 0; $i < 50; $i++) { $s = @fsockopen('127.0.0.1', $port, $en, $es, 0.1); if ($s) { fclose($s); break; } usleep(100000); }
  file_put_contents("$dir/indabox.json", json_encode(['merchant_id' => 'M1', 'api_key' => 'K1']));
  chmod("$dir/indabox.json", 0600);
- putenv('TWC_PRIVATE_DIR='.$dir);
  putenv("INDABOX_TEST_BASE=http://127.0.0.1:$port");
  return ["http://127.0.0.1:$port", $dir, function () use ($proc, $dir) { proc_terminate($proc); proc_close($proc); exec('rm -rf '.escapeshellarg($dir)); }];
 }

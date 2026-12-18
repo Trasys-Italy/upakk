@@ -1031,3 +1031,28 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
   Suite PHP verde in locale. Build Astro riuscita.
 - Non verificato: API IndaBox reale (credenziali non ancora disponibili). Aperti: corriere verso i punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg), consumo di crediti delle ricerche.
 - Documentazione: `docs/indabox.md`.
+
+## 2026-12-18 — Claude (chat Logistica) — Plugin `tps-shipping` (InPost + IndaBox) e Runtime 1.8
+
+- Base: `main` @ `186b67a`, branch `feat/plugin-shipping`.
+- Perché, decisione del titolare (18/12/2026): spedizioni e punti di ritiro dei partner devono stare in un **plugin unico "shipping"**, non nel Core.
+- **Core (Runtime 1.8)**:
+  - `opPanel` per i riquadri dei plugin nella sezione Logistica;
+  - capacità `commerce.read` (`commerceOrders`) e `credentials.read` (`credentials`);
+  - `backend/plugin-public.php`: runtime senza database per le API pubbliche e servizio `pickup.points`, usato da `pudo/api.php` (flag `partner`, punti tipo `I`) e `shop/api.php` (verifica del punto).
+  - Tolti dal Core: `backend/shipping/`, `backend/indabox/` e i loro collegamenti in `operational-auth.php`, `operational-view.php`, `pudo/api.php` e `shop/api.php`.
+  - `PickupMap.astro`: legge `partner` invece di `indabox`.
+- **Plugin `tps/plugins/tps-shipping` 0.1.0**:
+  - codice InPost e IndaBox spostato in `src/inpost.php` e `src/indabox.php`;
+  - riquadri e azioni in `src/panel.php`;
+  - tabelle `twc_p_tps_shipping_inpost` e `twc_p_tps_shipping_indabox`;
+  - impostazioni e cache in `plugin-data/tps-shipping/`;
+  - creazione e segnalazione con la riconferma del Core (password + Authenticator) finché l'interruttore è acceso; le impostazioni la chiedono sempre.
+- Test:
+  - spostati nel plugin: `InpostTest.php`, `IndaboxTest.php`, `PanelTest.php`, con le fixture dei finti server;
+  - adattati: `tests/shipping-mysql.php`, `tests/indabox-mysql.php`;
+  - nuovo: `tests/shipping-plugin-mysql.php`, che copre attivazione, tabelle, riquadri, riconferma, `commerce.read`, `credentials.read`, mappa pubblica acceso/spento/disattivato, IndaBox non raggiungibile e verifica del checkout.
+
+  Suite PHP verde in locale e build Astro riuscita. `identity-copy-mysql` e `staff-mysql` falliscono solo in locale, su MariaDB, anche su `main`.
+- Dati: sullo staging nessuna spedizione o segnalazione reale da migrare. Le vecchie tabelle `twc_shop_shipments` e `twc_shop_indabox`, se presenti, restano e non sono più usate. Le impostazioni vanno salvate di nuovo nel plugin.
+- Documentazione: `tps/plugins/tps-shipping/README*.md`, `docs/tps/PLUGIN-RUNTIME.md` (Runtime 1.8), `docs/punti-di-ritiro.md`.
