@@ -50,6 +50,22 @@ final class TwcPluginApi
     public function bindResolver(Closure $resolver): void { $this->resolver = $resolver; }
     /** @internal usato da TwcRuntime */
     public function bindMailer(Closure $mailer): void { $this->mailer = $mailer; }
+    /** Runtime 1.7: indirizzo dell'Amministratore tecnico (impostato dal runtime, mai restituito al plugin). */
+    private ?Closure $adminEmail = null;
+    /** @internal usato da TwcRuntime */
+    public function bindAdminEmail(Closure $f): void { $this->adminEmail = $f; }
+
+    /**
+     * Runtime 1.7 — email di solo testo all'Amministratore tecnico (capacità "mail"): il Core legge l'indirizzo dal proprio
+     * archivio e il plugin non lo vede mai. Stessi limiti e stesse eccezioni di mail().
+     */
+    public function mailAdmin(string $subject, string $text): void
+    {
+        $this->need('mail');
+        $to = $this->adminEmail !== null ? (string)($this->adminEmail)() : '';
+        if ($to === '') throw new RuntimeException('email dell\'Amministratore tecnico non disponibile');
+        $this->mail($to, $subject, $text);
+    }
 
     /**
      * Runtime 1.6 — email di solo testo tramite l'SMTP configurato nel pannello tecnico del Core (capacità "mail").
@@ -317,6 +333,19 @@ final class TwcRuntime
         foreach ($api->opActions as $name => $a) $this->opActions[$name] = ['plugin' => $id] + $a;
         $api->bindResolver(fn(string $name): mixed => $this->resolve($name));
         $api->bindMailer(fn(string $to, string $subject, string $text) => $this->sendMail($to, $subject, $text));
+        $api->bindAdminEmail(fn(): string => $this->adminEmail());
+    }
+
+    /** Runtime 1.7 — indirizzo dell'Amministratore tecnico sostituibile nei test: fn(): string. */
+    public ?Closure $adminEmailFor = null;
+
+    private function adminEmail(): string
+    {
+        if ($this->adminEmailFor !== null) return (string)($this->adminEmailFor)();
+        if ($this->pdo === null) return '';
+        try { $e = $this->pdo->query('SELECT email FROM twc_admin WHERE id=1')->fetchColumn(); }
+        catch (Throwable) { return ''; }
+        return is_string($e) && filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : '';
     }
 
     /** Runtime 1.6 — invio sostituibile nei test: fn(string $to, string $subject, string $text): void. */
