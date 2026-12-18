@@ -962,3 +962,9 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
   - La capacità `mail` aggiunta non richiede una nuova attivazione: per i plugin del repository master il runtime legge le capacità dal manifest pubblicato.
   - Prerequisito per ricevere l'audit: SMTP del Core funzionante (pannello tecnico → SMTP). La diagnosi del 04/12 segnalava il mittente inesistente (550).
 - Stesso problema di date scadute in `tests/crm-mysql.php`, dove l'appuntamento del 15/12/2026 non risultava più tra i prossimi. Spostate al 2030 la data dell'appuntamento e la scadenza di prova; il codice del CRM resta invariato.
+
+## 2026-12-18 — Claude (chat UPAKK) — Nuovo claim "uPakk: La Calabria in un Pacco"
+
+- Base `main` @ `8caeb41`, branch `feat/claim-calabria-in-un-pacco`. Decisione del titolare: il claim diventa "uPakk: La Calabria in un Pacco" (EN "uPakk: Calabria in a Box", PL "uPakk: Kalabria w paczce").
+- Sostituito in `src/i18n/locales/{it,en,pl}.json`: `hub.payoff` (pillola in apertura della home), `home.payoff` (home dello shop) e `chrome.footerAbout` (footer di tutte le pagine, con la spiegazione del servizio). Impronte i18n aggiornate. Title e description SEO invariati.
+- Prove: build vetrina e `check-seo.mjs` OK.
