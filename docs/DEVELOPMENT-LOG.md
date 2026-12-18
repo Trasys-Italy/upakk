@@ -989,3 +989,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - **uPakk**: nessun cambio di configurazione. Search Console resta collegato con l'account di servizio.
 - **Divergenza da sistemare**: la linea Trasys (0.5.7, senza accessi totali né audit 0.6.0) e quella di uPakk (0.6.1) vanno riallineate. La prossima sincronizzazione di Trasys deve partire da questa versione.
 - **Prove**: `PluginTest.php` (casi OAuth portati da Trasys); `scripts/test-php.sh`.
+
+## 2026-12-18 — Claude (chat "Contenuti e auto-SEO") — Regola: tutti i siti TPS seguono il repository master uPakk
+
+- **Decisione del titolare**: "il sito uPakk rimane il repository master e tutti i nuovi siti TPS devono seguire il repository master obbligatoriamente".
+- **Regole TPS 1.4**: nuovo §14.3. Fissa il master (`edomea/upakk` main) e la nascita dei siti da un commit del master indicato per SHA. Gli aggiornamenti arrivano solo dal master. Le modifiche nate altrove si riportano con una PR nello stesso ciclo, poi il sito si riallinea. Le versioni si assegnano solo nel master. Le divergenze si chiudono; le personalizzazioni locali restano escluse.
+- Nel §14 il testo che indicava una sorgente "indipendente da uPakk" ora rimanda al master.
+- **AGENTS.md §0**: nuova voce obbligatoria e riferimento alla versione 1.4.
+- **Divergenza aperta**: Trasys ha SEO Manager 0.5.7 contro la 0.6.1 del master, che include già l'OAuth di Trasys. Va riallineata al prossimo intervento su Trasys.
