@@ -1,11 +1,13 @@
 <?php
 declare(strict_types=1);
-// Dashboard operativa, sezione Logistica: spedizioni InPost (creazione, etichette, impostazioni, prova collegamento).
+// Dashboard operativa, sezione Logistica: spedizioni InPost (creazione, etichette, impostazioni, prova collegamento)
+// e punti IndaBox (segnalazione dell'ordine, stato del ritiro, impostazioni, prova collegamento).
 // Chiamato da operational-auth.php dopo autenticazione, CSRF e controllo della sessione.
 require_once __DIR__.'/inpost-shipping.php';
+require_once __DIR__.'/../indabox/indabox-core.php';
 require_once __DIR__.'/../commerce/commerce-core.php';
 
-const SHIP_ACTIONS = ['ship_create', 'ship_label', 'ship_settings_save', 'ship_test'];
+const SHIP_ACTIONS = ['ship_create', 'ship_label', 'ship_settings_save', 'ship_test', 'ship_ibx_submit', 'ship_ibx_status', 'ship_ibx_settings_save', 'ship_ibx_test'];
 
 function shipAllowed(array $a): bool {
  return roleAllows($a['role_id'], 'logistics.manage') || roleAllows($a['role_id'], 'commerce.manage');
@@ -67,8 +69,39 @@ function shipDispatch(PDO $pdo, string $dir, array $a, string $act): never {
   $done('Collegamento InPost riuscito: '.count($orgs).' organizzazioni trovate.'.($settings['organization_id'] === '' ? ' Scegli l\'ID giusto e inseriscilo nelle impostazioni.' : ''), 'success');
  }
 
+ // IndaBox: impostazioni e prova collegamento
+ $ibxSettings = indaboxSettings($env);
+ $ibxCred = indaboxCredentials($env);
+ if ($act === 'ship_ibx_settings_save') {
+  if (!shipTotpOk($pdo, $dir, $a, $_POST['otp'] ?? null)) $done('Codice Authenticator errato: impostazioni IndaBox non salvate.', 'failure', ['form' => 'ibx_settings', 'input' => $input, 'errors' => ['otp' => ['codice errato']]]);
+  try { $saved = indaboxSaveSettings($env, $input, $user); }
+  catch (IndaboxError $e) { $done('Impostazioni IndaBox non valide: controlla i campi evidenziati.', 'failure', ['form' => 'ibx_settings', 'input' => $input, 'errors' => $e->fields]); }
+  $done('Impostazioni IndaBox salvate'.($saved['enabled'] && $ibxCred === null ? ': IndaBox resta invisibile ai clienti finché mancano le credenziali sul server.' : '.'), 'success');
+ }
+ if ($act === 'ship_ibx_test') {
+  if ($ibxCred === null) $done('Credenziali IndaBox non presenti sul server: aggiungi i secret INDABOX_MERCHANT_ID e INDABOX_API_KEY e ripubblica lo staging.', 'failure');
+  try { $n = indaboxCountComune($ibxCred, $ibxSettings, 'Cirò Marina'); }
+  catch (IndaboxError $e) { $done('Prova collegamento IndaBox non riuscita ('.$ibxSettings['mode'].'). '.$e->getMessage(), 'failure'); }
+  $done('Collegamento IndaBox riuscito ('.$ibxSettings['mode'].'): '.$n.' punti IndaBox a Cirò Marina.', 'success');
+ }
+
  $order = shipFindOrder($pdo, $dir, $_POST['order'] ?? null);
  if ($order === null) $done('Ordine non trovato.', 'failure');
+
+ if ($act === 'ship_ibx_submit' || $act === 'ship_ibx_status') {
+  indaboxSchema($pdo);
+  if ($ibxCred === null) $done('Credenziali IndaBox non presenti sul server.', 'failure');
+  if ($act === 'ship_ibx_status') {
+   try { $n = indaboxRefreshStatus($pdo, $ibxCred, $ibxSettings, [$order['id']]); }
+   catch (IndaboxError $e) { $done('Stato IndaBox non aggiornato. '.$e->getMessage(), 'failure'); }
+   $done($n ? 'Stato del ritiro IndaBox aggiornato.' : 'Nessuna segnalazione IndaBox da aggiornare per questo ordine.', 'success');
+  }
+  $form = ['form' => 'ibx', 'order' => $order['id'], 'input' => $input, 'errors' => []];
+  if ($ibxSettings['require_totp'] && !shipTotpOk($pdo, $dir, $a, $_POST['otp'] ?? null)) $done('Codice Authenticator errato: nessuna segnalazione a IndaBox.', 'failure', ['errors' => ['otp' => ['codice errato']]] + $form);
+  try { $row = indaboxSubmitOrder($pdo, $ibxCred, $ibxSettings, $order, $input, $user); }
+  catch (IndaboxError $e) { $done('Segnalazione a IndaBox non riuscita. '.$e->getMessage(), 'failure', ['errors' => $e->fields] + $form); }
+  $done('Ordine segnalato a IndaBox ('.$row['mode'].'): codice di ritiro '.$row['codice'].'.', 'success');
+ }
  $parcel = (int)($_POST['parcel_no'] ?? 1);
  inpostShipSchema($pdo);
 
@@ -108,6 +141,11 @@ function shipViewData(PDO $pdo, string $dir): array {
  $orders = array_values(array_filter(commerceOrderList($pdo, keyRead($dir), 200), fn($o) => $o['status'] === 'paid'));
  $form = $_SESSION['ship_form'] ?? null; unset($_SESSION['ship_form']);
  $orgs = $_SESSION['ship_orgs'] ?? null; unset($_SESSION['ship_orgs']);
+ indaboxSchema($pdo);
+ $ids = array_column($orders, 'id');
+ $ibxPoints = [];
+ foreach ($orders as $o) { $pid = commercePickupId((string)$o['locker']); if (str_starts_with($pid, INDABOX_PREFIX)) $ibxPoints[$o['id']] = indaboxKnownPoint($env, $pid); }
  return ['settings' => $settings, 'cred' => $cred !== null, 'api' => $cred['base'] ?? '', 'missing' => inpostShipMissing($settings, $cred), 'orders' => $orders,
-  'shipments' => inpostShipmentsByOrder($pdo, array_column($orders, 'id')), 'form' => is_array($form) ? $form : null, 'orgs' => is_array($orgs) ? $orgs : null];
+  'shipments' => inpostShipmentsByOrder($pdo, $ids), 'form' => is_array($form) ? $form : null, 'orgs' => is_array($orgs) ? $orgs : null,
+  'ibx' => ['settings' => indaboxSettings($env), 'cred' => indaboxCredentials($env) !== null, 'rows' => indaboxRows($pdo, $ids), 'points' => $ibxPoints]];
 }

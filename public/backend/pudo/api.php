@@ -8,12 +8,14 @@ declare(strict_types=1);
  *   GET ?action=nearest&cc=PL&lat=..&lng=..&n=5  i più vicini a una posizione
  *
  * Usata dalla pagina "Punti di ritiro" e dal checkout: stessa ricerca, stessi criteri.
+ * Con IndaBox acceso (Italia) "nearest" aggiunge i punti IndaBox vicini (tipo "I", codice IBX-<pointid>; &kind=I solo IndaBox).
  */
 ini_set('display_errors', '0');
 header('X-Robots-Tag: noindex, nofollow');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 require __DIR__.'/pudo-core.php';
+require __DIR__.'/../indabox/indabox-core.php';
 
 $env = webCoreRequireEnvironment();
 
@@ -23,25 +25,6 @@ function pudoOut(int $code, array $body, string $cache = 'no-store'): never {
  header('Cache-Control: '.$cache);
  echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
  exit;
-}
-
-/** Geocodifica con Nominatim (OpenStreetMap): cache su file privato, al massimo 1 richiesta al secondo. */
-function pudoGeocode(string $env, string $q, string $cc): ?array {
- $dir = pudoDataDir($env).'/geocode';
- if (!is_dir($dir)) @mkdir($dir, 0700, true);
- $key = $dir.'/'.hash('sha256', strtolower($cc.'|'.$q)).'.json';
- if (is_file($key) && filemtime($key) > time() - 90 * 86400) return json_decode((string)file_get_contents($key), true);
- $lock = fopen($dir.'/.lock', 'c');
- if ($lock && flock($lock, LOCK_EX)) { $last = (float)stream_get_contents($lock); $wait = 1.05 - (microtime(true) - $last); if ($wait > 0) usleep((int)($wait * 1e6)); }
- $ch = curl_init('https://nominatim.openstreetmap.org/search?'.http_build_query(['q' => $q, 'countrycodes' => strtolower($cc), 'format' => 'jsonv2', 'limit' => 1]));
- curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'uPakk/1.0 (https://upakk.com)']);
- $body = curl_exec($ch); curl_close($ch);
- if ($lock) { ftruncate($lock, 0); rewind($lock); fwrite($lock, (string)microtime(true)); flock($lock, LOCK_UN); fclose($lock); }
- $j = is_string($body) ? json_decode($body, true) : null;
- if (!is_array($j) || !isset($j[0]['lat'], $j[0]['lon'])) return null;
- $res = ['lat' => (float)$j[0]['lat'], 'lng' => (float)$j[0]['lon']];
- @file_put_contents($key, json_encode($res));
- return $res;
 }
 
 try {
@@ -61,7 +44,7 @@ try {
   header('ETag: '.$etag);
   if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) { http_response_code(304); exit; }
   if (str_contains((string)($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''), 'gzip') && function_exists('ob_gzhandler')) ob_start('ob_gzhandler');
-  pudoOut(200, ['cc' => $cc, 'updated' => $doc['updated'] ?? null, 'count' => count($doc['p']), 'lockers_blocked' => $blocked, 'p' => $doc['p']], $seasonal ? 'public, max-age=600' : 'public, max-age=3600');
+  pudoOut(200, ['cc' => $cc, 'updated' => $doc['updated'] ?? null, 'count' => count($doc['p']), 'lockers_blocked' => $blocked, 'indabox' => indaboxActive($env, $cc), 'p' => $doc['p']], $seasonal ? 'public, max-age=600' : 'public, max-age=3600');
  }
 
  if ($action === 'nearest') {
@@ -75,8 +58,16 @@ try {
    $o = pudoGeocode($env, $q, $cc);
    if ($o === null) pudoOut(404, ['error' => 'not_found']);
   }
-  $kind = in_array($_GET['kind'] ?? '', ['P', 'L'], true) ? $_GET['kind'] : null;
-  pudoOut(200, ['origin' => $o, 'updated' => $doc['updated'] ?? null, 'points' => pudoNearest($doc['p'], $o['lat'], $o['lng'], $n, $kind)]);
+  $kind = in_array($_GET['kind'] ?? '', ['P', 'L', 'I'], true) ? $_GET['kind'] : null;
+  // IndaBox (solo Italia, se acceso): negozi anche loro, quindi compaiono con "Tutti", "Negozi" e "IndaBox".
+  $ibx = [];
+  if ($kind !== 'L' && indaboxActive($env, $cc)) {
+   try { $ibx = indaboxNearestOut(indaboxNear($env, $o['lat'], $o['lng']), $o['lat'], $o['lng'], $n); }
+   catch (Throwable $e) { error_log('uPakk indabox: '.get_class($e).' '.preg_replace('/[^A-Za-z0-9 _.:-]/', '', substr($e->getMessage(), 0, 120))); }
+  }
+  $points = $kind === 'I' ? [] : pudoNearest($doc['p'], $o['lat'], $o['lng'], $n, $kind);
+  if ($ibx) { $points = array_merge($points, $ibx); usort($points, fn($a, $b) => $a['km'] <=> $b['km']); $points = array_slice($points, 0, $n); }
+  pudoOut(200, ['origin' => $o, 'updated' => $doc['updated'] ?? null, 'indabox' => $ibx !== [] || indaboxActive($env, $cc), 'points' => $points]);
  }
  pudoOut(400, ['error' => 'action']);
 } catch (Throwable $e) {

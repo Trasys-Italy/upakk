@@ -25,6 +25,13 @@ function shopJson(int $code, array $data): never { http_response_code($code); he
 function shopCheckPickup(string $env, array $checkout, bool $shopsOnly = false): void {
  if ($checkout['pudo_id'] === null) return;
  require_once __DIR__.'/../pudo/pudo-core.php';
+ // Punto IndaBox: IndaBox acceso, punto visto in una ricerca recente, condizioni IndaBox accettate (richiesto dal contratto merchant).
+ if (str_starts_with($checkout['pudo_id'], 'IBX-')) {
+  require_once __DIR__.'/../indabox/indabox-core.php';
+  if (!indaboxActive($env, $checkout['country']) || indaboxKnownPoint($env, $checkout['pudo_id']) === null) shopFail(400, 'Il punto IndaBox scelto non è disponibile: scegline un altro.');
+  if (($_POST['indabox_terms'] ?? null) !== '1') shopFail(400, 'Per ritirare in un punto IndaBox accetta le condizioni del servizio IndaBox.');
+  return;
+ }
  $points = pudoLoad($env, $checkout['country']);
  if ($points === null) return;
  // Locker esclusi con il blocco estivo, o sempre se il pacco contiene prodotti che temono il caldo.
