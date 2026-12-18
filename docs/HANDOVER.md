@@ -161,6 +161,7 @@ Attività residue TPS: confronto commit per commit con `Trasys-it/fotovoltaico-p
 | 11/12/2026 | ricette (venerdì) | struncatura-acciughe-olive | #138 |
 | 13/12/2026 | calabria (luoghi, domenica) | gerace-borgo-normanno | #140 |
 | 16/12/2026 | calabria (tradizioni, mercoledì) | strina-canto-di-capodanno | #145 |
+| 18/12/2026 | ricette (venerdì) | pitta-mpigliata | #154 |
 
 ## Newsletter
 
