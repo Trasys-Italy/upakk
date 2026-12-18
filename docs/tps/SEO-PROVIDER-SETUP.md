@@ -60,6 +60,31 @@ Nel pannello tecnico (**SEO Manager**) ogni fonte è un riquadro a scomparsa, co
 
    Poi **Scarica Search Console**. Il primo giro scarica fino a 16 mesi. Cancella il file JSON dal computer.
 
+### 2.b Piano B: OAuth 2.0 con un account Google (dalla 0.6.1)
+
+Da usare **solo se** l'account di servizio non funziona. Caso visto su Trasys il 18/12/2026: Google ha accettato la chiave, ma Search Console rifiutava di aggiungere l'utente con «indirizzo email non trovato». È una probabile anomalia di Google sui nuovi account di servizio, non confermata ufficialmente. L'account di servizio resta il metodo consigliato e continua a funzionare (uPakk lo usa).
+
+1. **Google Cloud** (stesso progetto) → *API e servizi*: Search Console API abilitata.
+2. **Schermata di consenso OAuth**:
+   - tipo esterno, nome dell'app, email di assistenza;
+   - ambito **solo** `https://www.googleapis.com/auth/webmasters.readonly`, cioè sola lettura;
+   - poi **«Pubblica app» → In produzione**. Con l'app in modalità **Test** Google risponde **403** e il token scade dopo 7 giorni: è l'errore incontrato su Trasys dopo il primo collegamento.
+   - Se Google chiede una verifica dell'app, segui la sua procedura. Su Trasys la pubblicazione in Produzione è bastata a risolvere il 403.
+3. **Credenziali → Crea credenziali → ID client OAuth → Applicazione web**:
+   - in *URI di reindirizzamento autorizzati* metti esattamente l'indirizzo mostrato nel pannello: `https://www.<dominio>/backend/seo-oauth-return.php`;
+   - scarica il JSON del client.
+4. **Pannello tecnico → SEO Manager → Google Search Console → «OAuth 2.0 — account Google già autorizzato»**:
+   - incolla il JSON del client e conferma con password e Authenticator;
+   - premi **«Autorizza con Google»** entro 10 minuti e accedi con l'account Google che **vede già la proprietà** in Search Console;
+   - torna con **«Completa collegamento»** nella stessa sessione del pannello tecnico.
+5. **Sicurezza**:
+   - il plugin usa PKCE e uno `state` monouso;
+   - controlla che l'account abbia accesso alla proprietà;
+   - conserva il refresh token **cifrato** e rinnova da solo l'accesso.
+   - Il JSON del client non va mai in chat né nel repository.
+   - Per revocare: «Scollega OAuth dal sito» nel pannello e, nell'account Google, *Sicurezza → App di terze parti*.
+6. Se ci sono sia OAuth sia l'account di servizio, il plugin usa **OAuth**.
+
 ## 3. PageSpeed Insights (velocità, Core Web Vitals) — gratis
 
 1. Google Cloud, **stesso progetto** → **Libreria → "PageSpeed Insights API" → Abilita**.

@@ -18,7 +18,7 @@ final class TpsSeoManager
         'bing_site' => '', 'indexnow_key' => '', 'psi_pages' => 8];
 
     /** Fonti con chiave segreta (file cifrati nella cartella privata). */
-    public const SECRETS = ['gsc' => 'gsc.key.enc', 'bing' => 'bing.key.enc', 'psi' => 'psi.key.enc'];
+    public const SECRETS = ['gsc' => 'gsc.key.enc', 'gsc_oauth' => 'gsc.oauth.enc', 'gsc_oauth_pending' => 'gsc.oauth.pending.enc', 'bing' => 'bing.key.enc', 'psi' => 'psi.key.enc'];
 
     /** @var callable */ private $http;
 
@@ -170,9 +170,40 @@ final class TpsSeoManager
 
     public function gscWith(array $key): TpsSeoGsc { return new TpsSeoGsc($key, $this->settings()['property'], $this->http); }
 
+    public function oauthRedirect(): string { return $this->base() . '/backend/seo-oauth-return.php'; }
+
+    public function gscOAuth(): ?array
+    {
+        $p = $this->secret('gsc_oauth');
+        $k = $p === null ? null : json_decode($p, true);
+        return is_array($k) && ($k['property'] ?? '') === $this->settings()['property'] ? $k : null;
+    }
+
+    public function gscOAuthStart(string $json): array
+    {
+        $client = TpsSeoGsc::oauthClient($json, $this->oauthRedirect());
+        $pending = TpsSeoGsc::oauthStart($client, $this->oauthRedirect(), $this->settings()['property'], time());
+        $this->saveSecret('gsc_oauth_pending', json_encode($client, JSON_THROW_ON_ERROR));
+        return $pending;
+    }
+
+    public function gscOAuthFinish(array $pending, string $state, string $code): string
+    {
+        if (($pending['property'] ?? '') !== $this->settings()['property'] || ($pending['redirect'] ?? '') !== $this->oauthRedirect())
+            throw new RuntimeException('Configurazione modificata: ripeti il collegamento.');
+        $secret = $this->secret('gsc_oauth_pending');
+        $client = $secret === null ? null : json_decode($secret, true);
+        if (!is_array($client)) throw new RuntimeException('Configurazione OAuth assente: ripeti il collegamento.');
+        $this->removeSecret('gsc_oauth_pending');
+        $key = TpsSeoGsc::oauthExchange($client, $pending, $state, $code, time(), $this->http);
+        $permission = $this->gscWith($key)->propertyPermission();
+        $this->saveSecret('gsc_oauth', json_encode($key, JSON_THROW_ON_ERROR));
+        return $permission;
+    }
+
     public function gsc(): ?TpsSeoGsc
     {
-        $k = $this->gscKey();
+        $k = $this->gscOAuth() ?? $this->gscKey();
         return $k ? new TpsSeoGsc($k, $this->settings()['property'], $this->http) : null;
     }
 

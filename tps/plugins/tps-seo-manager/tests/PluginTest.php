@@ -81,6 +81,14 @@ $fake = function (string $method, string $url, array $headers, string $body) use
     $calls[] = [$method, $url];
     if (str_ends_with($url, '/token')) {
         parse_str($body, $f);
+        if (($f['grant_type'] ?? '') === 'authorization_code') {
+            sok($f['code'] === 'test-code' && strlen($f['code_verifier']) === 43 && $f['redirect_uri'] === 'https://www.example.test/backend/seo-oauth-return.php', 'scambio OAuth con PKCE');
+            return [200, json_encode(['access_token' => 'tok', 'refresh_token' => 'fake-refresh', 'scope' => TpsSeoGsc::SCOPE])];
+        }
+        if (($f['grant_type'] ?? '') === 'refresh_token') {
+            sok($f['refresh_token'] === 'fake-refresh', 'rinnovo OAuth');
+            return [200, '{"access_token":"tok"}'];
+        }
         [$h, $c, $s] = explode('.', $f['assertion']);
         $sig = base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4));
         if (openssl_verify("$h.$c", $sig, $pub, OPENSSL_ALGO_SHA256) !== 1) return [400, '{"error":"invalid_grant"}'];
@@ -109,6 +117,7 @@ $fake = function (string $method, string $url, array $headers, string $body) use
         return ($b['key'] ?? '') === 'testkey12345' && ($b['keyLocation'] ?? '') === 'https://www.example.test/testkey12345.txt' ? [202, ''] : [403, 'chiave'];
     }
     if (!in_array('Authorization: Bearer tok', $headers, true)) return [401, '{"error":{"message":"no auth"}}'];
+    if (str_ends_with($url, '/webmasters/v3/sites/' . rawurlencode('sc-domain:example.test'))) return [200, json_encode(['siteUrl' => 'sc-domain:example.test', 'permissionLevel' => 'siteOwner'])];
     if (str_ends_with($url, '/webmasters/v3/sites')) return [200, json_encode(['siteEntry' => [['siteUrl' => 'sc-domain:example.test', 'permissionLevel' => 'siteRestrictedUser']]])];
     if (str_contains($url, '/searchAnalytics/query')) {
         $b = json_decode($body, true);
@@ -230,6 +239,13 @@ $notice = tpsSeoTechAction($m, 'seo_gsc_key', ['key' => $keyJson, 'property' => 
 sok(str_contains($notice, 'collegato'), 'collegamento: ' . $notice);
 $enc = (string)file_get_contents($priv . '/plugin-data/tps-seo-manager/gsc.key.enc');
 sok(!str_contains($enc, 'PRIVATE KEY') && !str_contains(base64_decode($enc), 'PRIVATE KEY') && $m->gscKey()['client_email'] === 'seo@progetto.iam.gserviceaccount.com', 'chiave cifrata e rileggibile');
+$clientJson = json_encode(['web' => ['client_id' => 'test.apps.googleusercontent.com', 'client_secret' => 'fake-secret-123456', 'redirect_uris' => [$m->oauthRedirect()]]]);
+$pending = $m->gscOAuthStart($clientJson);
+sok(str_contains($pending['url'], 'access_type=offline') && str_contains($pending['url'], 'code_challenge_method=S256'), 'OAuth offline e PKCE');
+try { TpsSeoGsc::oauthExchange(TpsSeoGsc::oauthClient($clientJson, $m->oauthRedirect()), $pending, 'wrong-state', 'test-code', time(), $fake); sok(false, 'state errato accettato'); } catch (RuntimeException) {}
+sok($m->gscOAuthFinish($pending, $pending['state'], 'test-code') === 'siteOwner', 'verifica proprietà via OAuth');
+sok($m->gscOAuth()['refresh_token'] === 'fake-refresh' && !str_contains((string)file_get_contents($m->dataDir . '/gsc.oauth.enc'), 'fake-refresh'), 'refresh token cifrato');
+sok($m->gscKey() !== null, 'account servizio preservato');
 $msg = $m->job('gsc');
 sok(str_contains($msg, '2 giorni') && str_contains($msg, '3 righe'), 'sincronizzazione: ' . $msg);
 $p = TpsSeoReport::period($lastDay, 7);
@@ -247,6 +263,9 @@ sok(str_contains($msg, '4 indirizzi') && $idx['https://www.example.test/ricette/
 sok($rep->strikingDistance($p['from'], $p['to'])[0]['query'] === 'fileja nduja', 'ricerca in posizione 4–20');
 sok($rep->lowCtr($p['from'], $p['to'], 50)[0]['page'] === 'https://www.example.test/', 'CTR basso in posizione 3');
 sok(in_array('https://www.example.test/ricette/orfana/', $rep->noImpressions($h['urls'], $p['from'], $p['to']), true), 'pagine senza impressioni');
+
+$m->removeSecret('gsc_oauth');
+sok($m->gscOAuth() === null && $m->gsc() !== null, 'fallback account di servizio');
 
 // ---------------------------------------------------------------- Bing, PageSpeed, IndexNow
 sok(str_contains(tpsSeoTechAction($m, 'seo_secret', ['name' => 'bing', 'value' => 'BINGKEYSBAGLIATA0000']), 'non riuscito'), 'chiave Bing errata rifiutata');

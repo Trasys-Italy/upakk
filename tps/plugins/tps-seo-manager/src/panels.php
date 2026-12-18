@@ -234,7 +234,7 @@ function tpsSeoSeo(TpsSeoManager $m, array $q, array $user, string $section = 's
     $gsc = $r->hasGsc();
     $last = $r->gscLastDay();
     $intro = $gsc ? 'Dati di Google Search Console fino al ' . TpsSeoUi::e(TpsSeoUi::date((string)$last)) . ' (Google li pubblica con 2–3 giorni di ritardo).'
-        : ($m->gscKey() ? 'Search Console collegato: i dati arrivano con il primo aggiornamento notturno (o con "Aggiorna adesso" nel pannello tecnico).'
+        : ($m->gsc() ? 'Search Console collegato: i dati arrivano con il primo aggiornamento notturno (o con "Aggiorna adesso" nel pannello tecnico).'
             : 'Search Console non ancora collegato: posizioni, ricerche e indicizzazione compaiono dopo il collegamento (pannello tecnico → SEO Manager). Salute del sito, parole chiave e registro funzionano già.');
     $h .= TpsSeoUi::header('SEO e posizionamento su Google', $intro, TpsSeoUi::nav($section, $tabs, $tab, $days, TPS_SEO_PERIODS));
     $p = TpsSeoReport::period($last ?? $m->today(), $days);
@@ -544,7 +544,7 @@ function tpsSeoTabOpportunita(TpsSeoManager $m, TpsSeoReport $r, array $p, strin
 function tpsSeoTabIndicizzazione(TpsSeoManager $m, TpsSeoReport $r, array $p, string $base, array $q, array $user, bool $gsc): string
 {
     $rows = $r->indexStatus();
-    if (!$rows) return '<section class="panel"><p class="empty">' . ($m->gscKey() ? 'Il primo controllo dell\'indicizzazione parte con l\'aggiornamento notturno (fino a ' . (int)$m->settings()['inspect_per_day'] . ' pagine al giorno).' : 'Serve il collegamento a Search Console.') . '</p></section>';
+    if (!$rows) return '<section class="panel"><p class="empty">' . ($m->gsc() ? 'Il primo controllo dell\'indicizzazione parte con l\'aggiornamento notturno (fino a ' . (int)$m->settings()['inspect_per_day'] . ' pagine al giorno).' : 'Serve il collegamento a Search Console.') . '</p></section>';
     $ok = count(array_filter($rows, fn($x) => $x['verdict'] === 'PASS'));
     $label = ['PASS' => 'Indicizzata', 'NEUTRAL' => 'Non indicizzata', 'FAIL' => 'Errore', 'PARTIAL' => 'Parziale'];
     return '<section class="panel"><h2>Stato di indicizzazione</h2><p>' . $ok . ' pagine indicizzate su ' . count($rows) . ' controllate. Controllo a rotazione con l\'API di Search Console; per una pagina nuova si può chiedere l\'indicizzazione da Search Console.</p>'
@@ -637,6 +637,21 @@ function tpsSeoTechnical(TpsSeoManager $m): string
     $log = $m->logPath();
     $state = $m->readJson('log-state.json');
     $key = $m->gscKey();
+    $oauthResult = '';
+    if (isset($_GET['gsc_oauth_state'])) {
+        $pending = $_SESSION['gsc_oauth_pending'] ?? null;
+        $returnedState = $_GET['gsc_oauth_state'];
+        if (is_array($pending) && is_string($returnedState) && hash_equals($pending['state'], $returnedState)) {
+            unset($_SESSION['gsc_oauth_pending']);
+            try {
+                $permission = $m->gscOAuthFinish($pending, $returnedState, is_string($_GET['gsc_oauth_code'] ?? null) ? $_GET['gsc_oauth_code'] : '');
+                $oauthResult = 'Search Console collegato via OAuth (' . $permission . '). Scarica i dati per verificare la sincronizzazione.';
+            } catch (Throwable $e) { $oauthResult = 'Collegamento non riuscito: ' . $e->getMessage(); }
+        } else { $oauthResult = 'Sessione OAuth non valida o scaduta. Ripeti il collegamento.'; }
+    }
+    $oauth = $m->gscOAuth();
+    $pending = $_SESSION['gsc_oauth_pending'] ?? null;
+    $connected = $oauth !== null || $key !== null;
     $lastAll = $m->readJson('last-actions.json');
     $last = static function (string $id) use ($lastAll): ?array {
         $x = $lastAll[$id] ?? null;
@@ -671,10 +686,19 @@ function tpsSeoTechnical(TpsSeoManager $m): string
             . $in('Fuso orario dei giorni', 'timezone', $s['timezone'], ' maxlength="60"')),
         !$logOk || $recent($last('log')), $last('log'));
 
-    // Google Search Console
-    $h .= tpsSeoProvider('gsc', 'Google Search Console', $key ? 'ok' : 'warn', $key ? 'collegato' : 'non collegato',
-        $key ? 'proprietà ' . TpsSeoUi::e($s['property']) . ' · dati fino al ' . TpsSeoUi::e($r->gscLastDay() ?? '—') : 'ricerche, posizioni e indicizzazione su Google',
-        ($key ? '<p class="seo-steps">Account di servizio <code>' . TpsSeoUi::e($key['client_email']) . '</code>.</p>' . $runs(['gsc' => 'Scarica Search Console', 'inspect' => 'Controlla 8 pagine su Google']) : '')
+    // Google Search Console — OAuth e account di servizio
+    if ($oauthResult !== '') $h .= '<section class="panel"><p>' . TpsSeoUi::e($oauthResult) . '</p><a href="?section=p-tps-seo-manager-seo-manager">Torna al SEO Manager</a></section>';
+    $h .= tpsSeoProvider('gsc', 'Google Search Console', $connected ? 'ok' : 'warn', $connected ? 'collegato' : 'non collegato',
+        $connected ? 'proprietà ' . TpsSeoUi::e($s['property']) . ' · dati fino al ' . TpsSeoUi::e($r->gscLastDay() ?? '—') : 'ricerche, posizioni e indicizzazione su Google',
+        ($oauth ? '<p class="seo-steps">OAuth 2.0 attivo — sola lettura.</p>' : ($key ? '<p class="seo-steps">Account di servizio <code>' . TpsSeoUi::e($key['client_email']) . '</code>.</p>' : ''))
+        . ($connected ? $runs(['gsc' => 'Scarica Search Console', 'inspect' => 'Controlla 8 pagine su Google']) : '')
+        . '<details class="seo-howto"' . (!$connected || is_array($pending) ? ' open' : '') . '><summary>OAuth 2.0 — account Google già autorizzato</summary>'
+        . '<p>Alternativa all\'account di servizio. Autorizzazione Google in sola lettura; il consenso può coprire altre proprietà dell\'utente, ma TPS usa soltanto <code>' . TpsSeoUi::e($s['property']) . '</code>.</p>'
+        . '<p>Nel progetto Google Cloud crea un client OAuth di tipo applicazione web, abilita Search Console API, registra questo URI esatto:</p><p><code>' . TpsSeoUi::e($m->oauthRedirect()) . '</code></p>'
+        . '<p>Configura il consenso per accesso offline duraturo (non lasciare l\'app in modalità di test). Incolla il JSON del client Web; non inviarlo in chat.</p>'
+        . tpsSeoTechForm('seo_gsc_oauth_start', '<label>JSON client OAuth Web <textarea name="oauth_json" rows="5" maxlength="16000" required autocomplete="off" spellcheck="false"></textarea></label>', 'Prepara collegamento Google', true)
+        . (is_array($pending) && ($pending['expires'] ?? 0) >= time() ? '<p><a rel="noreferrer" href="' . TpsSeoUi::e($pending['url']) . '">Autorizza con Google (scade dopo 10 minuti)</a></p>' : '')
+        . ($oauth ? tpsSeoTechForm('seo_gsc_oauth_remove', '', 'Scollega OAuth dal sito', true) . '<p>Per revocare anche il consenso remoto usa le impostazioni del tuo account Google.</p>' : '') . '</details>'
         . '<details class="seo-howto"' . ($key ? '' : ' open') . '><summary>' . ($key ? 'Sostituisci la chiave' : 'Come collegarlo') . '</summary>'
         . '<ol class="seo-steps"><li>Google Cloud Console → crea (o scegli) un progetto → <em>API e servizi</em> → abilita <strong>Google Search Console API</strong>.</li>'
         . '<li><em>IAM e amministrazione → Account di servizio</em> → crea un account (es. <code>upakk-seo</code>), nessun ruolo → <em>Chiavi → Aggiungi chiave → JSON</em>: si scarica un file.</li>'
@@ -684,7 +708,7 @@ function tpsSeoTechnical(TpsSeoManager $m): string
         . '</details>'
         . $set('gsc', '<label>Pagine da controllare in Search Console al giorno <input type="number" name="inspect_per_day" min="0" max="500" value="' . (int)$s['inspect_per_day'] . '"></label>')
         . ($key ? tpsSeoTechForm('seo_gsc_remove', '', 'Scollega Search Console', true) : ''),
-        !$key || $recent($last('gsc')), $last('gsc'));
+        !$connected || is_array($pending) || $oauthResult !== '' || $recent($last('gsc')), $last('gsc'));
 
     // Bing
     $bing = $m->secret('bing') !== null;
@@ -744,7 +768,7 @@ function tpsSeoTechAction(TpsSeoManager $m, string $action, array $post): string
     $prov = match ($action) {
         'seo_run' => $jobProv[(string)($post['job'] ?? '')] ?? null,
         'seo_secret', 'seo_secret_remove' => in_array($post['name'] ?? '', ['bing', 'psi'], true) ? (string)$post['name'] : null,
-        'seo_gsc_key', 'seo_gsc_remove' => 'gsc',
+        'seo_gsc_key', 'seo_gsc_remove', 'seo_gsc_oauth_start', 'seo_gsc_oauth_remove' => 'gsc',
         'seo_settings' => isset($jobProv[(string)($post['prov'] ?? '')]) ? (string)$post['prov'] : null,
         default => null,
     };
@@ -764,6 +788,16 @@ function tpsSeoTechDo(TpsSeoManager $m, string $action, array $post): string
             if (!in_array($job, ['log', 'gsc', 'inspect', 'health', 'bing', 'indexnow', 'psi'], true)) return 'Lavoro non valido.';
             @set_time_limit(60);
             try { return 'Fatto. ' . $m->job($job, microtime(true) + TpsSeoManager::MANUAL_SECONDS); } catch (Throwable $e) { return 'Non riuscito: ' . mb_substr($e->getMessage(), 0, 300); }
+        case 'seo_gsc_oauth_start':
+            try {
+                $_SESSION['gsc_oauth_pending'] = $m->gscOAuthStart((string)($post['oauth_json'] ?? ''));
+                return 'Preparato. Riapri SEO Manager e seleziona Autorizza con Google entro 10 minuti.';
+            } catch (Throwable $e) { return 'Collegamento non riuscito: ' . $e->getMessage(); }
+        case 'seo_gsc_oauth_remove':
+            unset($_SESSION['gsc_oauth_pending']);
+            $m->removeSecret('gsc_oauth');
+            $m->removeSecret('gsc_oauth_pending');
+            return 'OAuth scollegato dal sito. I dati già scaricati restano.';
         case 'seo_gsc_key':
             try {
                 if (trim((string)($post['property'] ?? '')) !== '') $m->saveSettings(['property' => (string)$post['property']]);

@@ -973,3 +973,19 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 
 - Base `main` @ `9ea6501`, branch `feat/claim-icona-pacco`. Richiesta del titolare: nella pillola del claim in home, al posto della "u" l'icona del pacco della favicon (`/favicon.svg`) in un cerchio bianco (`src/views/Home.astro`). Traduzioni del claim confermate.
 - Prove: build vetrina, `check-seo.mjs` OK, screenshot della pillola.
+
+## 2026-12-18 — Claude (chat "Contenuti e auto-SEO") — SEO Manager 0.6.1: OAuth 2.0 per Search Console (piano B da Trasys)
+
+- **Contesto** (riepilogo del titolare dalla chat Trasys):
+  - su Trasys Search Console non riconosceva l'indirizzo dell'account di servizio;
+  - la soluzione adottata è OAuth 2.0 in sola lettura, con l'app OAuth pubblicata in Produzione (in modalità Test Google rispondeva 403).
+  - Il titolare chiede di allineare gli altri siti TPS a questa configurazione di riserva.
+- **Plugin**:
+  - portato il commit `edomea/trasys@8068cef` sulla linea di uPakk 0.6.0;
+  - i conflitti in `panels.php` e `plugin.php` sono stati risolti a mano;
+  - non portato il monitor privato di Trasys (`d2dd164`), specifico di quel sito.
+- **Core**: aggiunto `backend/seo-oauth-return.php`, con il titolo reso generico (non più "Trasys").
+- **Guida** `docs/tps/SEO-PROVIDER-SETUP.md`: nuovo punto 2.b (piano B OAuth). Spiega app OAuth, ambito, pubblicazione in Produzione, URI di ritorno, passaggi nel pannello, sicurezza e revoca.
+- **uPakk**: nessun cambio di configurazione. Search Console resta collegato con l'account di servizio.
+- **Divergenza da sistemare**: la linea Trasys (0.5.7, senza accessi totali né audit 0.6.0) e quella di uPakk (0.6.1) vanno riallineate. La prossima sincronizzazione di Trasys deve partire da questa versione.
+- **Prove**: `PluginTest.php` (casi OAuth portati da Trasys); `scripts/test-php.sh`.
