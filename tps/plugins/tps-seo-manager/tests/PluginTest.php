@@ -239,7 +239,7 @@ $notice = tpsSeoTechAction($m, 'seo_gsc_key', ['key' => $keyJson, 'property' => 
 sok(str_contains($notice, 'collegato'), 'collegamento: ' . $notice);
 $enc = (string)file_get_contents($priv . '/plugin-data/tps-seo-manager/gsc.key.enc');
 sok(!str_contains($enc, 'PRIVATE KEY') && !str_contains(base64_decode($enc), 'PRIVATE KEY') && $m->gscKey()['client_email'] === 'seo@progetto.iam.gserviceaccount.com', 'chiave cifrata e rileggibile');
-$clientJson = json_encode(['web' => ['client_id' => 'test.apps.googleusercontent.com', 'client_secret' => 'fake-secret-123456', 'redirect_uris' => [$m->oauthRedirect()]]]);
+$clientJson = json_encode(['web' => ['client_id' => 'test.apps.googleusercontent.com', 'client_secret' => 'fake.secret.test', 'redirect_uris' => [$m->oauthRedirect()]]]);
 $pending = $m->gscOAuthStart($clientJson);
 sok(str_contains($pending['url'], 'access_type=offline') && str_contains($pending['url'], 'code_challenge_method=S256'), 'OAuth offline e PKCE');
 try { TpsSeoGsc::oauthExchange(TpsSeoGsc::oauthClient($clientJson, $m->oauthRedirect()), $pending, 'wrong-state', 'test-code', time(), $fake); sok(false, 'state errato accettato'); } catch (RuntimeException) {}
