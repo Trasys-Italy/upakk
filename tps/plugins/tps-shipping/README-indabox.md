@@ -2,7 +2,7 @@
 
 Dal 17/12/2026 l'e-commerce è pronto per offrire, **solo in Italia**, i punti di ritiro **IndaBox** (bar, edicole, negozi) accanto a quelli InPost.
 
-Il modulo resta **spento** finché:
+È una parte del plugin **`tps-shipping`** (vedi [README.md](README.md)) e resta **spenta** finché:
 - non arrivano ID merchant e API key;
 - non viene acceso in **Logistica → Impostazioni IndaBox**.
 
@@ -35,11 +35,11 @@ Usate da uPakk:
 
 | File | Ruolo |
 |---|---|
-| `backend/indabox/indabox-core.php` | Client firmato, impostazioni, cache delle ricerche (24 h per zona e raggio), punti già visti (90 giorni), segnalazioni (`twc_shop_indabox`), stato del ritiro |
-| `backend/pudo/api.php` | `nearest` aggiunge i punti IndaBox vicini (tipo `I`, codice `IBX-<pointid>`). `&kind=I` mostra solo IndaBox; "Negozi" include IndaBox; "Locker" li esclude. Se IndaBox non risponde, la mappa continua con InPost |
+| `src/indabox.php` (plugin) | Client firmato, impostazioni, cache delle ricerche (24 h per zona e raggio), punti già visti (90 giorni), segnalazioni (`twc_p_tps_shipping_indabox`), stato del ritiro |
+| `backend/pudo/api.php` (Core) | tramite il servizio `pickup.points` del plugin, `nearest` aggiunge i punti IndaBox vicini (tipo `I`, codice `IBX-<pointid>`). `&kind=I` mostra solo IndaBox; "Negozi" include IndaBox; "Locker" li esclude. Se IndaBox non risponde, la mappa continua con InPost |
 | `src/components/PickupMap.astro` | Segnaposto giallo, filtro "IndaBox", e al checkout la casella obbligatoria **"accetto le condizioni del servizio IndaBox"** (`indabox_terms`), richiesta dal contratto merchant |
-| `backend/shop/api.php` | Accetta un punto `IBX-` solo se IndaBox è acceso, il punto è stato visto in una ricerca recente e le condizioni IndaBox sono accettate |
-| `backend/shipping/` | Logistica: per gli ordini con punto IndaBox mostra l'indirizzo a cui spedire, "Segnala a IndaBox" (codice Authenticator), codice e stato; pannello **Impostazioni IndaBox** |
+| `backend/shop/api.php` (Core) | Chiede al plugin (`pickup.points` → `check`) di verificare il punto `IBX-`: accettato solo se IndaBox è acceso, il punto è stato visto in una ricerca recente e le condizioni IndaBox sono accettate |
+| `src/panel.php` (plugin) | Logistica: per gli ordini con punto IndaBox mostra l'indirizzo a cui spedire, "Segnala a IndaBox" (password + codice Authenticator), codice e stato; pannello **Impostazioni IndaBox** |
 
 ## Credenziali
 
@@ -67,7 +67,7 @@ Le segnalazioni usano il riferimento `UPK-TEST-<ordine>` in sandbox e `UPK-<ordi
 
 ## Test
 
-- `tests/indabox.php`: firma, impostazioni, punti, cache, messaggio, errori.
-- `tests/indabox-api.php`: mappa con IndaBox acceso e spento, filtri, IndaBox non raggiungibile.
-- `tests/indabox-mysql.php`: in CI. Copre la segnalazione, l'errore con nuovo tentativo, i doppioni, lo stato e il riferimento di produzione.
-- Il finto server IndaBox è in `tests/fixtures/indabox/`.
+- `tests/IndaboxTest.php` del plugin: firma, impostazioni, punti, cache, messaggio, errori.
+- `tests/indabox-mysql.php` (CI): segnalazione, errore con nuovo tentativo, doppioni, stato, riferimento di produzione.
+- `tests/shipping-plugin-mysql.php` (CI): mappa e checkout con il plugin acceso, spento, disattivato e con IndaBox non raggiungibile.
+- Finto server IndaBox in `tests/fixtures/indabox/` del plugin.

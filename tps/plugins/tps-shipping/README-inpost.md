@@ -2,19 +2,18 @@
 
 Dal 03/12/2026 le spedizioni si creano con l'**API InPost Global** (contratto InPost Smart, Merchant Portal). Il robot InPost Direct previsto il 29/11 non è mai stato realizzato: questo modulo lo sostituisce.
 
-Modulo locale uPakk, candidato futuro **TPS Shipping Plugin**:
+Parte del plugin **`tps-shipping`** (vedi [README.md](README.md)):
 
 | File | Ruolo |
 |---|---|
-| `backend/shipping/inpost-shipping.php` | Token OAuth, organizzazioni, creazione spedizione, etichetta, impostazioni, tabella `twc_shop_shipments` |
-| `backend/shipping/shipping-actions.php` | Azioni della dashboard Logistica (`ship_create`, `ship_label`, `ship_settings_save`, `ship_test`) e codice Authenticator |
-| `backend/shipping/shipping-view.php` | Pannelli "Spedizioni InPost" e "Impostazioni InPost" nella sezione **Logistica** |
+| `src/inpost.php` | Token OAuth, organizzazioni, creazione spedizione, etichetta, impostazioni, tabella `twc_p_tps_shipping_inpost` |
+| `src/panel.php` | Riquadri "Spedizioni" e "Impostazioni InPost" nella sezione **Logistica**, azioni `p_ship_*` |
 
 ## Credenziali
 
 Sono le stesse dei punti di ritiro:
 - secret GitHub `INPOST_GLOBAL_ID` (Client ID) e `INPOST_GLOBAL_KEY` (Client Secret) nell'ambiente `cpanel-upakk`;
-- a ogni deploy di staging finiscono in `~/upakk-private/staging/inpost-global.json` (0600).
+- a ogni deploy di staging finiscono in `~/upakk-private/staging/inpost-global.json` (0600); il plugin le legge con la capacità `credentials.read`.
 
 Mai nel repository, che è pubblico, e mai in chat. L'account InPost è **solo di produzione**: non esiste un ambiente di prova.
 
@@ -26,15 +25,15 @@ Sul Merchant Portal l'app (`upakk-ecommerce`, Client Credentials Flow) può aver
 
 ## Flusso
 
-1. L'ordine è pagato (PayPal) e compare in **Logistica → Spedizioni InPost**.
+1. L'ordine è pagato (PayPal) e compare in **Logistica → Spedizioni**.
 2. L'operatore controlla il modulo, che è precompilato dall'ordine:
    - destinatario: nome, cognome, email e cellulare. Il cellulare viene convertito in E.164 (+39 / +48);
    - codice del punto di ritiro;
    - taglia S/M/L, dedotta dal pacco;
    - peso, da inserire.
-3. Inserisce il **codice Authenticator** (obbligatorio finché è acceso "Codice Authenticator obbligatorio") e preme **Crea spedizione**.
+3. Inserisce **password e codice Authenticator** (riconferma del Core, obbligatoria finché è acceso "Password e codice Authenticator obbligatori") e preme **Crea spedizione**.
 4. Il sito chiama `POST /shipping/v2/organizations/{id}/shipments` con `X-Deduplication-Id` fisso per ordine + pacco. Se il tentativo fallisce, si riprova senza creare doppioni.
-5. Il tracking viene salvato e l'etichetta **PDF A4** (un quarto di pagina) viene scaricata subito in `~/upakk-private/<env>/shipping/labels/`. Il pulsante **Etichetta PDF** la scarica di nuovo, anche più tardi.
+5. Il tracking viene salvato e l'etichetta **PDF A4** (un quarto di pagina) viene scaricata subito nella cartella dati del plugin (`plugin-data/tps-shipping/inpost/labels/`). Il pulsante **Etichetta PDF** la scarica di nuovo, anche più tardi.
 
 Regole:
 - **una spedizione per pacco**, al massimo due pacchi per ordine;
@@ -55,8 +54,9 @@ Regole:
 
 ## Test
 
-- `tests/shipping.php` e `tests/shipping-view.php`: suite PHP.
-- `tests/shipping-mysql.php`: CI con MySQL. Usa un finto server InPost (`tests/fixtures/inpost/`), quindi nessuna chiamata reale e nessun costo.
+- `tests/InpostTest.php` e `tests/PanelTest.php` del plugin.
+- `tests/shipping-mysql.php` (CI): errore e nuovo tentativo con lo stesso ID, nessun doppione, due pacchi.
+- Finto server InPost in `tests/fixtures/inpost/` del plugin: nessuna chiamata reale, nessun costo.
 
 ## Da fare
 
@@ -67,4 +67,4 @@ Regole:
   - il valore di `shippingMethod` per il ritiro in magazzino;
   - la tratta IT→PL.
 
-Per gli ordini con un punto **IndaBox** la Logistica mostra invece l'indirizzo del punto e la segnalazione a IndaBox: vedi [indabox.md](indabox.md).
+Per gli ordini con un punto **IndaBox** la Logistica mostra invece l'indirizzo del punto e la segnalazione a IndaBox: vedi [README-indabox.md](README-indabox.md).

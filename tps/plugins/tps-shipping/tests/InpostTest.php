@@ -1,18 +1,18 @@
 <?php
-// Spedizioni InPost (Global API): impostazioni, telefono, payload, token con permessi, organizzazioni, creazione, etichetta, errori.
+// TPS Shipping — InPost (Global API): impostazioni, telefono, payload, token con permessi, organizzazioni, creazione, etichetta, errori.
 // Finto server InPost locale: nessuna chiamata reale, nessun costo.
 declare(strict_types=1);
 require __DIR__.'/fixtures/inpost/start.php';
 [$base, $dir, $stop] = inpostFakeStart();
-require __DIR__.'/../backend/shipping/inpost-shipping.php';
+require __DIR__.'/../src/inpost.php';
 $ok = fn(bool $c, string $m) => $c ?: throw new RuntimeException($m);
 $fails = function (callable $f, string $m): InpostError { try { $f(); } catch (InpostError $e) { return $e; } throw new RuntimeException('atteso errore: '.$m); };
 try {
  // Impostazioni: default prudenti
- $s = inpostShipSettings('staging');
+ $s = inpostShipSettings($dir);
  $ok($s['require_totp'] === true && $s['destinations'] === ['IT'] && $s['origin'] === 'PUDO', 'default: codice obbligatorio, solo Italia, partenza da InPost Point');
  $ok($s['scopes'] === INPOST_SCOPES_DEFAULT && !in_array('returns_write', $s['scopes'], true), 'default: resi e ritiri spenti');
- $cred = pudoGlobalCredentials('staging');
+ $cred = inpostCredentials(json_decode((string)file_get_contents("$dir/inpost-global.json"), true));
  $ok($cred !== null && $cred['base'] === $base, 'credenziali dalla directory privata');
  $ok(in_array('dati del mittente', inpostShipMissing($s, $cred), true) && in_array('ID organizzazione (pulsante "Prova collegamento")', inpostShipMissing($s, $cred), true), 'mancano mittente e organizzazione');
  $ok(in_array('credenziali InPost sul server (secret INPOST_GLOBAL_ID / INPOST_GLOBAL_KEY)', inpostShipMissing($s, null), true), 'mancano le credenziali');
@@ -23,14 +23,14 @@ try {
  $ok(inpostPhone('abc', 'IT') === null && inpostPhone('123', 'IT') === null && inpostPhone('3331234567', 'ES') === null, 'telefono non valido');
 
  // Salvataggio impostazioni con errori e poi valido
- $e = $fails(fn() => inpostShipSaveSettings('staging', ['sender_email' => 'x', 'origin' => 'NAVE'], 'ops'), 'impostazioni non valide');
+ $e = $fails(fn() => inpostShipSaveSettings($dir, ['sender_email' => 'x', 'origin' => 'NAVE'], 'ops'), 'impostazioni non valide');
  $ok(isset($e->fields['sender_first_name'], $e->fields['sender_email'], $e->fields['sender_phone'], $e->fields['origin']), 'campi sbagliati segnalati');
  $good = ['sender_company' => 'Aloisio Elettronica e Tlc sas', 'sender_first_name' => 'Antonio', 'sender_last_name' => 'Aloisio', 'sender_email' => 'logistic@upakk.com', 'sender_phone' => '333 1234567',
   'origin' => 'PUDO', 'destinations' => ['IT', 'XX'], 'scopes' => ['points', 'shipments_write', 'organization', 'nonesiste'], 'require_totp' => '1'];
- $s = inpostShipSaveSettings('staging', $good, 'ops');
+ $s = inpostShipSaveSettings($dir, $good, 'ops');
  $ok($s['sender']['phone'] === '+393331234567' && $s['destinations'] === ['IT'] && $s['scopes'] === ['points', 'shipments_write', 'organization'] && $s['require_totp'] && $s['changed_by'] === 'ops', 'impostazioni salvate e ripulite');
- $ok((fileperms(inpostShipDir('staging').'/settings.json') & 0777) === 0600, 'impostazioni 0600');
- $ok(inpostShipSettings('staging')['sender']['first_name'] === 'Antonio', 'impostazioni rilette');
+ $ok((fileperms(inpostShipDir($dir).'/settings.json') & 0777) === 0600, 'impostazioni 0600');
+ $ok(inpostShipSettings($dir)['sender']['first_name'] === 'Antonio', 'impostazioni rilette');
 
  // Token: solo con i permessi accesi in dashboard
  $e = $fails(fn() => inpostToken($cred, $s, ['tracking']), 'permesso spento');
@@ -92,8 +92,8 @@ try {
  $pdf = inpostLabel($cred, $s, $tn);
  $ok(str_starts_with($pdf, '%PDF') && str_contains($pdf, 'raw-label'), 'etichetta PDF');
  $ok(str_contains(inpostLabel($cred, $s, '62000000000000000000002'), 'json-label'), 'etichetta da JSON base64');
- inpostSaveLabel('staging', $tn, $pdf);
- $ok(is_file(inpostLabelFile('staging', $tn)) && (fileperms(inpostLabelFile('staging', $tn)) & 0777) === 0600, 'etichetta salvata 0600');
- $t = false; try { inpostLabelFile('staging', '../x'); } catch (InvalidArgumentException) { $t = true; } $ok($t, 'tracking non valido nel percorso');
+ inpostSaveLabel($dir, $tn, $pdf);
+ $ok(is_file(inpostLabelFile($dir, $tn)) && (fileperms(inpostLabelFile($dir, $tn)) & 0777) === 0600, 'etichetta salvata 0600');
+ $t = false; try { inpostLabelFile($dir, '../x'); } catch (InvalidArgumentException) { $t = true; } $ok($t, 'tracking non valido nel percorso');
  echo "Shipping (InPost Global) checks passed\n";
 } finally { $stop(); }

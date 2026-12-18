@@ -165,3 +165,20 @@ Esempio completo: `tests/fixtures/plugins/tps-hello`.
 - Capacità **`mail`**: `$tps->mailAdmin(string $subject, string $text)` invia un'email di solo testo all'**Amministratore tecnico**. Il Core legge l'indirizzo da `twc_admin` e il plugin non lo vede mai. Limiti ed eccezioni sono quelli di `mail()`; se l'indirizzo manca si ha un'eccezione.
 - Primo uso: audit giornaliero di `tps-seo-manager` 0.6.0.
 - Nei test: `$runtime->adminEmailFor = fn() => 'tecnico@example.test'`.
+
+## Runtime 1.8 (18/12/2026) — riquadri nella Logistica, ordini, credenziali, punti di ritiro
+
+- **`opPanel($sezione, $etichetta, render)`** (capacità `panel.operational`): riquadri di un plugin **sotto** quelli del Core in una sezione operativa del Core. Oggi è ammessa solo `logistics` (`TWC_RUNTIME_OP_PANEL_SECTIONS`).
+  - La visibilità della sezione resta del Core.
+  - Le azioni dei riquadri sono `opAction()`, con `section=logistics` nel modulo per tornare alla Logistica.
+  - Gli errori sono isolati per riquadro.
+  - Primo uso: `tps-shipping`.
+- Capacità **`commerce.read`**: `$tps->commerceOrders(int $limit = 200)` restituisce gli ordini dello shop letti dal Core, già decifrati, in sola lettura, con `pack_size` dal catalogo. Il plugin non scrive mai nelle tabelle dello shop.
+- Capacità **`credentials.read`**: `$tps->credentials('inpost-global' | 'indabox')` legge i file di credenziali che il deploy scrive nella cartella privata (`TWC_RUNTIME_CREDENTIALS`). Gli altri nomi sono rifiutati.
+- **Runtime pubblico** (`backend/plugin-public.php`): plugin attivi senza database per le API pubbliche. Il servizio **`pickup.points`** restituisce `active`, `near`, `owns` e `check`:
+  - `backend/pudo/api.php` aggiunge i punti con tipo `I` e il flag `partner`;
+  - `backend/shop/api.php` fa verificare al plugin il punto scelto.
+
+  Senza plugin, o con un errore del plugin, mappa e checkout funzionano con i soli punti InPost del Core.
+- Test: `tests/shipping-plugin-mysql.php`.
+

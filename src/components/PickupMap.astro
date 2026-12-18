@@ -1,7 +1,7 @@
 ---
 // Mappa dei punti di ritiro InPost: negozi (InPost Point / PaczkoPunkt) ovunque, locker (Paczkomat) solo dove
 // il backend li ammette (Polonia). Con i locker presenti compare il filtro Tutti / Locker / Negozi.
-// IndaBox (Italia, se acceso nel backend): i punti vicini arrivano con "nearest" (tipo I) e compare il filtro IndaBox;
+// IndaBox (Italia, plugin tps-shipping acceso): i punti vicini arrivano con "nearest" (tipo I, flag "partner") e compare il filtro IndaBox;
 // scegliendone uno, al checkout diventa obbligatoria l'accettazione delle condizioni IndaBox (campo indabox_terms).
 // Stessa ricerca e stessi criteri per la pagina pubblica (mode="browse") e per il checkout (mode="checkout").
 //  - Paesi = catalog.ship_to (gli stessi del checkout); dati da /backend/pudo/api.php.
@@ -189,7 +189,7 @@ const H = heading;
         const d = await r.json();
         all = (d.p as Row[]).map(fromRow);
         const hasLockers = all.some((p) => p.kind === 'L');
-        indabox = !!d.indabox;
+        indabox = !!d.partner;
         $('[data-ibx-chip]').toggleAttribute('hidden', !indabox);
         $('[data-kinds]').toggleAttribute('hidden', !(hasLockers || indabox) || shopsOnly);
         setKind(shopsOnly ? 'P' : '', false);

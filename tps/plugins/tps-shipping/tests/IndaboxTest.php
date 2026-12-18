@@ -1,42 +1,42 @@
 <?php
-// IndaBox: firma, impostazioni, punti vicini con cache e punti noti, formato mappa, messaggio di segnalazione, errori.
+// TPS Shipping — IndaBox: firma, impostazioni, punti vicini con cache e punti noti, formato mappa, messaggio di segnalazione, errori.
 // Finto server IndaBox locale: nessuna chiamata reale.
 declare(strict_types=1);
 require __DIR__.'/fixtures/indabox/start.php';
 [$base, $dir, $stop] = indaboxFakeStart();
-require __DIR__.'/../backend/indabox/indabox-core.php';
+require __DIR__.'/../src/indabox.php';
 $ok = fn(bool $c, string $m) => $c ?: throw new RuntimeException($m);
 $fails = function (callable $f, string $m): IndaboxError { try { $f(); } catch (IndaboxError $e) { return $e; } throw new RuntimeException('atteso errore: '.$m); };
 try {
  // Spento di default, sandbox, codice obbligatorio
- $s = indaboxSettings('staging');
+ $s = indaboxSettings($dir);
  $ok(!$s['enabled'] && $s['mode'] === 'sandbox' && $s['require_totp'] && $s['radius_km'] === 10, 'default prudenti');
- $ok(!indaboxActive('staging', 'IT'), 'spento finché non si accende');
- $cred = indaboxCredentials('staging');
- $ok($cred === ['merchant_id' => 'M1', 'api_key' => 'K1'], 'credenziali dalla directory privata');
+ $cred = indaboxCredentials(json_decode((string)file_get_contents("$dir/indabox.json"), true));
+ $ok(!indaboxActive($dir, $cred, 'IT'), 'spento finché non si accende');
+ $ok($cred === ['merchant_id' => 'M1', 'api_key' => 'K1'], 'credenziali dal file del deploy');
 
  // Firma come da guida: HMAC-SHA256 del JSON, chiave id_merchant.apikey
  $ok(indaboxToken($cred, '{"a":1}') === hash_hmac('sha256', '{"a":1}', 'M1K1') && strlen(indaboxToken($cred, '{}')) === 64, 'firma');
 
  // Impostazioni
- $e = $fails(fn() => indaboxSaveSettings('staging', ['mode' => 'live', 'radius_km' => '99'], 'ops'), 'impostazioni non valide');
+ $e = $fails(fn() => indaboxSaveSettings($dir, ['mode' => 'live', 'radius_km' => '99'], 'ops'), 'impostazioni non valide');
  $ok(isset($e->fields['mode'], $e->fields['radius_km']), 'campi sbagliati');
- $s = indaboxSaveSettings('staging', ['enabled' => '1', 'mode' => 'sandbox', 'radius_km' => '5', 'require_totp' => '1'], 'ops');
- $ok($s['enabled'] && $s['radius_km'] === 5 && indaboxActive('staging', 'IT') && !indaboxActive('staging', 'PL'), 'acceso solo in Italia');
- $ok((fileperms(indaboxDir('staging').'/settings.json') & 0777) === 0600, 'impostazioni 0600');
+ $s = indaboxSaveSettings($dir, ['enabled' => '1', 'mode' => 'sandbox', 'radius_km' => '5', 'require_totp' => '1'], 'ops');
+ $ok($s['enabled'] && $s['radius_km'] === 5 && indaboxActive($dir, $cred, 'IT') && !indaboxActive($dir, $cred, 'PL') && !indaboxActive($dir, null, 'IT'), 'acceso solo in Italia');
+ $ok((fileperms(indaboxDir($dir).'/settings.json') & 0777) === 0600, 'impostazioni 0600');
 
  // Punti vicini: righe compatte valide, punto rotto scartato, markup ripulito
- $rows = indaboxNear('staging', 39.37, 17.13);
+ $rows = indaboxNear($dir, 39.37, 17.13, $cred);
  $ok(count($rows) === 2 && $rows[0][0] === 'IBX-2597' && $rows[0][9] === 'I' && $rows[0][5] === '88811', 'righe compatte IndaBox');
  $ok($rows[0][4] === 'Via Roma 10' && $rows[0][6] === 'Cirò Marina (KR)' && str_contains($rows[0][7], 'lun-sab 7-21') && str_contains($rows[0][7], 'Bar'), 'indirizzo, città e orari');
  $ok(!str_contains($rows[1][1], '<'), 'nome senza markup');
  $call = array_values(array_filter(indaboxFakeLog($dir), fn($r) => $r['script'] === 'getPointsLatLng'))[0];
  $ok($call['mode'] === 'sandbox' && json_decode($call['msg'], true)['radius'] === '5', 'chiamata in sandbox con il raggio scelto');
  // Cache: la stessa zona non richiama IndaBox
- indaboxNear('staging', 39.3701, 17.1302);
+ indaboxNear($dir, 39.3701, 17.1302, $cred);
  $ok(count(array_filter(indaboxFakeLog($dir), fn($r) => $r['script'] === 'getPointsLatLng')) === 1, 'cache per zona');
  // Punti noti per la verifica del checkout
- $ok(indaboxKnownPoint('staging', 'IBX-2597')[1] === 'Bar Centrale' && indaboxKnownPoint('staging', 'IBX-9999') === null, 'punti già visti');
+ $ok(indaboxKnownPoint($dir, 'IBX-2597')[1] === 'Bar Centrale' && indaboxKnownPoint($dir, 'IBX-9999') === null, 'punti già visti');
  $ok(indaboxPointId('IBX-2597') === '2597' && indaboxPointId('KR01P') === null && indaboxPointId('IBX-../x') === null, 'codice punto IndaBox');
  // Formato "nearest" della mappa
  $near = indaboxNearestOut($rows, 39.37, 17.13, 1);

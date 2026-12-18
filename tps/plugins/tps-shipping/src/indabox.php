@@ -1,21 +1,33 @@
 <?php
 declare(strict_types=1);
 /**
- * uPakk — punti di ritiro IndaBox (API merchant v1.2, https://www.indabox.it/api-integration/).
+ * TPS Shipping — punti di ritiro IndaBox (API merchant v1.2, https://www.indabox.it/api-integration/).
  *
  * Chiamate: POST <base>/<script>.php con id_merchant, msg (JSON) e token = HMAC-SHA256(msg, id_merchant . apikey) in esadecimale.
  * Basi: sandbox https://www.indabox.it/sandbox/v1.2 · produzione https://www.indabox.it/api/v1.2 (solo con il merchant in produzione).
  *
- * Credenziali: <dir privata>/indabox.json {merchant_id, api_key}, scritte dal deploy di staging dai secret GitHub
- * INDABOX_MERCHANT_ID / INDABOX_API_KEY (ambiente cpanel-upakk). Mai nel repository.
- * Impostazioni (acceso/spento, sandbox/produzione, raggio, codice obbligatorio): <dir privata>/indabox/settings.json (0600).
- * Cache delle ricerche e punti già visti: <dati punti>/indabox/ (le visite alla mappa non consumano chiamate a ogni passaggio).
+ * $dir = cartella dati del plugin. Credenziali: indabox.json della cartella privata del Core {merchant_id, api_key}, scritte dal
+ * deploy di staging dai secret GitHub INDABOX_MERCHANT_ID / INDABOX_API_KEY e lette con "credentials.read". Mai nel repository.
+ * Impostazioni: <dati plugin>/indabox/settings.json (0600). Cache delle ricerche e punti già visti: <dati plugin>/indabox/cache/.
  *
- * I punti IndaBox entrano nella stessa mappa dei punti InPost, solo in Italia, con tipo "I" e codice "IBX-<pointid>".
- * IndaBox non trasporta i pacchi: il pacco va spedito all'indirizzo del punto con un corriere, poi si "segnala" a IndaBox
- * (submitOrder), che restituisce il codice di ritiro (U…). Documentazione: docs/indabox.md.
+ * I punti IndaBox entrano nella mappa dei punti di ritiro tramite il servizio "pickup.points" (solo Italia, tipo "I", codice
+ * "IBX-<pointid>"). IndaBox non trasporta i pacchi: il pacco va spedito all'indirizzo del punto con un corriere, poi si
+ * "segnala" a IndaBox (submitOrder), che restituisce il codice di ritiro (U…).
  */
-require_once __DIR__.'/../pudo/pudo-core.php';
+
+/** Tabella delle segnalazioni del plugin (= $tps->table('indabox')). */
+const TPS_SHIP_T_INDABOX = 'twc_p_tps_shipping_indabox';
+
+function tpsShipClean(mixed $s, int $max = 160): string {
+ $s = trim(preg_replace('/\s+/u', ' ', (string)$s) ?? '');
+ $s = preg_replace('/[\x00-\x1F\x7F<>]/u', '', $s) ?? '';
+ return mb_substr($s, 0, $max);
+}
+
+function tpsShipKm(float $a1, float $o1, float $a2, float $o2): float {
+ $h = sin(deg2rad($a2 - $a1) / 2) ** 2 + cos(deg2rad($a1)) * cos(deg2rad($a2)) * sin(deg2rad($o2 - $o1) / 2) ** 2;
+ return 2 * 6371.0 * asin(min(1.0, sqrt($h)));
+}
 
 const INDABOX_BASE = ['sandbox' => 'https://www.indabox.it/sandbox/v1.2', 'production' => 'https://www.indabox.it/api/v1.2'];
 const INDABOX_COUNTRIES = ['IT'];
@@ -32,23 +44,21 @@ final class IndaboxError extends RuntimeException {
  public function __construct(string $message, public readonly array $fields = []) { parent::__construct($message); }
 }
 
-function indaboxDir(string $env): string {
- $d = webCorePrivateDir($env).'/indabox';
+function indaboxDir(string $dir): string {
+ $d = $dir.'/indabox';
  if (!is_dir($d)) mkdir($d, 0700, true);
  @chmod($d, 0700);
  return $d;
 }
 
-function indaboxDataDir(string $env): string {
- $d = pudoDataDir($env).'/indabox';
+function indaboxDataDir(string $dir): string {
+ $d = indaboxDir($dir).'/cache';
  if (!is_dir($d)) @mkdir($d, 0700, true);
  return $d;
 }
 
-/** Credenziali merchant o null. In test (CLI) la base si può sostituire con INDABOX_TEST_BASE. */
-function indaboxCredentials(string $env): ?array {
- $f = webCorePrivateDir($env).'/indabox.json';
- $j = is_file($f) && !is_link($f) ? json_decode((string)file_get_contents($f), true) : null;
+/** Credenziali merchant dal file del deploy (array letto con $tps->credentials('indabox')), o null. */
+function indaboxCredentials(?array $j): ?array {
  if (!is_array($j) || !is_string($j['merchant_id'] ?? null) || !is_string($j['api_key'] ?? null) || $j['merchant_id'] === '' || $j['api_key'] === '') return null;
  if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $j['merchant_id'])) return null;
  return ['merchant_id' => $j['merchant_id'], 'api_key' => $j['api_key']];
@@ -64,9 +74,9 @@ function indaboxDefaults(): array {
  return ['enabled' => false, 'mode' => 'sandbox', 'radius_km' => 10, 'require_totp' => true, 'changed_at' => null, 'changed_by' => null];
 }
 
-function indaboxSettings(string $env): array {
+function indaboxSettings(string $dir): array {
  $d = indaboxDefaults();
- $f = indaboxDir($env).'/settings.json';
+ $f = indaboxDir($dir).'/settings.json';
  $j = is_file($f) && !is_link($f) ? json_decode((string)file_get_contents($f), true) : null;
  if (!is_array($j)) return $d;
  if (is_bool($j['enabled'] ?? null)) $d['enabled'] = $j['enabled'];
@@ -77,30 +87,30 @@ function indaboxSettings(string $env): array {
  return $d;
 }
 
-function indaboxWriteSettings(string $env, array $s): void {
- $f = indaboxDir($env).'/settings.json';
+function indaboxWriteSettings(string $dir, array $s): void {
+ $f = indaboxDir($dir).'/settings.json';
  file_put_contents($f.'.tmp', json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
  chmod($f.'.tmp', 0600);
  rename($f.'.tmp', $f);
 }
 
-function indaboxSaveSettings(string $env, array $in, string $user): array {
+function indaboxSaveSettings(string $dir, array $in, string $user): array {
  $mode = $in['mode'] ?? '';
  $radius = filter_var($in['radius_km'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 50]]);
  $err = [];
  if (!in_array($mode, ['sandbox', 'production'], true)) $err['mode'] = ['valore non valido'];
  if ($radius === false) $err['radius_km'] = ['tra 1 e 50 km'];
  if ($err) throw new IndaboxError('Impostazioni non valide', $err);
- $s = array_merge(indaboxSettings($env), ['enabled' => ($in['enabled'] ?? '') === '1', 'mode' => $mode, 'radius_km' => $radius,
+ $s = array_merge(indaboxSettings($dir), ['enabled' => ($in['enabled'] ?? '') === '1', 'mode' => $mode, 'radius_km' => $radius,
   'require_totp' => ($in['require_totp'] ?? '') === '1', 'changed_at' => gmdate('Y-m-d H:i:s'), 'changed_by' => mb_substr($user, 0, 64)]);
- indaboxWriteSettings($env, $s);
+ indaboxWriteSettings($dir, $s);
  return $s;
 }
 
 /** IndaBox attivo nel checkout: acceso in dashboard e con le credenziali sul server. */
-function indaboxActive(string $env, ?string $cc = null): bool {
+function indaboxActive(string $dir, ?array $cred, ?string $cc = null): bool {
  if ($cc !== null && !in_array($cc, INDABOX_COUNTRIES, true)) return false;
- return indaboxSettings($env)['enabled'] && indaboxCredentials($env) !== null;
+ return indaboxSettings($dir)['enabled'] && $cred !== null;
 }
 
 // ---------------------------------------------------------------- chiamate
@@ -139,12 +149,12 @@ function indaboxCompact(array $p): ?array {
  if (!is_scalar($pid) || !preg_match('/^[0-9A-Za-z]{1,20}$/D', (string)$pid)) return null;
  $lat = $p['lat'] ?? null; $lng = $p['lng'] ?? null;
  if (!is_numeric($lat) || !is_numeric($lng) || abs((float)$lat) > 90 || abs((float)$lng) > 180 || ((float)$lat == 0.0 && (float)$lng == 0.0)) return null;
- $street = pudoClean(trim(implode(' ', array_filter([(string)($p['toponimo'] ?? ''), (string)($p['indirizzo'] ?? ''), (string)($p['civico'] ?? '')], 'strlen'))), 120);
- $city = pudoClean((string)($p['comune'] ?? $p['localita'] ?? ''), 80);
- $prov = pudoClean((string)($p['provincia'] ?? ''), 4);
- $desc = pudoClean(trim(implode(' · ', array_filter([(string)($p['categoria'] ?? ''), (string)($p['orari'] ?? ''), (string)($p['presso_note'] ?? '')], fn($x) => trim($x) !== ''))), 200);
- return [INDABOX_PREFIX.$pid, pudoClean((string)($p['name'] ?? ''), 80) ?: 'IndaBox', round((float)$lat, 6), round((float)$lng, 6), $street,
-  pudoClean((string)($p['cap'] ?? ''), 10), $city.($prov !== '' ? ' ('.$prov.')' : ''), $desc, null, 'I', 0];
+ $street = tpsShipClean(trim(implode(' ', array_filter([(string)($p['toponimo'] ?? ''), (string)($p['indirizzo'] ?? ''), (string)($p['civico'] ?? '')], 'strlen'))), 120);
+ $city = tpsShipClean((string)($p['comune'] ?? $p['localita'] ?? ''), 80);
+ $prov = tpsShipClean((string)($p['provincia'] ?? ''), 4);
+ $desc = tpsShipClean(trim(implode(' · ', array_filter([(string)($p['categoria'] ?? ''), (string)($p['orari'] ?? ''), (string)($p['presso_note'] ?? '')], fn($x) => trim($x) !== ''))), 200);
+ return [INDABOX_PREFIX.$pid, tpsShipClean((string)($p['name'] ?? ''), 80) ?: 'IndaBox', round((float)$lat, 6), round((float)$lng, 6), $street,
+  tpsShipClean((string)($p['cap'] ?? ''), 10), $city.($prov !== '' ? ' ('.$prov.')' : ''), $desc, null, 'I', 0];
 }
 
 function indaboxPointId(string $id): ?string {
@@ -152,9 +162,9 @@ function indaboxPointId(string $id): ?string {
 }
 
 /** Ricorda i punti visti nelle ricerche: servono a verificare il punto scelto al checkout e a mostrarlo in Logistica. */
-function indaboxRemember(string $env, array $rows): void {
+function indaboxRemember(string $dir, array $rows): void {
  if (!$rows) return;
- $f = indaboxDataDir($env).'/known.json';
+ $f = indaboxDataDir($dir).'/known.json';
  $h = fopen($f, 'c+');
  if (!$h || !flock($h, LOCK_EX)) return;
  $known = json_decode((string)stream_get_contents($h), true);
@@ -170,8 +180,8 @@ function indaboxRemember(string $env, array $rows): void {
 }
 
 /** Riga del punto già visto in una ricerca, o null. */
-function indaboxKnownPoint(string $env, string $id): ?array {
- $f = indaboxDataDir($env).'/known.json';
+function indaboxKnownPoint(string $dir, string $id): ?array {
+ $f = indaboxDataDir($dir).'/known.json';
  $known = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
  $k = is_array($known) ? ($known[$id] ?? null) : null;
  return is_array($k) && ($k['t'] ?? 0) > time() - INDABOX_KNOWN_TTL && is_array($k['r'] ?? null) ? $k['r'] : null;
@@ -181,11 +191,10 @@ function indaboxKnownPoint(string $env, string $id): ?array {
  * Punti IndaBox vicini a una posizione (getPointsLatLng), con cache di 24 ore per zona (circa 1 km) e raggio.
  * @return list<array> righe compatte
  */
-function indaboxNear(string $env, float $lat, float $lng, ?array $cred = null, ?array $settings = null): array {
- $settings ??= indaboxSettings($env);
- $cred ??= indaboxCredentials($env);
+function indaboxNear(string $dir, float $lat, float $lng, ?array $cred, ?array $settings = null): array {
+ $settings ??= indaboxSettings($dir);
  if ($cred === null) throw new IndaboxError('Credenziali IndaBox non presenti');
- $key = indaboxDataDir($env).'/near-'.hash('sha256', $settings['mode'].'|'.round($lat, 2).'|'.round($lng, 2).'|'.$settings['radius_km']).'.json';
+ $key = indaboxDataDir($dir).'/near-'.hash('sha256', $settings['mode'].'|'.round($lat, 2).'|'.round($lng, 2).'|'.$settings['radius_km']).'.json';
  if (is_file($key) && filemtime($key) > time() - INDABOX_CACHE_TTL) {
   $c = json_decode((string)file_get_contents($key), true);
   if (is_array($c)) return $c;
@@ -195,9 +204,9 @@ function indaboxNear(string $env, float $lat, float $lng, ?array $cred = null, ?
  foreach (array_is_list($res) ? $res : [] as $p) if (is_array($p) && ($r = indaboxCompact($p)) !== null) $rows[] = $r;
  @file_put_contents($key, json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
  @chmod($key, 0600);
- indaboxRemember($env, $rows);
+ indaboxRemember($dir, $rows);
  // Pulizia leggera della cache scaduta.
- if (random_int(1, 50) === 1) foreach (glob(indaboxDataDir($env).'/near-*.json') ?: [] as $old) if (filemtime($old) < time() - INDABOX_CACHE_TTL) @unlink($old);
+ if (random_int(1, 50) === 1) foreach (glob(indaboxDataDir($dir).'/near-*.json') ?: [] as $old) if (filemtime($old) < time() - INDABOX_CACHE_TTL) @unlink($old);
  return $rows;
 }
 
@@ -205,7 +214,7 @@ function indaboxNear(string $env, float $lat, float $lng, ?array $cred = null, ?
 function indaboxNearestOut(array $rows, float $lat, float $lng, int $n): array {
  $out = [];
  foreach ($rows as $r) $out[] = ['id' => $r[0], 'name' => $r[1], 'lat' => $r[2], 'lng' => $r[3], 'street' => $r[4], 'zip' => $r[5], 'city' => $r[6],
-  'desc' => $r[7], 'hours' => null, 'kind' => 'I', 'h24' => 0, 'km' => round(pudoHaversineKm($lat, $lng, $r[2], $r[3]), 2)];
+  'desc' => $r[7], 'hours' => null, 'kind' => 'I', 'h24' => 0, 'km' => round(tpsShipKm($lat, $lng, $r[2], $r[3]), 2)];
  usort($out, fn($a, $b) => $a['km'] <=> $b['km']);
  return array_slice($out, 0, $n);
 }
@@ -219,7 +228,7 @@ function indaboxCountComune(array $cred, array $settings, string $comune): int {
 // ---------------------------------------------------------------- segnalazioni (submitOrder)
 
 function indaboxSchema(PDO $pdo): void {
- $pdo->exec("CREATE TABLE IF NOT EXISTS twc_shop_indabox (
+ $pdo->exec("CREATE TABLE IF NOT EXISTS ".TPS_SHIP_T_INDABOX." (
   order_id CHAR(32) NOT NULL PRIMARY KEY,
   point_id VARCHAR(24) NOT NULL,
   mode VARCHAR(10) NOT NULL,
@@ -242,7 +251,7 @@ function indaboxRef(string $orderId, string $mode): string {
 
 function indaboxRows(PDO $pdo, array $orderIds): array {
  if (!$orderIds) return [];
- $q = $pdo->prepare('SELECT * FROM twc_shop_indabox WHERE order_id IN ('.implode(',', array_fill(0, count($orderIds), '?')).')');
+ $q = $pdo->prepare('SELECT * FROM '.TPS_SHIP_T_INDABOX.' WHERE order_id IN ('.implode(',', array_fill(0, count($orderIds), '?')).')');
  $q->execute(array_values($orderIds));
  $out = [];
  foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $out[$r['order_id']] = $r;
@@ -283,17 +292,17 @@ function indaboxOrderPoint(string $locker): string {
  */
 function indaboxSubmitOrder(PDO $pdo, array $cred, array $settings, array $order, array $in, string $user): array {
  $msg = indaboxSubmitMessage($settings, $order, $in);
- $q = $pdo->prepare('SELECT * FROM twc_shop_indabox WHERE order_id=?');
+ $q = $pdo->prepare('SELECT * FROM '.TPS_SHIP_T_INDABOX.' WHERE order_id=?');
  $q->execute([$order['id']]);
  $row = $q->fetch(PDO::FETCH_ASSOC);
  if ($row && $row['status'] === 'submitted' && $row['mode'] === $settings['mode']) throw new IndaboxError('Ordine già segnalato a IndaBox: codice '.$row['codice']);
  $cents = (int)round((float)$msg['value'] * 100);
  if ($row) {
-  $pdo->prepare("UPDATE twc_shop_indabox SET point_id=?,mode=?,status='pending',codice=NULL,pickup_state=NULL,value_cents=?,error=NULL,created_by=?,updated_at=UTC_TIMESTAMP() WHERE order_id=?")
+  $pdo->prepare("UPDATE ".TPS_SHIP_T_INDABOX." SET point_id=?,mode=?,status='pending',codice=NULL,pickup_state=NULL,value_cents=?,error=NULL,created_by=?,updated_at=UTC_TIMESTAMP() WHERE order_id=?")
    ->execute([$msg['pointid'], $settings['mode'], $cents, mb_substr($user, 0, 64), $order['id']]);
  } else {
   try {
-   $pdo->prepare("INSERT INTO twc_shop_indabox (order_id,point_id,mode,status,value_cents,created_by,created_at,updated_at) VALUES (?,?,?,'pending',?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())")
+   $pdo->prepare("INSERT INTO ".TPS_SHIP_T_INDABOX." (order_id,point_id,mode,status,value_cents,created_by,created_at,updated_at) VALUES (?,?,?,'pending',?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())")
     ->execute([$order['id'], $msg['pointid'], $settings['mode'], $cents, mb_substr($user, 0, 64)]);
   } catch (PDOException $e) {
    if (($e->errorInfo[1] ?? null) === 1062) throw new IndaboxError('Segnalazione già in corso, ricarica la pagina');
@@ -305,10 +314,10 @@ function indaboxSubmitOrder(PDO $pdo, array $cred, array $settings, array $order
   $codice = $r['codice'] ?? null;
   if (!is_string($codice) || !preg_match('/^[A-Za-z0-9-]{2,32}$/D', $codice)) throw new IndaboxError('IndaBox: risposta senza codice di ritiro');
  } catch (IndaboxError $e) {
-  $pdo->prepare("UPDATE twc_shop_indabox SET status='failed',error=?,updated_at=UTC_TIMESTAMP() WHERE order_id=?")->execute([mb_substr($e->getMessage(), 0, 255), $order['id']]);
+  $pdo->prepare("UPDATE ".TPS_SHIP_T_INDABOX." SET status='failed',error=?,updated_at=UTC_TIMESTAMP() WHERE order_id=?")->execute([mb_substr($e->getMessage(), 0, 255), $order['id']]);
   throw $e;
  }
- $pdo->prepare("UPDATE twc_shop_indabox SET status='submitted',codice=?,pickup_state='in attesa',error=NULL,updated_at=UTC_TIMESTAMP() WHERE order_id=?")->execute([$codice, $order['id']]);
+ $pdo->prepare("UPDATE ".TPS_SHIP_T_INDABOX." SET status='submitted',codice=?,pickup_state='in attesa',error=NULL,updated_at=UTC_TIMESTAMP() WHERE order_id=?")->execute([$codice, $order['id']]);
  $q->execute([$order['id']]);
  return $q->fetch(PDO::FETCH_ASSOC);
 }
@@ -320,7 +329,7 @@ function indaboxRefreshStatus(PDO $pdo, array $cred, array $settings, array $ord
  $refs = array_map(fn($id) => indaboxRef((string)$id, $settings['mode']), array_keys($rows));
  $res = indaboxCall($cred, $settings, 'getShipmentStatusbyTid', ['transaction_ids' => array_values($refs)]);
  $n = 0;
- $u = $pdo->prepare('UPDATE twc_shop_indabox SET pickup_state=?,updated_at=UTC_TIMESTAMP() WHERE order_id=?');
+ $u = $pdo->prepare('UPDATE '.TPS_SHIP_T_INDABOX.' SET pickup_state=?,updated_at=UTC_TIMESTAMP() WHERE order_id=?');
  foreach (array_is_list($res) ? $res : [] as $s) {
   if (!is_array($s) || ($s['esiste'] ?? false) !== true || !is_string($s['ref'] ?? null) || !is_string($s['stato'] ?? null)) continue;
   $prefix = $settings['mode'] === 'sandbox' ? 'UPK-TEST-' : 'UPK-';

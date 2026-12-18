@@ -1,6 +1,6 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 17/12/2026 (punti di ritiro IndaBox, spenti). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 18/12/2026 (plugin tps-shipping, Runtime 1.8). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
 ## Staging → produzione (10/12/2026)
 - Dal pannello tecnico dello staging passano in produzione **solo le evoluzioni tecniche** (Core, tema, plugin) con **Sync in produzione** (Staging > Operazioni), che compare solo se lo staging ha una versione nuova. I contenuti non si sincronizzano più: si scrivono su www. Il token GitHub in Staging > Opzioni serve a far partire il workflow `tps-release.yml`.
@@ -46,23 +46,26 @@ Stato, regole, mappa del Core e prossimo punto di ripartenza in [HANDOVER-CORE.m
 ## TPS Content Editor (chat dedicata) — 03/12/2026 · superato dall'editor nel Core (04/12/2026)
 Fase A completata in `feature/content-editor-fase-a`: plugin `tps/plugins/tps-content-editor` 0.1.0 (disattivo finché non lo si attiva), formato `tps-content-export` v1, tema 0.3.0 con `tpsSource()`. La CI prova che la build dall'export è identica a quella dai Markdown. Stato, decisioni e prossimo passo (Runtime 1.1) in [HANDOVER-CONTENT-EDITOR](HANDOVER-CONTENT-EDITOR.md).
 
-## Punti di ritiro IndaBox (chat Logistica) — 17/12/2026
-- Codice pronto e **spento**: punti IndaBox nella mappa del checkout (solo Italia), verifica del punto, condizioni IndaBox, segnalazione e stato del ritiro dalla Logistica. Vedi [indabox.md](indabox.md).
-- In attesa: account **Merchant** IndaBox (richiesto il 17/12/2026), poi secret `INDABOX_MERCHANT_ID` / `INDABOX_API_KEY`, prova in sandbox, accensione da Logistica → Impostazioni IndaBox. La produzione si attiva dopo il contratto firmato con IndaBox.
-- Da decidere (titolare): corriere per portare i pacchi ai punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg).
-
-## Spedizioni InPost con l'API Global (chat Logistica) — 03/12/2026
-- Il robot InPost Direct non c'è più nel piano. Le spedizioni si creano dalla dashboard **Logistica → Spedizioni InPost** con l'API Global: vedi [spedizioni-inpost.md](spedizioni-inpost.md).
-- **Fase di test**: codice Authenticator obbligatorio per ogni spedizione (interruttore in Impostazioni InPost; anche per spegnerlo serve il codice). L'account InPost è solo di produzione: ogni spedizione creata è reale.
-- Per partire (titolare):
-  1. secret `INPOST_GLOBAL_ID` / `INPOST_GLOBAL_KEY` nell'ambiente `cpanel-upakk` e nuovo deploy di staging;
-  2. in Impostazioni InPost: dati del mittente e salvataggio;
-  3. "Prova collegamento", che salva l'ID organizzazione;
-  4. prima spedizione reale su un ordine pagato.
-- Prossimo punto di ripartenza:
-  - tracking e webhook, con il promemoria del giorno 2;
-  - sync dei punti dalla Location API con `locationType` (blocco estivo solo per i locker all'aperto);
-  - risposte di InPost su `pointId`, `HUB` e tratta IT→PL.
+## Plugin `tps-shipping` — InPost e IndaBox (chat Logistica) — 18/12/2026
+- Le spedizioni sono un **plugin unico `tps-shipping`** (decisione del titolare, 18/12/2026), non più moduli del Core: [README](../tps/plugins/tps-shipping/README.md).
+  - **InPost**: spedizioni da Global API ed etichette ([README-inpost](../tps/plugins/tps-shipping/README-inpost.md)).
+  - **IndaBox**: punti al checkout, solo Italia, segnalazione e stato ([README-indabox](../tps/plugins/tps-shipping/README-indabox.md)).
+- Core **Runtime 1.8**:
+  - `opPanel` (riquadri dei plugin nella Logistica);
+  - `commerce.read` (ordini tramite il Core);
+  - `credentials.read` (`inpost-global.json`, `indabox.json`);
+  - servizio `pickup.points` usato da `pudo/api.php` e `shop/api.php` tramite `backend/plugin-public.php`.
+- **Fase di test**: creazione e segnalazione chiedono password + codice Authenticator (riconferma del Core) finché l'interruttore è acceso. L'account InPost è solo di produzione.
+- Stato al 18/12/2026:
+  - secret IndaBox presenti, account Merchant IndaBox in sandbox con 1000 crediti;
+  - **secret `INPOST_GLOBAL_ID` / `INPOST_GLOBAL_KEY` vuoti** (lo dice il log del deploy);
+  - il plugin va attivato dal Plugin Manager.
+- Prossimi passi:
+  1. attivare `tps-shipping`;
+  2. Logistica → Impostazioni IndaBox: acceso + sandbox, poi "Prova collegamento IndaBox";
+  3. ordine di prova con un punto IndaBox e segnalazione in sandbox;
+  4. secret InPost e mittente, poi prima spedizione.
+- Da decidere (titolare): corriere verso i punti IndaBox, prezzo della spedizione, limite di peso (15 o 20 kg). Poi tracking e webhook InPost, con il promemoria del giorno 2.
 
 ## TPS Image Optimizer (chat dedicata) — 06/12/2026
 - Plugin `tps/plugins/tps-image-optimizer` 0.1.0 ([README](../tps/plugins/tps-image-optimizer/README.md)). Crea le varianti WebP 480/800/1200/1600, più AVIF se il server lo sa scrivere:
