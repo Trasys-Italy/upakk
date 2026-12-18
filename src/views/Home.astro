@@ -33,7 +33,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: site.na
   <section class="hero">
     <Photo id="tropea-spiaggia" ratio="auto" eager class="hero-bg" credit sizes="100vw" />
     <div class="wrap hero-in">
-      <p class="payoff"><span aria-hidden="true">u</span> {h.payoff}</p>
+      <p class="payoff"><span class="mark" aria-hidden="true"><img src="/favicon.svg" width="20" height="20" alt="" decoding="async" /></span> {h.payoff}</p>
       <h1>{h.h1}</h1>
       <p class="lead">{h.lead}</p>
       <div class="actions">
@@ -173,7 +173,8 @@ const ld = { '@context': 'https://schema.org', '@type': 'WebSite', name: site.na
   .hero h1 { color: #fff; max-width: 18ch; text-wrap: balance; }
   .hero .lead { color: rgb(255 255 255 / .92); max-width: 60ch; }
   .payoff { display: inline-flex; align-items: center; gap: var(--space-2); background: rgb(255 255 255 / .14); backdrop-filter: blur(6px); border: 1px solid rgb(255 255 255 / .3); border-radius: var(--radius-pill); padding: 4px var(--space-3) 4px 4px; font-size: 13px; font-weight: 600; margin-bottom: var(--space-6); }
-  .payoff span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--peperoncino); color: var(--on-peperoncino); font-weight: 700; }
+  .payoff .mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
+  .payoff .mark img { display: block; width: 20px; height: 20px; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
   .facts { list-style: none; padding: 0; margin: var(--space-6) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: 14px; font-weight: 600; }
   .facts li { display: inline-flex; align-items: center; gap: var(--space-2); }

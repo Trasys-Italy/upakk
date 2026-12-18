@@ -968,3 +968,8 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Base `main` @ `8caeb41`, branch `feat/claim-calabria-in-un-pacco`. Decisione del titolare: il claim diventa "uPakk: La Calabria in un Pacco" (EN "uPakk: Calabria in a Box", PL "uPakk: Kalabria w paczce").
 - Sostituito in `src/i18n/locales/{it,en,pl}.json`: `hub.payoff` (pillola in apertura della home), `home.payoff` (home dello shop) e `chrome.footerAbout` (footer di tutte le pagine, con la spiegazione del servizio). Impronte i18n aggiornate. Title e description SEO invariati.
 - Prove: build vetrina e `check-seo.mjs` OK.
+
+## 2026-12-18 — Claude (chat UPAKK) — Icona del pacco nel claim
+
+- Base `main` @ `9ea6501`, branch `feat/claim-icona-pacco`. Richiesta del titolare: nella pillola del claim in home, al posto della "u" l'icona del pacco della favicon (`/favicon.svg`) in un cerchio bianco (`src/views/Home.astro`). Traduzioni del claim confermate.
+- Prove: build vetrina, `check-seo.mjs` OK, screenshot della pillola.
