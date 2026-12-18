@@ -40,9 +40,64 @@ final class TpsSeoGsc
         return "$h.$c." . self::b64($sig);
     }
 
+    /** OAuth Web Server: client, redirect e token limitati alla proprietà autorizzata. */
+    public static function oauthClient(string $json, string $redirect): array
+    {
+        $j = json_decode($json, true);
+        $w = $j['web'] ?? null;
+        if (!is_array($w) || !is_string($w['client_id'] ?? null) || !preg_match('/^[a-zA-Z0-9._-]+\.apps\.googleusercontent\.com$/D', $w['client_id'])
+            || !is_string($w['client_secret'] ?? null) || strlen($w['client_secret']) < 10 || strlen($w['client_secret']) > 512
+            || !is_array($w['redirect_uris'] ?? null) || !in_array($redirect, $w['redirect_uris'], true)) {
+            throw new InvalidArgumentException('JSON del client OAuth Web non valido o URI di reindirizzamento non registrato.');
+        }
+        return ['client_id' => $w['client_id'], 'client_secret' => $w['client_secret']];
+    }
+
+    public static function oauthStart(array $client, string $redirect, string $property, int $now): array
+    {
+        $state = self::b64(random_bytes(32));
+        $verifier = self::b64(random_bytes(32));
+        $url = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
+            'client_id' => $client['client_id'], 'redirect_uri' => $redirect, 'response_type' => 'code', 'scope' => self::SCOPE,
+            'access_type' => 'offline', 'prompt' => 'consent', 'include_granted_scopes' => 'false', 'state' => $state,
+            'code_challenge' => self::b64(hash('sha256', $verifier, true)), 'code_challenge_method' => 'S256'
+        ], '', '&', PHP_QUERY_RFC3986);
+        return ['state' => $state, 'verifier' => $verifier, 'property' => $property, 'redirect' => $redirect, 'expires' => $now + 600, 'url' => $url];
+    }
+
+    public static function oauthExchange(array $client, array $pending, string $state, string $code, int $now, callable $http): array
+    {
+        if (($pending['expires'] ?? 0) < $now || !is_string($pending['state'] ?? null) || !hash_equals($pending['state'], $state)
+            || $code === '' || strlen($code) > 4096) throw new RuntimeException('Sessione OAuth non valida o scaduta. Ripeti il collegamento.');
+        [$status, $raw] = $http('POST', 'https://oauth2.googleapis.com/token', ['Content-Type: application/x-www-form-urlencoded'],
+            http_build_query(['grant_type' => 'authorization_code', 'code' => $code, 'client_id' => $client['client_id'],
+                'client_secret' => $client['client_secret'], 'redirect_uri' => $pending['redirect'], 'code_verifier' => $pending['verifier']]));
+        $j = json_decode($raw, true);
+        if ($status !== 200 || !is_string($j['refresh_token'] ?? null) || $j['refresh_token'] === ''
+            || !is_string($j['access_token'] ?? null) || !in_array(self::SCOPE, explode(' ', (string)($j['scope'] ?? '')), true))
+            throw new RuntimeException('Google non ha restituito un consenso offline in sola lettura (HTTP ' . $status . '). Ripeti il consenso.');
+        return $client + ['type' => 'oauth_user', 'refresh_token' => $j['refresh_token'], 'property' => $pending['property']];
+    }
+
+    public function propertyPermission(): string
+    {
+        $j = $this->call('GET', '/webmasters/v3/sites/' . rawurlencode($this->property));
+        if (($j['siteUrl'] ?? '') !== $this->property || !in_array($j['permissionLevel'] ?? '', ['siteOwner', 'siteFullUser', 'siteRestrictedUser'], true))
+            throw new RuntimeException('La proprietà selezionata non è accessibile.');
+        return $j['permissionLevel'];
+    }
+
     private function accessToken(): string
     {
         if ($this->token !== null) return $this->token;
+        if (($this->key['type'] ?? '') === 'oauth_user') {
+            [$status, $raw] = ($this->http)('POST', 'https://oauth2.googleapis.com/token', ['Content-Type: application/x-www-form-urlencoded'],
+                http_build_query(['grant_type' => 'refresh_token', 'client_id' => $this->key['client_id'], 'client_secret' => $this->key['client_secret'], 'refresh_token' => $this->key['refresh_token']]));
+            $j = json_decode($raw, true);
+            if ($status !== 200 || !is_string($j['access_token'] ?? null) || $j['access_token'] === '')
+                throw new RuntimeException('Rinnovo OAuth Google non riuscito (HTTP ' . $status . '). Verifica il consenso nel pannello tecnico.');
+            return $this->token = $j['access_token'];
+        }
         [$code, $body] = ($this->http)('POST', $this->key['token_uri'] ?? 'https://oauth2.googleapis.com/token', ['Content-Type: application/x-www-form-urlencoded'],
             http_build_query(['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $this->assertion(time())]));
         $j = json_decode($body, true);
