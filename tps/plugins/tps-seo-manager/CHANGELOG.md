@@ -1,5 +1,15 @@
 # Changelog — TPS SEO Manager
 
+## 0.6.1 — 18/12/2026
+
+- **Search Console via OAuth 2.0** come piano B all'account di servizio. Portato da Trasys (0.5.6, commit `8068cef` di `edomea/trasys`).
+  - Client OAuth di tipo applicazione web e ambito `webmasters.readonly`, cioè sola lettura.
+  - Accesso offline con PKCE e `state` monouso, con controllo della proprietà.
+  - Refresh token cifrato e rinnovato in automatico.
+  - Nuovo file del Core `backend/seo-oauth-return.php`: fa da tramite al ritorno da Google, senza sessione, per mantenere il cookie Strict del pannello. Il collegamento si completa nella sessione dell'Amministratore tecnico.
+  - L'account di servizio resta supportato. Se ci sono entrambi si usa OAuth.
+- Nessun cambio di configurazione su uPakk, che resta collegato con l'account di servizio.
+
 ## 0.6.0 — 17/12/2026
 
 - **Accessi totali dal log**: nuova scheda «Accessi totali (log)» nella sezione Analytics. Conta ogni riga valida del log di Apache, senza filtri, divisa per tipo (pagine viste da persone, file delle pagine, bot e crawler, squadra, pannello `/backend`), per esito (2xx, 3xx, 4xx, 5xx) e per byte inviati. Mostra anche gli indirizzi diversi del giorno (impronta col sale del giorno, nessun IP salvato) e l'andamento giornaliero.
