@@ -1056,3 +1056,9 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
   Suite PHP verde in locale e build Astro riuscita. `identity-copy-mysql` e `staff-mysql` falliscono solo in locale, su MariaDB, anche su `main`.
 - Dati: sullo staging nessuna spedizione o segnalazione reale da migrare. Le vecchie tabelle `twc_shop_shipments` e `twc_shop_indabox`, se presenti, restano e non sono più usate. Le impostazioni vanno salvate di nuovo nel plugin.
 - Documentazione: `tps/plugins/tps-shipping/README*.md`, `docs/tps/PLUGIN-RUNTIME.md` (Runtime 1.8), `docs/punti-di-ritiro.md`.
+
+## 2026-12-19 — Claude (chat Logistica) — Logistica visibile all'Amministratore Operativo
+
+- Base: `main` @ `f8821db`, branch `fix/ao-logistica`. Il ruolo `operational_admin` riceve `logistics.manage`.
+- Perché: la sezione Logistica, con i riquadri del plugin `tps-shipping`, era visibile solo al "Responsabile Logistica" e il titolare, entrando come AO, non la trovava. Decisione del titolare del 19/12/2026.
+- Test: `rbac`, `operational-sections`, `operational-auth`, `staff-management`, `plugin-dashboard` verdi.
