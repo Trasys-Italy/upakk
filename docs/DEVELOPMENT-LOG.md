@@ -1070,3 +1070,9 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Fonti: Ministero della Cultura (scheda e statuto del parco), Direzione musei Calabria, Trenitalia, Wikipedia (elenco completo nella PR).
 - Foto `olive-geracese`, già presente: le pagine di Wikimedia Commons non erano raggiungibili per verificare una foto del parco.
 - Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi.
+
+## 2026-12-20 — Claude (contenuti programmati) — Scolacium pubblicato, handover aggiornato
+
+- PR #159 unita (`4c93833`), richiesta applicata all'editor (registro, 07:34 UTC), sito pubblicato su www.upakk.com (`1f873ad`).
+- "Pubblica sito vetrina" (run 50597065265): al primo tentativo il backup obbligatorio non è partito, perché cPanel non ha risposto entro 120 secondi. Rilanciato una volta il solo job fallito, con il backup sempre obbligatorio: riuscito.
+- Da valutare: foto del parco da Wikimedia Commons (licenza e immagine da verificare) al posto di `olive-geracese`.
