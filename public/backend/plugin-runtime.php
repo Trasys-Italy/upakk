@@ -18,7 +18,11 @@ declare(strict_types=1);
  */
 
 const TWC_RUNTIME_API = 'twc-plugin-api-1';
-const TWC_RUNTIME_CAPABILITIES = ['panel.section', 'panel.action', 'panel.operational', 'cron', 'db.own-tables', 'http.outbound', 'mail', 'service', 'export.public', 'security.antispam', 'images.variants', 'secrets', 'staff.read'];
+const TWC_RUNTIME_CAPABILITIES = ['panel.section', 'panel.action', 'panel.operational', 'cron', 'db.own-tables', 'http.outbound', 'mail', 'service', 'export.public', 'security.antispam', 'images.variants', 'secrets', 'staff.read', 'commerce.read', 'credentials.read'];
+/** Runtime 1.8 — sezioni operative del Core in cui i plugin aggiungono riquadri (opPanel), sotto quelli del Core. */
+const TWC_RUNTIME_OP_PANEL_SECTIONS = ['logistics'];
+/** Runtime 1.8 — file di credenziali scritti dal deploy nella cartella privata, leggibili dai plugin con "credentials.read". */
+const TWC_RUNTIME_CREDENTIALS = ['inpost-global', 'indabox'];
 /** Sezioni del pannello operativo che un plugin può fornire (Runtime 1.1). */
 // Post, Pagine e Media sono del Core dal 04/12/2026 (editor integrato, regole TPS v1.2): un plugin può fornire le sezioni SEO e Analytics (05/12/2026).
 const TWC_RUNTIME_OP_SECTIONS = ['seo', 'analytics', 'newsletter', 'social', 'crm']; // newsletter: 05/12/2026; social e crm: 08/12/2026 (Trasys Radar: tps-social-ads, tps-crm)
@@ -37,6 +41,7 @@ final class TwcPluginApi
     /** @var array<string,list<callable>> */ public array $hooks = [];
     /** @var array<string,array{label:string,render:callable}> */ public array $opSections = [];
     /** @var array<string,array{permissions:list<string>,handler:callable,reauth:bool}> */ public array $opActions = [];
+    /** @var array<string,list<array{label:string,render:callable}>> */ public array $opPanels = [];
     /** Runtime 1.3: risolve i servizi degli altri plugin attivi (impostato dal runtime dopo il caricamento). */
     private ?Closure $resolver = null;
 
@@ -124,6 +129,51 @@ final class TwcPluginApi
         $this->need('panel.operational');
         if (!preg_match('/^p_[a-z0-9_]{2,40}$/D', $name) || !$permissions) throw new InvalidArgumentException($this->id . ': azione operativa non valida');
         $this->opActions[$name] = ['permissions' => array_values(array_map('strval', $permissions)), 'handler' => $handler, 'reauth' => $reauth];
+    }
+    /**
+     * Runtime 1.8 — riquadro di un plugin in una sezione operativa del Core (oggi: logistics), mostrato sotto i riquadri
+     * del Core. Visibilità e permessi della sezione restano del Core; le azioni del riquadro sono opAction().
+     * render(array $query, array $user): string HTML.
+     */
+    public function opPanel(string $coreSection, string $label, callable $render): void
+    {
+        $this->need('panel.operational');
+        if (!in_array($coreSection, TWC_RUNTIME_OP_PANEL_SECTIONS, true)) throw new InvalidArgumentException($this->id . ': sezione per riquadri non valida');
+        $this->opPanels[$coreSection][] = ['label' => mb_substr($label, 0, 60), 'render' => $render];
+    }
+    /**
+     * Runtime 1.8 — ordini dello shop letti tramite il Core (capacità "commerce.read"), già decifrati, più recenti prima.
+     * Solo lettura: il plugin non scrive nelle tabelle dello shop. [] se lo shop non è disponibile.
+     * @return list<array<string,mixed>>
+     */
+    public function commerceOrders(int $limit = 200): array
+    {
+        $this->need('commerce.read');
+        if ($this->pdo === null) return [];
+        require_once __DIR__ . '/core-crypto.php';
+        require_once __DIR__ . '/commerce/commerce-core.php';
+        if (!function_exists('commerceOrderList')) return [];
+        try {
+            commerceSchema($this->pdo);
+            $rows = commerceOrderList($this->pdo, keyRead(dirname($this->dataRoot)), max(1, min(500, $limit)));
+            // taglia del pacco dal catalogo (regular / medium / XL), utile ai plugin delle spedizioni
+            $sizes = function_exists('commerceCatalog') ? array_column(commerceCatalog()['packs'] ?? [], 'size', 'id') : [];
+            foreach ($rows as &$r) $r['pack_size'] = (string)($sizes[$r['pack_id']] ?? '');
+            unset($r);
+            return $rows;
+        } catch (PDOException) { return []; }
+    }
+    /**
+     * Runtime 1.8 — credenziali scritte dal deploy nella cartella privata (capacità "credentials.read"), solo i nomi
+     * ammessi da TWC_RUNTIME_CREDENTIALS (es. "indabox" → indabox.json). null se il file manca o non è valido.
+     */
+    public function credentials(string $name): ?array
+    {
+        $this->need('credentials.read');
+        if (!in_array($name, TWC_RUNTIME_CREDENTIALS, true)) throw new InvalidArgumentException($this->id . ': credenziali non ammesse');
+        $f = dirname($this->dataRoot) . '/' . $name . '.json';
+        $j = is_file($f) && !is_link($f) ? json_decode((string)file_get_contents($f), true) : null;
+        return is_array($j) ? $j : null;
     }
     public function cron(string $name, string $every, callable $fn): void
     {
@@ -234,6 +284,7 @@ final class TwcRuntime
     /** @var array<string,callable> */ public array $services = [];
     /** @var array<string,array{plugin:string,label:string,render:callable}> */ public array $opSections = [];
     /** @var array<string,array{plugin:string,permissions:list<string>,handler:callable}> */ public array $opActions = [];
+    /** @var array<string,list<array{plugin:string,label:string,render:callable}>> */ public array $opPanels = [];
     private array $state = ['plugins' => [], 'cron' => []];
     private ?string $running = null;
 
@@ -331,6 +382,7 @@ final class TwcRuntime
         foreach ($api->opActions as $name => $a) if (isset($this->opActions[$name])) throw new RuntimeException("azione $name già usata");
         foreach ($api->opSections as $sid => $sec) $this->opSections[$sid] ??= ['plugin' => $id] + $sec;
         foreach ($api->opActions as $name => $a) $this->opActions[$name] = ['plugin' => $id] + $a;
+        foreach ($api->opPanels as $sec => $list) foreach ($list as $panel) $this->opPanels[$sec][] = ['plugin' => $id] + $panel;
         $api->bindResolver(fn(string $name): mixed => $this->resolve($name));
         $api->bindMailer(fn(string $to, string $subject, string $text) => $this->sendMail($to, $subject, $text));
         $api->bindAdminEmail(fn(): string => $this->adminEmail());

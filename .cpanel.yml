@@ -14,4 +14,5 @@ deployment:
     - /usr/bin/rsync -a --delete public/backend/plugins/tps-newsletter-social/ $DEPLOYPATH/backend/plugins/tps-newsletter-social/
     - /usr/bin/rsync -a --delete public/backend/plugins/tps-security/ $DEPLOYPATH/backend/plugins/tps-security/
     - /usr/bin/rsync -a --delete public/backend/plugins/tps-seo-manager/ $DEPLOYPATH/backend/plugins/tps-seo-manager/
+    - /usr/bin/rsync -a --delete public/backend/plugins/tps-shipping/ $DEPLOYPATH/backend/plugins/tps-shipping/
     - /usr/bin/rsync -a --delete public/backend/plugins/tps-social-ads/ $DEPLOYPATH/backend/plugins/tps-social-ads/

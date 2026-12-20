@@ -15,6 +15,8 @@ function operationalSessionValid(array $a,array $s):bool{return staffEnabled($a)
 function activationFormStart():void{echo '<form method="post" action="./"><input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">';}
 /** Sezioni del pannello operativo che i plugin possono fornire (Runtime 1.1). Post, Pagine e Media sono del Core (editor, regole TPS v1.2). */
 const TWC_OP_PLUGIN_SECTIONS=['seo','analytics','newsletter','social','crm'];
+/** Sezioni del Core in cui i plugin aggiungono riquadri sotto quelli del Core (Runtime 1.8). */
+const TWC_OP_PANEL_SECTIONS=['logistics'];
 /** Runtime dei plugin per il pannello operativo (stessi controlli del pannello tecnico: integrità, quarantena, migrazioni). */
 function twcOperationalRuntime(PDO $pdo,string $dir):?TwcRuntime{
  static $rt=false;if($rt!==false)return $rt;
@@ -31,6 +33,16 @@ function twcOperationalPanel(PDO $pdo,string $dir,array $a,string $section):?str
  $rt=twcOperationalRuntime($pdo,$dir);$sec=$rt?->opSections[$section]??null;if(!$sec)return null;
  try{$html=(string)$rt->run($sec['plugin'],$sec['render'],$_GET,twcOperationalUser($a));}
  catch(Throwable $e){error_log('TPS plugin '.$sec['plugin'].' sezione operativa: '.get_class($e).' '.$e->getMessage());$html='<section class="panel"><p role="alert">'.htmlspecialchars('Sezione non disponibile: '.mb_substr($e->getMessage(),0,200),ENT_QUOTES,'UTF-8').'</p></section>';}
+ $notice=$_SESSION['op_plugin_notice']??null;unset($_SESSION['op_plugin_notice']);
+ return ($notice?'<p role="status" class="panel">'.htmlspecialchars((string)$notice,ENT_QUOTES,'UTF-8').'</p>':'').$html;
+}
+/** Runtime 1.8: riquadri dei plugin attivi per una sezione del Core, con l'avviso dell'ultima azione. Errori isolati per plugin. */
+function twcOperationalPanels(PDO $pdo,string $dir,array $a,string $section):string{
+ $rt=twcOperationalRuntime($pdo,$dir);$html='';
+ foreach($rt?->opPanels[$section]??[] as $p){
+  try{$html.=(string)$rt->run($p['plugin'],$p['render'],$_GET,twcOperationalUser($a));}
+  catch(Throwable $e){error_log('TPS plugin '.$p['plugin'].' riquadro: '.get_class($e).' '.$e->getMessage());$html.='<section class="panel"><h2>'.htmlspecialchars($p['label'],ENT_QUOTES,'UTF-8').'</h2><p role="alert">'.htmlspecialchars('Riquadro non disponibile: '.mb_substr($e->getMessage(),0,200),ENT_QUOTES,'UTF-8').'</p></section>';}
+ }
  $notice=$_SESSION['op_plugin_notice']??null;unset($_SESSION['op_plugin_notice']);
  return ($notice?'<p role="status" class="panel">'.htmlspecialchars((string)$notice,ENT_QUOTES,'UTF-8').'</p>':'').$html;
 }
@@ -55,7 +67,7 @@ function twcOperationalAction(PDO $pdo,string $dir,array $a,string $act):never{
  if(!$op){http_response_code(403);exit('Operazione non disponibile.');}
  $ok=false;foreach($op['permissions'] as $p)if(roleAllows((string)$a['role_id'],$p)){$ok=true;break;}
  if(!$ok){auditEvent($pdo,$act,'failure');http_response_code(403);exit('Operazione non autorizzata.');}
- $section=in_array($_POST['section']??'',TWC_OP_PLUGIN_SECTIONS,true)?$_POST['section']:'home';$query='';
+ $section=in_array($_POST['section']??'',array_merge(TWC_OP_PLUGIN_SECTIONS,TWC_OP_PANEL_SECTIONS),true)?$_POST['section']:'home';$query='';
  // Runtime 1.3: azioni delicate (collegare account, approvare spese, esportare dati) con password + codice Authenticator.
  if(!empty($op['reauth'])&&!twcOperationalReauth($pdo,$dir,$a)){auditEvent($pdo,$act,'failure');$_SESSION['auth_error']=true;$_SESSION['op_plugin_notice']='Autenticazione errata: operazione non eseguita.';header('Location: ./?section='.$section,true,303);exit;}
  try{$r=(array)$rt->run($op['plugin'],$op['handler'],$_POST,$_FILES,twcOperationalUser($a));$notice=(string)($r['notice']??'Fatto.');$query=(string)($r['query']??'');auditEvent($pdo,$act,'success');
@@ -93,12 +105,10 @@ function operationalDispatch(PDO $pdo,string $dir,array $admin):void{
    // 10/12/2026 (decisione del titolare): la sincronizzazione dei contenuti Staging → www è spenta anche nel pannello operativo.
    if(is_string($act)&&$act==='promote_push'){http_response_code(410);exit('Sincronizzazione dei contenuti spenta: i contenuti si scrivono su www.');}
    if(is_string($act)&&str_starts_with($act,'p_')){if(!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf'])){http_response_code(403);exit('Operazione non autorizzata.');}twcOperationalAction($pdo,$dir,$a,$act);}
-   if(!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf'])||!in_array($act,['logout','operational_password','operational_mfa_begin','operational_mfa_finish','operational_mfa_cancel','operational_nickname','staff_create','staff_resend','staff_state','staff_revoke','staff_revoke_self','staff_edit','staff_delete','staff_cancel_invite','pudo_season_save','catalog_ai_lookup','catalog_ai_translate','catalog_product_save','catalog_category_save','catalog_recipe_save','catalog_publish','catalog_unpublish','catalog_lot_add','catalog_lot_update','ship_create','ship_label','ship_settings_save','ship_test'],true)){http_response_code(403);exit('Operazione non autorizzata.');}
+   if(!is_string($_POST['csrf']??null)||!hash_equals($_SESSION['csrf'],$_POST['csrf'])||!in_array($act,['logout','operational_password','operational_mfa_begin','operational_mfa_finish','operational_mfa_cancel','operational_nickname','staff_create','staff_resend','staff_state','staff_revoke','staff_revoke_self','staff_edit','staff_delete','staff_cancel_invite','pudo_season_save','catalog_ai_lookup','catalog_ai_translate','catalog_product_save','catalog_category_save','catalog_recipe_save','catalog_publish','catalog_unpublish','catalog_lot_add','catalog_lot_update'],true)){http_response_code(403);exit('Operazione non autorizzata.');}
    if(is_string($act)&&str_starts_with($act,'catalog_')){require_once __DIR__.'/catalog/catalog-actions.php';catalogDispatch($pdo,$dir,$a,$act);}
    if(in_array($act,['staff_create','staff_resend','staff_state','staff_revoke','staff_edit','staff_delete','staff_cancel_invite'],true))staffManage($pdo,$dir,$a,$admin);
-   if(is_string($act)&&($act==='pudo_season_save'||str_starts_with($act,'catalog_')||str_starts_with($act,'ship_'))&&!webCoreSectionEnabled('commerce')){http_response_code(403);exit('Operazione non disponibile in questo ambiente.');}
-   // Spedizioni InPost (Logistica): modulo locale uPakk, vedi docs/spedizioni-inpost.md.
-   if(is_string($act)&&str_starts_with($act,'ship_')){require_once __DIR__.'/shipping/shipping-actions.php';shipDispatch($pdo,$dir,$a,$act);}
+   if(is_string($act)&&($act==='pudo_season_save'||str_starts_with($act,'catalog_'))&&!webCoreSectionEnabled('commerce')){http_response_code(403);exit('Operazione non disponibile in questo ambiente.');}
    if($act==='pudo_season_save'){
     // Blocco estivo locker (Logistica): solo chi gestisce e-commerce o logistica; ogni modifica va nel registro.
     $back=in_array($_POST['back']??'',['commerce','logistics'],true)?$_POST['back']:'commerce';
@@ -163,7 +173,8 @@ function operationalDispatch(PDO $pdo,string $dir,array $admin):void{
   if($section==='users'&&$staffReady){$id=filter_var($_GET['manage']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($id){$target=operationalFind($pdo,$id);if($target&&ordinaryRole($target['role_id']))$targetSessions=staffSessionList($pdo,$target);$q=$pdo->prepare('SELECT h.*,p.username actor_name FROM twc_staff_history h JOIN twc_pending_accounts p ON p.id=h.actor_id WHERE h.target_id=? ORDER BY h.id DESC LIMIT 50');$q->execute([$id]);$staffHistory=$q->fetchAll(PDO::FETCH_ASSOC);$q=$pdo->prepare('SELECT h.changed_at,p.username actor_name FROM twc_staff_session_audit h JOIN twc_pending_accounts p ON p.id=h.actor_id WHERE h.target_id=? ORDER BY h.id DESC LIMIT 50');$q->execute([$id]);$revokeHistory=$q->fetchAll(PDO::FETCH_ASSOC);}}
   $lockerSeason=[];if($section==='commerce'||$section==='logistics'){require_once __DIR__.'/pudo/pudo-core.php';$lockerSeason=pudoSeasonView(WEB_CORE_ENVIRONMENT);}
   $catalogView=null;if($section==='products'||$section==='stock'){require_once __DIR__.'/catalog/catalog-actions.php';$catalogView=catalogViewData($pdo,$dir,$section,$_GET,$a);}
-  $shippingView=null;if($section==='logistics'){require_once __DIR__.'/shipping/shipping-actions.php';$shippingView=shipViewData($pdo,$dir);}
+  // Runtime 1.8: riquadri dei plugin nella sezione Logistica (spedizioni: plugin tps-shipping).
+  $opPanelsHtml=in_array($section,TWC_OP_PANEL_SECTIONS,true)?twcOperationalPanels($pdo,$dir,$a,$section):'';
   $commerceOrders=[];if($section==='commerce'){require_once __DIR__.'/commerce/commerce-core.php';commerceSchema($pdo);$commerceOrders=commerceOrderList($pdo,keyRead($dir));}
   $pluginPanel=in_array($section,TWC_OP_PLUGIN_SECTIONS,true)?twcOperationalPanel($pdo,$dir,$a,$section):null;
   if($section==='promote')$section='home'; // sezione "Pubblica su www" / "Da staging" spenta il 10/12/2026
