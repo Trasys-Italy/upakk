@@ -115,3 +115,7 @@
   - op 0 save calabria/trasferirsi-in-calabria: updated
   - op 1 translation calabria/trasferirsi-in-calabria [en]: updated
   - op 2 translation calabria/trasferirsi-in-calabria [pl]: updated
+- 2026-12-20T07:34:10Z · `20261220-0830-scolacium-parco-archeologico.json` · claude — Domenica 20/12/2026: luogo da visitare in Calabria — parco archeologico di Scolacium (Roccelletta di Borgia, CZ), IT/EN/PL
+  - op 0 save calabria/scolacium-parco-archeologico: created
+  - op 1 translation calabria/scolacium-parco-archeologico [en]: created
+  - op 2 translation calabria/scolacium-parco-archeologico [pl]: created
