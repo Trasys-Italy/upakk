@@ -37,7 +37,7 @@ Nient'altro va toccato. Pagine particolari del progetto (es. ricette, negozio) s
 | `src/i18n/locales/*.json` | sezioni `chrome` (menu, piè di pagina, cookie), `notFound` e quelle delle viste usate (`landing`, `blog`, `newsletter`, `credits`, `privacy`) — vedi il progetto di partenza |
 | `src/styles/theme.css` | caratteri + `@import './tokens.css'` |
 | `src/data/foto.json` | `{ "photos": { "<id>": { "alt": "..." } } }` |
-| `public/` | `favicon.svg` (+ ico/png), logo, immagine di condivisione, script dell'avviso cookie indicato in `cookieScript` |
+| `public/` | `favicon.svg` quadrata, unico master: ico (16/32/48), `favicon-96.png`, `favicon-32.png` e apple-touch-icon 180 sono generati in build dal tema; logo, immagine di condivisione, script dell'avviso cookie indicato in `cookieScript` |
 | `src/content.config.ts` | collezioni `blog` e `translations` dal contratto |
 
 Il modulo newsletter invia a `/api/newsletter.php` (servizio newsletter TPS) e carica la chiave Turnstile da `?action=antispam`.
