@@ -1062,3 +1062,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Base: `main` @ `f8821db`, branch `fix/ao-logistica`. Il ruolo `operational_admin` riceve `logistics.manage`.
 - Perché: la sezione Logistica, con i riquadri del plugin `tps-shipping`, era visibile solo al "Responsabile Logistica" e il titolare, entrando come AO, non la trovava. Decisione del titolare del 19/12/2026.
 - Test: `rbac`, `operational-sections`, `operational-auth`, `staff-management`, `plugin-dashboard` verdi.
+
+## 2026-12-20 — Claude (contenuti programmati) — Domenica: parco archeologico di Scolacium
+
+- Base: `main` @ `e717e93`, branch `contenuti/2026-12-20-scolacium-parco-archeologico`.
+- Solo contenuto: richiesta `content-requests/20261220-0830-scolacium-parco-archeologico.json` (`save` calabria/scolacium-parco-archeologico + traduzioni EN e PL). Nessuna modifica a codice, Core, plugin o configurazioni.
+- Fonti: Ministero della Cultura (scheda e statuto del parco), Direzione musei Calabria, Trenitalia, Wikipedia (elenco completo nella PR).
+- Foto `olive-geracese`, già presente: le pagine di Wikimedia Commons non erano raggiungibili per verificare una foto del parco.
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi.
