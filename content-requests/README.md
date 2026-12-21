@@ -18,7 +18,8 @@ Canale con cui **Claude** (redazione: articoli programmati, traduzioni) e **SEO 
     {"op": "observe", "type": "ricette", "slug": "...", "lang": "it", "kind": "ranking", "source": "openseo", "on": "2026-12-04", "metrics": {"query": "...", "position": 7.2}},
     {"op": "rename", "type": "ricette", "from": "...", "to": "..."},
     {"op": "rollback", "type": "ricette", "slug": "...", "revision": 3},
-    {"op": "redirect", "type": "ricette", "from": "indirizzo-vecchio", "to": "pagina-che-resta"}
+    {"op": "redirect", "type": "ricette", "from": "indirizzo-vecchio", "to": "pagina-che-resta"},
+    {"op": "track", "type": "ricette", "slug": "...", "keywords": ["parola principale", "parola secondaria"], "target": "/ricette/.../"}
   ]
 }
 ```
@@ -29,6 +30,7 @@ Canale con cui **Claude** (redazione: articoli programmati, traduzioni) e **SEO 
 - SEO Autopilot (`"author": "autopilot"`) può usare solo `seo`, `observe` e `rollback`.
 - `rename` è **sospeso** (04/12/2026) per i tipi pubblicati via GitHub: il sito non applicherebbe il redirect 301 e la vecchia pagina sparirebbe. È disponibile solo per i tipi le cui pagine le scrive il Core (fase 2, `core_pages`); su uPakk oggi nessuno.
 - Ogni operazione diventa una revisione firmata e annullabile (`rollback`).
+- `track` (21/12/2026): parole chiave da seguire nella dashboard SEO (plugin TPS SEO Manager ≥ 0.6.3, sezione SEO → Parole chiave), collegate alla pagina `target` (percorso del sito, es. `/ricette/fileja-alla-nduja/`, `/en/recipes/…`). Da 1 a 50 parole, massimo 150 caratteri; minuscole e spazi le sistema il plugin. `type`/`slug` sono facoltativi e servono solo al riepilogo. Parola nuova: aggiunta; già seguita senza pagina: collegata a questa; già seguita per **un'altra** pagina: non cambiata e segnalata come conflitto nel riepilogo (due pagine che si contendono la stessa ricerca: va scelta una sola pagina). Stessa transazione delle altre operazioni. SEO Manager spento: operazione saltata e segnalata, il resto della richiesta si applica. Solo l'autore `claude`. Ogni pagina nuova porta la sua `track` (skill `tps-seo-base`).
 - `redirect` (05/12/2026): 301 da un indirizzo che non è più un contenuto (eliminato, doppione, 404 segnalato dal SEO Manager) a un contenuto esistente. Senza `lang` vale per tutte le lingue che usano lo slug italiano; con `lang` solo per l'indirizzo tradotto di quella lingua. Rifiutato se l'indirizzo di partenza è un contenuto vivo. Solo l'autore `claude`.
 
 ## Pagine, blocchi e script (1.0.0)

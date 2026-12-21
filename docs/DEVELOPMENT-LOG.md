@@ -1076,3 +1076,13 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - PR #159 unita (`4c93833`), richiesta applicata all'editor (registro, 07:34 UTC), sito pubblicato su www.upakk.com (`1f873ad`).
 - "Pubblica sito vetrina" (run 50597065265): al primo tentativo il backup obbligatorio non è partito, perché cPanel non ha risposto entro 120 secondi. Rilanciato una volta il solo job fallito, con il backup sempre obbligatorio: riuscito.
 - Da valutare: foto del parco da Wikimedia Commons (licenza e immagine da verificare) al posto di `olive-geracese`.
+
+## 2026-12-21 — Claude (chat Skills e SEO) — Operazione `track`: parole chiave nella dashboard SEO dalle richieste all'editor
+
+- Base: `main` @ `0b2cc9b`, branch `feature/seo-track-keywords`. Richiesta e autorizzazione del titolare del 21/12/2026: ogni pagina nuova deve portare con sé le parole chiave da inserire nella pagina e da monitorare nella dashboard SEO, con un recupero delle pagine già pubblicate.
+- Classificazione: **Core** (`backend/content/`) + **plugin esistente** (`tps-seo-manager` 0.6.1 → **0.6.3** (0.6.2 è l'audit 5xx, PR #164), versione assegnata nel master).
+- Soluzione: nessuna nuova chiave o endpoint pubblico. Nuova operazione `track` delle richieste all'editor (`TpsContentCli::apply`); il workflow «Contenuti - richieste all'editor» la applica con `content-run.php apply`, che ora avvia il runtime dei plugin sullo stesso database e passa i servizi. Il SEO Manager espone il servizio `seo.keywords` (`list`, `track`): nessun plugin scrive nelle tabelle di un altro, la scrittura entra nella transazione della richiesta (un errore = nessuna parola aggiunta).
+- Regole: 1–50 parole (≤150 caratteri), `target` = percorso del sito; parola già seguita per un'altra pagina non cambiata e segnalata come conflitto; SEO Manager spento → operazione saltata e segnalata; vietata a `autopilot`.
+- File: `backend/content/content-cli.php`, `backend/tools/content-run.php`, `scripts/check-content-requests.php` (la CI prova `track` su una dashboard SEO SQLite), `tests/content-cli.php`, `tps/plugins/tps-seo-manager/src/{Manager,panels,plugin}.php`, `tests/PluginTest.php`, `twc-plugin.json`, `CHANGELOG.md`, `content-requests/README.md`.
+- Test in locale: `scripts/test-php.sh` verde (incluse `content-cli` e PluginTest del SEO Manager con i nuovi casi), `check-content-requests.php` verde. Non eseguiti in locale: test MySQL (`content-mysql`, `seo-manager-mysql`), girano in CI; `content-run.php apply` contro un'installazione reale (verifica dopo il deploy con la prima richiesta `track`).
+- Impatto sugli altri Template: Trasys, Fotovoltaico Pro e IperNatura ricevono `track` al riallineamento col master; finché non lo fanno l'operazione non esiste da loro.

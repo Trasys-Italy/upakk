@@ -591,12 +591,8 @@ function tpsSeoTabRegistro(TpsSeoManager $m, TpsSeoReport $r, array $p, string $
 /** Azioni operative: parole chiave. */
 function tpsSeoKwAdd(TpsSeoManager $m, array $post, array $user): array
 {
-    $target = trim((string)($post['target'] ?? ''));
-    if ($target !== '') {
-        if (str_starts_with($target, 'http')) { if (!str_starts_with($target, $m->base() . '/')) throw new InvalidArgumentException('La pagina obiettivo deve essere del sito.'); $target = (string)parse_url($target, PHP_URL_PATH); }
-        if (!preg_match('#^/[^\s<>"]{0,398}$#u', $target)) throw new InvalidArgumentException('Pagina obiettivo non valida: scrivi il percorso, es. /ricette/…/');
-    }
-    $list = array_slice(array_values(array_unique(array_filter(array_map(fn($k) => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $k))), preg_split('/\R/u', (string)($post['keywords'] ?? ''))), fn($k) => $k !== '' && mb_strlen($k) <= 150))), 0, 50);
+    $target = $m->normalizeTarget((string)($post['target'] ?? ''));
+    $list = array_slice(array_values(array_unique(array_filter(array_map(fn($k) => TpsSeoManager::normalizeKeyword($k), preg_split('/\R/u', (string)($post['keywords'] ?? ''))), fn($k) => $k !== ''))), 0, 50);
     if (!$list) throw new InvalidArgumentException('Nessuna parola chiave.');
     $n = 0;
     foreach ($list as $k) if ($m->db->insertNew('keywords', ['keyword' => $k, 'target' => $target, 'created_at' => $m->now(), 'created_by' => mb_substr((string)$user['username'], 0, 80)])) $n++;

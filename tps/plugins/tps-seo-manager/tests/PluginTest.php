@@ -407,6 +407,19 @@ sok(($out['tps-seo-manager:log'] ?? '') === 'ok' && ($out['tps-seo-manager:night
 $res = $r->run('tps-seo-manager', $r->opActions['p_seo_kw_remove']['handler'], ['id' => (string)$ranks['nduja']['id']], [], $user);
 sok($res['notice'] === 'Parola chiave tolta.' && count($rep->keywords()) === 1, 'rimozione');
 sok(is_array(($r->services['seo.summary'])()()['traffic']), 'servizio riepilogo');
+// servizio seo.keywords (0.6.2): elenco e track per l'operazione omonima delle richieste all'editor
+$kwSvc = ($r->services['seo.keywords'])();
+$tr = ($kwSvc['track'])(['  Fileja  FATTA in casa ', 'pasta vibonese'], '/ricette/fileja-alla-nduja/', 'claude');
+sok($tr['added'] === ['fileja fatta in casa', 'pasta vibonese'] && $tr['conflicts'] === [], 'track: aggiunte normalizzate ' . json_encode($tr));
+$tr = ($kwSvc['track'])(['pasta vibonese', 'fileja fatta in casa'], '/dispensa/nduja/', 'claude');
+sok(count($tr['conflicts']) === 2 && $tr['conflicts'][0]['target'] === '/ricette/fileja-alla-nduja/', 'track: conflitto con altra pagina segnalato, nulla cambiato');
+sok(in_array('pasta vibonese', array_column(($kwSvc['list'])(), 'keyword'), true), 'list: parole seguite');
+$tr = ($kwSvc['track'])(['https test'], 'https://www.example.test/ricette/x/', 'claude');
+sok($tr['added'] === ['https test'] && array_column(($kwSvc['list'])(), 'target', 'keyword')['https test'] === '/ricette/x/', 'track: indirizzo completo del sito ridotto al percorso');
+foreach ([[[], '/a/'], [['x'], 'https://altro.test/a/'], [['x'], 'senza-barra']] as [$k, $t]) {
+    $bad = false; try { ($kwSvc['track'])($k, $t, 'claude'); } catch (InvalidArgumentException) { $bad = true; }
+    sok($bad, 'track rifiutato: ' . json_encode([$k, $t]));
+}
 // seconda esecuzione dell'entrypoint
 $r->update('tps-seo-manager'); sok($rt()->boot() === [], 'seconda esecuzione');
 

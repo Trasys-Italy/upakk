@@ -214,6 +214,61 @@ final class TpsSeoManager
     // ------------------------------------------------------------------ lavori
 
     public function now(): string { return gmdate('Y-m-d H:i:s'); }
+
+    // ------------------------------------------------------------------ parole chiave seguite da fuori (0.6.3)
+
+    /** Forma unica di una parola chiave: minuscole, spazi compressi; '' se vuota o oltre 150 caratteri. */
+    public static function normalizeKeyword(string $k): string
+    {
+        $k = mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $k)));
+        return mb_strlen($k) <= 150 ? $k : '';
+    }
+
+    /** Percorso della pagina obiettivo: '/…' del sito, oppure '' (nessuna). Un indirizzo completo deve essere del sito. */
+    public function normalizeTarget(string $target): string
+    {
+        $target = trim($target);
+        if ($target === '') return '';
+        if (str_starts_with($target, 'http')) {
+            if (!str_starts_with($target, $this->base() . '/')) throw new InvalidArgumentException('La pagina obiettivo deve essere del sito.');
+            $target = (string)parse_url($target, PHP_URL_PATH);
+        }
+        if (!preg_match('#^/[^\s<>"]{0,398}$#u', $target)) throw new InvalidArgumentException('Pagina obiettivo non valida: scrivi il percorso, es. /ricette/…/');
+        return $target;
+    }
+
+    /**
+     * Servizio seo.keywords → track: segue le parole chiave per una pagina (operazione "track" delle richieste all'editor).
+     * Nuova parola: aggiunta. Già seguita senza pagina: le si assegna questa. Già seguita per questa pagina: invariata.
+     * Già seguita per un'altra pagina: NON cambiata e segnalata come conflitto (due pagine che si contendono la stessa ricerca).
+     * @param list<string> $keywords
+     * @return array{added:list<string>,targeted:list<string>,existing:list<string>,conflicts:list<array{keyword:string,target:string}>}
+     */
+    public function trackKeywords(array $keywords, string $target, string $author): array
+    {
+        $target = $this->normalizeTarget($target);
+        $list = [];
+        foreach ($keywords as $k) { $n = is_string($k) ? self::normalizeKeyword($k) : ''; if ($n !== '') $list[$n] = true; }
+        if (!$list || count($list) > 50) throw new InvalidArgumentException('Da 1 a 50 parole chiave valide (massimo 150 caratteri ciascuna).');
+        $t = $this->db->t('keywords');
+        $out = ['added' => [], 'targeted' => [], 'existing' => [], 'conflicts' => []];
+        foreach (array_keys($list) as $k) {
+            $k = (string)$k;
+            $row = $this->db->rows('SELECT id, target FROM ' . $t . ' WHERE keyword=?', [$k])[0] ?? null;
+            if ($row === null) {
+                $this->db->insertNew('keywords', ['keyword' => $k, 'target' => $target, 'created_at' => $this->now(), 'created_by' => mb_substr($author, 0, 80)]);
+                $out['added'][] = $k;
+            } elseif ((string)$row['target'] === $target) {
+                $out['existing'][] = $k;
+            } elseif ((string)$row['target'] === '') {
+                $this->db->exec('UPDATE ' . $t . ' SET target=? WHERE id=?', [$target, (int)$row['id']]);
+                $out['targeted'][] = $k;
+            } else {
+                $out['conflicts'][] = ['keyword' => $k, 'target' => (string)$row['target']];
+            }
+        }
+        return $out;
+    }
     public function today(): string { return (new DateTimeImmutable('now', new DateTimeZone($this->settings()['timezone'])))->format('Y-m-d'); }
 
     /** Lavoro avviato dal pannello: al massimo 20 secondi, poi il resto lo fa il cron (il server web chiude le richieste lunghe). */

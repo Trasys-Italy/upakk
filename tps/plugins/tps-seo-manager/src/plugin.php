@@ -69,4 +69,10 @@ return static function (TwcPluginApi $tps): void {
         $p = TpsSeoReport::period($m->today(), 28);
         return ['traffic' => $r->trafficTotals($p['from'], $p['to']), 'search' => $r->hasGsc() ? $r->gscTotals($p['from'], $p['to']) : null];
     });
+    // Parole chiave seguite (0.6.3): elenco e "track" per l'operazione omonima delle richieste all'editor del Core
+    // (backend/content/content-cli.php). Stesso database del Core: la scrittura entra nella transazione della richiesta.
+    $tps->service('seo.keywords', static fn() => [
+        'list' => static fn(): array => (new TpsSeoReport($manager()->db))->keywords(),
+        'track' => static fn(array $keywords, string $target, string $author): array => $manager()->trackKeywords($keywords, $target, $author),
+    ]);
 };

@@ -1,5 +1,12 @@
 # Changelog — TPS SEO Manager
 
+## 0.6.3 — 22/12/2026
+
+- **Servizio `seo.keywords`** per gli altri componenti: `list` (parole seguite) e `track` (seguire parole per una pagina).
+- Lo usa la nuova operazione `track` delle richieste all'editor del Core: quando Claude crea o aggiorna una pagina, le parole chiave scelte entrano nella dashboard SEO nella stessa transazione, con autore `claude`.
+- Regole di `track`: parola nuova aggiunta; parola già seguita senza pagina collegata alla pagina indicata; parola già seguita per un'altra pagina **non cambiata** e restituita come conflitto.
+- Normalizzazione di parole e pagina obiettivo in un solo punto (`TpsSeoManager::normalizeKeyword()` e `normalizeTarget()`), usata anche dal modulo «Aggiungi» del pannello: comportamento invariato.
+
 ## 0.6.2 — 21/12/2026
 
 - **Audit email: errori 5xx divisi per codice e percorso.** Nuova tabella `server_errors` (schema 4, creata al bisogno): ogni risposta 5xx del log si registra per giorno, codice HTTP e percorso senza query string. Nell'email, sotto gli accessi totali, compaiono i principali percorsi in errore con conteggi.
