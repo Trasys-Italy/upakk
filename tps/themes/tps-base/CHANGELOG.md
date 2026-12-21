@@ -1,5 +1,8 @@
 # Changelog — Tema base TPS
 
+## 0.6.2 — 2026-12-21
+**Favicon conforme a Google generata dal master SVG.** Il layout dichiarava `favicon.ico` 48x48 ma il file nei progetti conteneva solo 32x32, la SVG non è supportata da Google per la favicon in Search e mancava una PNG >48x48: Search Console mostrava l'icona generica. Ora `Base.astro` dichiara ico multi-dimensione (16/32/48), `favicon-96.png` 96x96, 32x32, SVG per i browser e apple-touch-icon 180x180 con `sizes`; l'integrazione genera i file binari a fine build da `public/favicon.svg` (`lib/favicon.mjs`, sharp di Astro), senza versionarli. I progetti devono avere `public/favicon.svg` quadrata come unico master.
+
 ## 0.6.1 — 2026-12-07
 **Correzione: iscrizione alla newsletter impossibile dal modulo** (dal 0.1.0). `NewsletterForm` inviava a `f.action`, che con il campo nascosto `name="action"` restituisce il campo e non l'indirizzo: la richiesta andava a `/<pagina>/[object HTMLInputElement]` (404) e il modulo mostrava "Qualcosa non ha funzionato". Ora `f.getAttribute('action')`. Cambia lo script del modulo (HTML delle pagine con il modulo).
 
