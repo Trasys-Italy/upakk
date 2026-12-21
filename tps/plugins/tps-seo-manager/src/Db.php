@@ -86,6 +86,18 @@ final class TpsSeoDb
     }
 
     /**
+     * Schema 4 (0.6.2: errori del server per codice e percorso). Creato al bisogno con IF NOT EXISTS.
+     * server_errors: risposte 5xx per giorno, codice HTTP e percorso (senza query string), per l'audit email.
+     */
+    public static function ensure4(PDO $db, callable $table): void
+    {
+        $my = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $end = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin' : '';
+        $n = 'INT NOT NULL DEFAULT 0';
+        $db->exec('CREATE TABLE IF NOT EXISTS ' . $table('server_errors') . " (day DATE NOT NULL, status INT NOT NULL, path VARCHAR(300) NOT NULL, hits $n, PRIMARY KEY (day, status, path))$end");
+    }
+
+    /**
      * Inserisce o somma: chiave → riga nuova, altrimenti colonne $add sommate.
      * @param array<string,scalar> $key @param array<string,int> $add
      */

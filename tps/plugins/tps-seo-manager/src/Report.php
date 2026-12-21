@@ -61,6 +61,15 @@ final class TpsSeoReport
         return $out;
     }
 
+    /** Errori del server (5xx) per codice e percorso. @return list<array{status:int,path:string,hits:int}> */
+    public function serverErrors(string $from, string $to, int $limit = 10): array
+    {
+        try {
+            $rows = $this->db->rows('SELECT status, path, SUM(hits) hits FROM ' . $this->t('server_errors') . ' WHERE day>=? AND day<=? GROUP BY status, path ORDER BY hits DESC, status, path LIMIT ' . (int)$limit, [$from, $to]);
+        } catch (Throwable) { return []; } // tabella non ancora creata (schema 4)
+        return array_map(fn($r) => ['status' => (int)$r['status'], 'path' => (string)$r['path'], 'hits' => (int)$r['hits']], $rows);
+    }
+
     /** Primo giorno con accessi totali registrati (null = nessuno). */
     public function hitsFirstDay(): ?string
     {
