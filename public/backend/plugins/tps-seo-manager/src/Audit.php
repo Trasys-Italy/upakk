@@ -100,7 +100,22 @@ final class TpsSeoAudit
             $a .= '  ' . $label . ': ' . $n($x['hits']) . ' (4xx ' . $n($x['s4xx']) . ', 5xx ' . $n($x['s5xx']) . ', ' . tpsSeoBytes($x['bytes']) . ")\n";
         }
         if (!$hk) $a .= "- Nessun accesso registrato: controllare la lettura del log nel pannello tecnico.\n";
-        if ($sum($hk, 's5xx') > 0) $alerts[] = $n($sum($hk, 's5xx')) . ' risposte con errore del server (5xx)';
+        // spaccato 5xx per codice e percorso; il 503 dell'endpoint analytics senza chiave è atteso, non un avviso
+        $errs5 = $r->serverErrors($day, $day, 10);
+        $expected5 = 0; $real5 = 0;
+        if ($errs5) {
+            $a .= "Errori del server (5xx) per codice e percorso:\n";
+            foreach ($errs5 as $e) {
+                $expected = $e['status'] === 503 && str_ends_with(strtolower($e['path']), '/backend/analytics-api.php');
+                if ($expected) $expected5 += $e['hits']; else $real5 += $e['hits'];
+                $a .= '  ' . $e['status'] . ' ' . $e['path'] . ': ' . $n($e['hits']) . ($expected ? ' (atteso: endpoint analytics senza chiave)' : '') . "\n";
+            }
+            $shown5 = $expected5 + $real5;
+            if ($sum($hk, 's5xx') > $shown5) { $real5 += $sum($hk, 's5xx') - $shown5; $a .= '  altri percorsi: ' . $n($sum($hk, 's5xx') - $shown5) . "\n"; }
+        } else {
+            $real5 = $sum($hk, 's5xx'); // giorni letti prima dello schema 4: nessuno spaccato disponibile
+        }
+        if ($real5 > 0) $alerts[] = $n($real5) . ' risposte con errore del server (5xx)';
 
         // ------------------------------------------------ bot e 404
         $bots = $r->bots($day, $day);
