@@ -363,6 +363,25 @@ sok(TpsSeoAudit::due($m, new DateTimeImmutable('2030-03-10 01:07', $rome)) === '
 [$aSubj, $aText] = TpsSeoAudit::compose($m, $today);
 foreach (['VISITE (PERSONE', 'ACCESSI TOTALI DAL LOG DEL SERVER', 'Richieste totali', 'BOT E CRAWLER', 'Google [motore]', 'PAGINE NON TROVATE', '/pagina-sparita/', 'SEO: GOOGLE SEARCH CONSOLE', 'SALUTE DEL SITO', 'Punteggio', 'LAVORI AUTOMATICI', 'p-tps-seo-manager-analytics'] as $want) sok(str_contains($aText, $want), 'testo dell\'audit: ' . $want);
 sok(mb_strlen($aText) <= 8000 && str_contains($aSubj, 'visitatori'), 'audit entro i limiti del Core');
+// errori 5xx per codice e percorso (0.6.2): il 503 analytics senza chiave è atteso, il 500 vero si segnala
+$m->db->add('server_errors', ['day' => $today, 'status' => 503, 'path' => '/backend/analytics-api.php'], ['hits' => 9]);
+[, $aText5] = TpsSeoAudit::compose($m, $today);
+sok(str_contains($aText5, '503 /backend/analytics-api.php: 9 (atteso: endpoint analytics senza chiave)') && !str_contains($aText5, 'risposte con errore del server'), '503 analytics atteso: spaccato senza avviso');
+$m->db->add('server_errors', ['day' => $today, 'status' => 500, 'path' => '/backend/'], ['hits' => 2]);
+[, $aText5] = TpsSeoAudit::compose($m, $today);
+sok(str_contains($aText5, '500 /backend/: 2') && str_contains($aText5, '! 2 risposte con errore del server (5xx)'), '500 vero segnalato con percorso, 503 atteso escluso dal conteggio');
+// raccolta dal log: percorso senza query string
+$pdo5 = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$table5 = fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
+TpsSeoDb::migrate1($pdo5, $table5); TpsSeoDb::ensure3($pdo5, $table5); TpsSeoDb::ensure4($pdo5, $table5);
+$db5 = new TpsSeoDb($pdo5, $table5);
+$log5 = $home . '/errori-ssl_log';
+file_put_contents($log5, $L('203.0.113.9', 'GET /backend/analytics-api.php?route=status&key=segreta', 503, '-', $chrome)
+    . $L('203.0.113.9', 'GET /backend/analytics-api.php?route=traffic', 503, '-', $chrome)
+    . $L('203.0.113.9', 'POST /backend/', 500, '-', $chrome));
+(new TpsSeoAccessLog($db5, ['www.example.test'], 'Europe/Rome', $home . '/salts5'))->ingest($log5, []);
+$errs5 = (new TpsSeoReport($db5))->serverErrors($today, $today);
+sok($errs5 === [['status' => 503, 'path' => '/backend/analytics-api.php', 'hits' => 2], ['status' => 500, 'path' => '/backend/', 'hits' => 1]], '5xx raccolti per codice e percorso senza query: ' . json_encode($errs5));
 $mails = [];
 $r->adminEmailFor = fn() => 'tecnico@example.test';
 $r->mailer = function (string $to, string $subj, string $text) { throw new RuntimeException('SMTP giù'); };

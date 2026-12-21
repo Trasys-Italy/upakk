@@ -34,6 +34,10 @@ final class TpsSeoManager
             TpsSeoDb::ensure3($db->pdo, fn(string $n) => $db->t($n));
             @file_put_contents($dataDir . '/schema-3', gmdate('c'));
         }
+        if (!is_file($dataDir . '/schema-4')) {
+            TpsSeoDb::ensure4($db->pdo, fn(string $n) => $db->t($n));
+            @file_put_contents($dataDir . '/schema-4', gmdate('c'));
+        }
     }
 
     // ------------------------------------------------------------------ impostazioni

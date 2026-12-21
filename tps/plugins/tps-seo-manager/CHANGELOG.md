@@ -1,5 +1,10 @@
 # Changelog — TPS SEO Manager
 
+## 0.6.2 — 21/12/2026
+
+- **Audit email: errori 5xx divisi per codice e percorso.** Nuova tabella `server_errors` (schema 4, creata al bisogno): ogni risposta 5xx del log si registra per giorno, codice HTTP e percorso senza query string. Nell'email, sotto gli accessi totali, compaiono i principali percorsi in errore con conteggi.
+- Il **503 dell'endpoint analytics** (`/backend/analytics-api.php`, chiave non ancora generata) è etichettato «atteso» e non fa scattare l'avviso «Da guardare»; gli altri 5xx restano segnalati.
+
 ## 0.6.1 — 18/12/2026
 
 - **Search Console via OAuth 2.0** come piano B all'account di servizio. Portato da Trasys (0.5.6, commit `8068cef` di `edomea/trasys`).
