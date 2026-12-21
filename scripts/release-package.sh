@@ -32,6 +32,11 @@ printf '# Cartella dei plugin TPS: codice incluso dal Core, mai raggiungibile da
 for p in release/public/backend/plugins/*/; do test -f "$p.htaccess"; done
 for d in commerce shop pudo catalog social; do test ! -e "release/public/backend/$d"; done
 test -f release/public/backend/tools/.htaccess
+# API di lettura Analytics/SEO (docs/tps/ANALYTICS-API.md): endpoint, passthrough Authorization nel backend/.htaccess
+# (sincronizzato dal rsync qui sotto: l'esclusione /.htaccess vale solo per la radice) e riquadro chiave del SEO Manager.
+test -f release/public/backend/analytics-api.php && test -f release/public/backend/analytics-api-core.php
+grep -q 'TPS analytics Authorization passthrough' release/public/backend/.htaccess
+grep -q 'Copia la chiave' release/public/backend/plugins/tps-seo-manager/src/panels.php
 echo "$SHA" > release/public/version.txt
 PHP=/opt/cpanel/ea-php84/root/usr/bin/php
 cat > release/.cpanel.yml <<YML

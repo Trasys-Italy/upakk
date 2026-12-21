@@ -4,6 +4,7 @@ Ultimo aggiornamento: 21/12/2026 (operazione `track`, SEO Manager 0.6.3). Regole
 
 ## SEO di base delle pagine e operazione `track` (chat Skills e SEO) — 21/12/2026
 - **Fatto (branch `feature/seo-track-keywords`, PR da unire dopo CI verde)**: operazione `track` delle richieste all'editor → servizio `seo.keywords` del SEO Manager 0.6.3. Ogni pagina nuova porta le sue parole chiave nella dashboard SEO (sezione SEO → Parole chiave), autore `claude`.
+- **Scheda D1 (branch `feature/analytics-api`)**: API di lettura Analytics/SEO nel master (SEO Manager 0.6.4), riquadro chiave nel pannello tecnico → SEO Manager. Dopo il deploy il titolare genera la chiave e la consegna all'agente in modo sicuro.
 - **Prossimo punto di ripartenza**: merge + deploy; prima richiesta reale con `track` e controllo nella dashboard; poi scheda D1 (API di lettura Analytics/SEO, da Trasys) e recupero SEO delle pagine già pubblicate a lotti (`seo` + `track`). Skill `tps-seo-base` nel repository `Trasys-Italy/ai-skills`.
 
 ## Staging → produzione (10/12/2026)
