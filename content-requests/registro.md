@@ -119,3 +119,38 @@
   - op 0 save calabria/scolacium-parco-archeologico: created
   - op 1 translation calabria/scolacium-parco-archeologico [en]: created
   - op 2 translation calabria/scolacium-parco-archeologico [pl]: created
+- 2026-12-21T13:30:15Z · `20261221-1430-seo.json` · autopilot — SEO Autopilot 21/12/2026: titoli/descrizioni di 6 pagine con dati Search Console 21/11-18/12 (query a un passo e CTR basso): nduja EN, peperoncino EN, crocette EN, baccalà IT, fagioli IT, tradizioni calabresi IT. Misure di partenza e di controllo per turdilli (IT/EN) e crocette IT. Da valutare dal ciclo del 04/01/2027.
+  - op 0 observe dispensa/nduja [en]: id 10
+  - op 1 observe dispensa/nduja [en]: id 11
+  - op 2 seo dispensa/nduja [en]: updated
+  - op 3 observe dispensa/nduja [en]: id 12
+  - op 4 observe dispensa/nduja [en]: id 13
+  - op 5 observe dispensa/peperoncino [en]: id 14
+  - op 6 observe dispensa/peperoncino [en]: id 15
+  - op 7 seo dispensa/peperoncino [en]: updated
+  - op 8 observe dispensa/peperoncino [en]: id 16
+  - op 9 observe dispensa/peperoncino [en]: id 17
+  - op 10 observe ricette/baccala-alla-calabrese [it]: id 18
+  - op 11 observe ricette/baccala-alla-calabrese [it]: id 19
+  - op 12 seo ricette/baccala-alla-calabrese: updated
+  - op 13 observe ricette/baccala-alla-calabrese [it]: id 20
+  - op 14 observe ricette/baccala-alla-calabrese [it]: id 21
+  - op 15 observe dispensa/fagioli [it]: id 22
+  - op 16 observe dispensa/fagioli [it]: id 23
+  - op 17 seo dispensa/fagioli: updated
+  - op 18 observe dispensa/fagioli [it]: id 24
+  - op 19 observe dispensa/fagioli [it]: id 25
+  - op 20 observe calabria/tradizioni-calabresi [it]: id 26
+  - op 21 observe calabria/tradizioni-calabresi [it]: id 27
+  - op 22 seo calabria/tradizioni-calabresi: updated
+  - op 23 observe calabria/tradizioni-calabresi [it]: id 28
+  - op 24 observe ricette/crocette-di-fichi-secchi [en]: id 29
+  - op 25 observe ricette/crocette-di-fichi-secchi [en]: id 30
+  - op 26 seo ricette/crocette-di-fichi-secchi [en]: updated
+  - op 27 observe ricette/crocette-di-fichi-secchi [en]: id 31
+  - op 28 observe ricette/crocette-di-fichi-secchi [en]: id 32
+  - op 29 observe ricette/turdilli-calabresi [it]: id 33
+  - op 30 observe ricette/turdilli-calabresi [it]: id 34
+  - op 31 observe ricette/turdilli-calabresi [en]: id 35
+  - op 32 observe ricette/turdilli-calabresi [en]: id 36
+  - op 33 observe ricette/crocette-di-fichi-secchi [it]: id 37
