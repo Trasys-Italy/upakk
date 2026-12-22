@@ -29,10 +29,14 @@ final class TpsContentCli
      *   {"op":"rename", "type", "from", "to"}
      *   {"op":"rollback", "type", "slug", "revision", "lang"?}
      *   {"op":"redirect", "type", "from", "to", "lang"?}  redirect 301 da un indirizzo che non è più un contenuto (lang vuota = tutte le lingue con lo slug italiano)
+     *   {"op":"track", "keywords": ["…"], "target": "/percorso/pagina/", "type"?, "slug"?}  parole chiave da seguire nella dashboard SEO
+     *        (servizio seo.keywords del plugin TPS SEO Manager, stesso database: entra nella transazione). Da 1 a 50 parole, massimo
+     *        150 caratteri. Parola già seguita per un'altra pagina: non cambiata, segnalata come conflitto. SEO Manager spento: saltata e segnalata.
      * SEO Autopilot può usare solo seo, observe e rollback.
+     * $services: risolutore dei servizi dei plugin (TwcRuntime::resolve), null = nessun plugin.
      * @return list<string>
      */
-    public static function apply(TpsContentStore $store, mixed $req): array
+    public static function apply(TpsContentStore $store, mixed $req, ?callable $services = null): array
     {
         if (!is_array($req) || !in_array($req['author'] ?? null, ['claude', 'autopilot'], true)) throw new InvalidArgumentException('autore non ammesso (claude o autopilot)');
         $ops = $req['ops'] ?? null;
@@ -40,7 +44,7 @@ final class TpsContentCli
         $author = $req['author'];
         $s = static fn(array $o, string $k): string => is_string($o[$k] ?? null) ? $o[$k] : throw new InvalidArgumentException("campo $k mancante");
         $out = [];
-        $store->transaction(function () use ($store, $ops, $author, $s, &$out) {
+        $store->transaction(function () use ($store, $ops, $author, $s, $services, &$out) {
             foreach ($ops as $i => $o) {
                 $op = is_array($o) ? ($o['op'] ?? '') : '';
                 if ($author === 'autopilot' && !in_array($op, self::AUTOPILOT_OPS, true)) throw new InvalidArgumentException("operazione $i ($op) non consentita a SEO Autopilot");
@@ -58,16 +62,37 @@ final class TpsContentCli
                     'rename' => (function () use ($store, $o, $s, $author) { $store->rename($s($o, 'type'), $s($o, 'from'), $s($o, 'to'), $author); return 'renamed'; })(),
                     'redirect' => $store->manualRedirect($s($o, 'type'), (string)($o['lang'] ?? ''), $s($o, 'from'), $s($o, 'to'), $author),
                     'rollback' => $store->rollback($s($o, 'type'), $s($o, 'slug'), (int)($o['revision'] ?? 0), $author, (string)($o['lang'] ?? '')),
+                    'track' => self::track($o, $author, $services),
                     default => throw new InvalidArgumentException("operazione $i sconosciuta: $op"),
                 };
-                $out[] = "op $i $op " . ($o['type'] ?? '') . '/' . ($o['slug'] ?? $o['from'] ?? '') . (isset($o['lang']) ? ' [' . $o['lang'] . ']' : '') . ": $r";
+                $out[] = "op $i $op " . ($op === 'track' && !isset($o['type']) ? (string)($o['target'] ?? '') : ($o['type'] ?? '') . '/' . ($o['slug'] ?? $o['from'] ?? '')) . (isset($o['lang']) ? ' [' . $o['lang'] . ']' : '') . ": $r";
             }
         });
         return $out;
     }
 
+    /**
+     * Operazione "track": controlla la forma anche senza plugin (la CI la prova così), poi chiede al SEO Manager di seguire le parole.
+     * Un errore del servizio annulla l'intera richiesta, come ogni altra operazione.
+     */
+    private static function track(array $o, string $author, ?callable $services): string
+    {
+        $kw = $o['keywords'] ?? null;
+        if (!is_array($kw) || !array_is_list($kw) || !$kw || count($kw) > 50) throw new InvalidArgumentException('track: keywords deve essere un elenco da 1 a 50 parole');
+        foreach ($kw as $k) if (!is_string($k) || trim($k) === '' || mb_strlen(trim($k)) > 150) throw new InvalidArgumentException('track: parola chiave vuota o oltre 150 caratteri');
+        $target = $o['target'] ?? null;
+        if (!is_string($target) || !preg_match('#^/[^\s<>"]{0,398}$#u', $target)) throw new InvalidArgumentException('track: target deve essere il percorso della pagina, es. /ricette/…/');
+        $svc = $services !== null ? $services('seo.keywords') : null;
+        if (!is_array($svc) || !is_callable($svc['track'] ?? null)) return 'saltata: SEO Manager non attivo, ' . count($kw) . ' parole non registrate';
+        $r = ($svc['track'])($kw, $target, $author);
+        $msg = count($r['added']) . ' aggiunte, ' . count($r['targeted']) . ' collegate alla pagina, ' . count($r['existing']) . ' già seguite';
+        if ($r['conflicts']) $msg .= ', ' . count($r['conflicts']) . ' in conflitto (già seguite per un\'altra pagina: '
+            . implode('; ', array_map(static fn(array $c): string => $c['keyword'] . ' → ' . $c['target'], array_slice($r['conflicts'], 0, 5))) . ')';
+        return $msg;
+    }
+
     /** @return list<string> righe di output, l'ultima è l'esito */
-    public static function run(PDO $pdo, string $privateDir, string $schemaDir, string $cmd): array
+    public static function run(PDO $pdo, string $privateDir, string $schemaDir, string $cmd, ?callable $services = null): array
     {
         $out = [];
         if (!in_array($cmd, ['sync', 'export', 'apply', 'seed'], true)) return ['ESITO: ERRORE comando sconosciuto'];
@@ -77,7 +102,7 @@ final class TpsContentCli
             if ($cmd === 'apply') {
                 if (!is_file($req) || is_link($req)) return ['ESITO: ERRORE nessuna richiesta'];
                 $raw = (string)file_get_contents($req); @unlink($req);
-                try { $out = self::apply($store, json_decode($raw, true, 64, JSON_THROW_ON_ERROR)); }
+                try { $out = self::apply($store, json_decode($raw, true, 64, JSON_THROW_ON_ERROR), $services); }
                 catch (TpsContentInvalid $e) { return [...array_slice($e->errors, 0, 10), 'ESITO: ERRORE richiesta non valida: nessuna modifica']; }
                 catch (InvalidArgumentException | JsonException $e) { return ['ESITO: ERRORE richiesta non valida: ' . mb_substr($e->getMessage(), 0, 200) . ' (nessuna modifica)']; }
             }

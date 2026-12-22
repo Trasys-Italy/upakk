@@ -1,6 +1,10 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 18/12/2026 (plugin tps-shipping, Runtime 1.8). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 21/12/2026 (operazione `track`, SEO Manager 0.6.3). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+
+## SEO di base delle pagine e operazione `track` (chat Skills e SEO) — 21/12/2026
+- **Fatto (branch `feature/seo-track-keywords`, PR da unire dopo CI verde)**: operazione `track` delle richieste all'editor → servizio `seo.keywords` del SEO Manager 0.6.3. Ogni pagina nuova porta le sue parole chiave nella dashboard SEO (sezione SEO → Parole chiave), autore `claude`.
+- **Prossimo punto di ripartenza**: merge + deploy; prima richiesta reale con `track` e controllo nella dashboard; poi scheda D1 (API di lettura Analytics/SEO, da Trasys) e recupero SEO delle pagine già pubblicate a lotti (`seo` + `track`). Skill `tps-seo-base` nel repository `Trasys-Italy/ai-skills`.
 
 ## Staging → produzione (10/12/2026)
 - Dal pannello tecnico dello staging passano in produzione **solo le evoluzioni tecniche** (Core, tema, plugin) con **Sync in produzione** (Staging > Operazioni), che compare solo se lo staging ha una versione nuova. I contenuti non si sincronizzano più: si scrivono su www. Il token GitHub in Staging > Opzioni serve a far partire il workflow `tps-release.yml`.

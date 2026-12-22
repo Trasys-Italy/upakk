@@ -3,7 +3,8 @@ declare(strict_types=1);
 // TPS Core, contenuti da riga di comando (avviato dai workflow di pubblicazione tramite cPanel, scripts/cpanel-run-once.sh).
 //   php content-run.php sync     importa <privato>/content-sync.json (ponte dai Markdown) e scrive l'export
 //   php content-run.php export   scrive <privato>/content-export.json, sorgente della build del sito
-//   php content-run.php apply    applica <privato>/content-request.json (Claude, SEO Autopilot) e scrive l'export
+//   php content-run.php apply    applica <privato>/content-request.json (Claude, SEO Autopilot) e scrive l'export;
+//                                l'operazione track usa il servizio seo.keywords del plugin TPS SEO Manager, se acceso
 //   php content-run.php seed --env=staging   copia i contenuti di produzione nel database dello staging (editor di prova)
 //   php content-run.php pages [--env=staging]  riscrive le pagine dei tipi pubblicati dal Core (fase 2), dopo ogni deploy
 //   php content-run.php search [--env=staging] ricostruisce l'indice della ricerca da tutte le pagine del sito, dopo ogni deploy
@@ -53,7 +54,17 @@ try {
         echo 'ESITO: OK ' . count($list) . ' traduzioni senza indirizzo proprio' . ($apply ? ', indirizzi salvati con i redirect 301 e pubblicazione richiesta' : ' (solo elenco, nulla salvato)') . "\n";
         exit(0);
     }
-    $lines = TpsContentCli::run($pdo, $dir, __DIR__ . '/../content-schemas', (string)($argv[1] ?? ''));
+    // apply: servizi dei plugin accesi (seo.keywords per l'operazione "track"), sullo stesso database della richiesta
+    $services = null;
+    if (($argv[1] ?? '') === 'apply') {
+        require_once __DIR__ . '/../plugin-runtime.php';
+        try {
+            $rt = new TwcRuntime($dir, dirname(__DIR__) . '/plugins', $pdo, (string)webCoreSiteDefinition()['version']);
+            foreach ($rt->boot() as $pid => $why) echo "plugin $pid: $why\n";
+            $services = static fn(string $name): mixed => $rt->resolve($name);
+        } catch (Throwable $e) { echo 'plugin non disponibili (' . get_class($e) . "): le operazioni track saranno saltate\n"; }
+    }
+    $lines = TpsContentCli::run($pdo, $dir, __DIR__ . '/../content-schemas', (string)($argv[1] ?? ''), $services);
     echo implode("\n", $lines) . "\n";
     exit(str_starts_with(end($lines), 'ESITO: OK') ? 0 : 1);
 } catch (Throwable $e) { echo 'ESITO: ERRORE ' . get_class($e) . "\n"; exit(1); }

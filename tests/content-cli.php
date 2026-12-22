@@ -92,6 +92,37 @@ try {
     ok(str_contains(end($out), 'non consentita a SEO Autopilot'), 'autopilot non crea redirect');
     ok(str_contains(implode('|', $apply(['author' => 'antonio', 'ops' => [['op' => 'observe']]])), 'autore non ammesso'), 'autore sconosciuto');
     ok(TpsContentCli::run($pdo, $priv, $schemas, 'apply') === ['ESITO: ERRORE nessuna richiesta'], 'nessuna richiesta');
+    // track: parole chiave nella dashboard del SEO Manager (stesso database, stessa transazione)
+    $seoDir = $root . '/tps/plugins/tps-seo-manager';
+    foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoHealth' => 'SiteHealth.php', 'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php'] as $class => $file) if (!class_exists($class, false)) require_once $seoDir . '/src/' . $file;
+    $seoT = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
+    TpsSeoDb::migrate1($pdo, $seoT);
+    mkdir($priv . '/seo', 0700);
+    $seoM = new TpsSeoManager(new TpsSeoDb($pdo, $seoT), $priv . '/seo', $seoDir);
+    $svc = static fn(string $n): mixed => $n === 'seo.keywords' ? ['track' => fn(array $k, string $t, string $a): array => $seoM->trackKeywords($k, $t, $a)] : null;
+    $applyS = function (array $req) use ($pdo, $priv, $schemas, $svc): array { file_put_contents($priv . '/content-request.json', json_encode($req)); return TpsContentCli::run($pdo, $priv, $schemas, 'apply', $svc); };
+    $kw = fn(): array => array_column($pdo->query('SELECT keyword, target, created_by FROM ' . $seoT('keywords') . ' ORDER BY keyword')->fetchAll(PDO::FETCH_ASSOC), null, 'keyword');
+    $out = $applyS(['author' => 'claude', 'ops' => [
+        ['op' => 'seo', 'type' => 'ricette', 'slug' => 'fileja-alla-nduja', 'fields' => ['description' => 'Fileja alla \'nduja: la pasta fatta a mano di Vibo con il salume piccante spalmabile, ricetta passo passo.']],
+        ['op' => 'track', 'type' => 'ricette', 'slug' => 'fileja-alla-nduja', 'keywords' => ['Fileja alla  Nduja', 'ricetta fileja', 'fileja alla nduja'], 'target' => '/ricette/fileja-alla-nduja/'],
+    ]]);
+    ok(end($out) === 'ESITO: OK' && str_contains($out[1], 'op 1 track ricette/fileja-alla-nduja: 2 aggiunte, 0 collegate alla pagina, 0 già seguite'), 'track con seo: ' . implode(' | ', $out));
+    ok(($kw()['fileja alla nduja']['target'] ?? '') === '/ricette/fileja-alla-nduja/' && $kw()['ricetta fileja']['created_by'] === 'claude', 'parole normalizzate, pagina e autore');
+    $pdo->exec("INSERT INTO " . $seoT('keywords') . " (keyword, target, created_at, created_by) VALUES ('nduja', '', '2026-12-01 10:00:00', 'antonio')");
+    $out = $applyS(['author' => 'claude', 'ops' => [['op' => 'track', 'keywords' => ['nduja', 'ricetta fileja', 'pasta calabrese'], 'target' => '/dispensa/nduja/']]]);
+    ok(end($out) === 'ESITO: OK' && str_contains($out[0], 'op 0 track /dispensa/nduja/: 1 aggiunte, 1 collegate alla pagina, 0 già seguite, 1 in conflitto (già seguite per un\'altra pagina: ricetta fileja → /ricette/fileja-alla-nduja/)'), 'track: collega, conflitto: ' . implode(' | ', $out));
+    ok($kw()['nduja']['target'] === '/dispensa/nduja/' && $kw()['ricetta fileja']['target'] === '/ricette/fileja-alla-nduja/', 'conflitto non cambia la pagina già assegnata');
+    $before = $s->export()['checksum']; $n0 = count($kw());
+    $out = $applyS(['author' => 'claude', 'ops' => [['op' => 'track', 'keywords' => ['peperoncino'], 'target' => '/ricette/x/'], ['op' => 'seo', 'type' => 'ricette', 'slug' => 'non-esiste-proprio', 'fields' => ['title' => 'x']]]]);
+    ok(str_starts_with(end($out), 'ESITO: ERRORE') && count($kw()) === $n0 && $s->export()['checksum'] === $before, 'errore nella richiesta: nessuna parola aggiunta (stessa transazione)');
+    foreach ([['keywords' => [], 'target' => '/a/'], ['keywords' => ['x'], 'target' => 'ricette/x'], ['keywords' => ['x'], 'target' => 'https://www.upakk.com/x/'], ['keywords' => [str_repeat('a', 151)], 'target' => '/a/'], ['keywords' => array_fill(0, 51, 'x'), 'target' => '/a/'], ['keywords' => 'x', 'target' => '/a/']] as $bad) {
+        $o2 = $applyS(['author' => 'claude', 'ops' => [['op' => 'track'] + $bad]]);
+        ok(str_starts_with(end($o2), 'ESITO: ERRORE richiesta non valida: track'), 'track rifiutato: ' . json_encode($bad) . ' ' . end($o2));
+    }
+    $o2 = $applyS(['author' => 'autopilot', 'ops' => [['op' => 'track', 'keywords' => ['x'], 'target' => '/a/']]]);
+    ok(str_contains(end($o2), 'non consentita a SEO Autopilot'), 'autopilot non segue parole');
+    $out = $apply(['author' => 'claude', 'ops' => [['op' => 'track', 'keywords' => ['liquirizia'], 'target' => '/dispensa/liquirizia/']]]);
+    ok(end($out) === 'ESITO: OK' && str_contains($out[0], 'saltata: SEO Manager non attivo, 1 parole non registrate') && !isset($kw()['liquirizia']), 'senza SEO Manager: saltata e segnalata');
     // seed (staging): contenuti di produzione copiati, file tolto; senza file = errore
     $pdo2 = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     copy($priv . '/md.json', $priv . '/content-seed.json');
