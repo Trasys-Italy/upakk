@@ -163,3 +163,11 @@ body[data-theme=dark] .seo-rank.top3{background:#1f5a3c;color:#e6fff1}body[data-
 .seo-last{padding:8px 12px;border-radius:9px;margin:12px 0 4px;font-size:14px;border:1px solid var(--line)}
 .seo-last-ok{border-color:var(--ok)}.seo-last-err{border-color:var(--err)}
 .seo-subhead{margin:18px 0 6px;font-size:15px;color:var(--muted);font-weight:700}
+
+/* Chiave API mostrata una volta (riquadro «API di lettura», 0.6.3): intera visibile, a capo, senza scorrimento */
+.seo-key-once{border:1px solid var(--warn);border-radius:12px;padding:12px 16px;margin:12px 0;background:var(--panel)}
+.seo-key-label{display:block;font-weight:650}
+.seo-key-value{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;line-height:1.45;word-break:break-all;white-space:pre-wrap;resize:vertical}
+.seo-key-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.seo-key-copy{padding:9px 16px;border-radius:999px;border:0;background:var(--blue);color:#fff;font-weight:650;cursor:pointer}
+.seo-key-copy-status{font-size:14px;color:var(--muted)}

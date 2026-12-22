@@ -32,7 +32,8 @@ return static function (TwcPluginApi $tps): void {
     $techUser = static fn(): array => ['id' => 0, 'username' => '', 'role' => 'technical_admin', 'csrf' => '', 'can' => static fn(string $p): bool => false];
     $tps->section('analytics', 'Analytics', 'seo.configure', static fn(): string => tpsSeoAnalytics($manager(), $_GET, 'p-tps-seo-manager-analytics'));
     $tps->section('seo', 'SEO', 'seo.configure', static fn(): string => tpsSeoSeo($manager(), $_GET, $techUser(), 'p-tps-seo-manager-seo'));
-    foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_gsc_oauth_start' => true, 'seo_gsc_oauth_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true] as $action => $reauth) {
+    foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_gsc_oauth_start' => true, 'seo_gsc_oauth_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true,
+        'seo_analytics_key_generate' => true, 'seo_analytics_key_revoke' => true, 'seo_analytics_key_dismiss' => false] as $action => $reauth) {
         $tps->action($action, 'seo.configure', static fn(array $post): string => tpsSeoTechAction($manager(), $action, $post), reauth: $reauth);
     }
 

@@ -1,5 +1,12 @@
 # Changelog — TPS SEO Manager
 
+## 0.6.4 — 22/12/2026
+
+- **API di lettura per gli agenti (Muse, Claude)**: nel pannello tecnico → SEO Manager il nuovo riquadro genera, ruota e revoca la chiave Bearer dell'endpoint del Core `backend/analytics-api.php`. Genera e revoca chiedono la riautenticazione.
+  - La chiave si vede una sola volta, intera, in un campo a tutta larghezza con pulsante «Copia la chiave». Stile e script sono negli asset del plugin (`assets/seo.css`, `assets/seo-key.js`), compatibili con la CSP del pannello.
+  - Resta in sessione per 10 minuti; sul server resta solo l'hash. L'«ID chiave» indicato nel riquadro non è la chiave.
+- Portato da Trasys (scheda D1, 0.5.8) con host del sito e prefisso della chiave presi da `backend/site.php`.
+
 ## 0.6.3 — 22/12/2026
 
 - **Servizio `seo.keywords`** per gli altri componenti: `list` (parole seguite) e `track` (seguire parole per una pagina).
