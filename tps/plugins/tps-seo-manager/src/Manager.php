@@ -26,6 +26,10 @@ final class TpsSeoManager
     {
         $this->http = $http ?? TpsSeoGsc::curl();
         if (!is_dir($dataDir) && !mkdir($dataDir, 0700, true) && !is_dir($dataDir)) throw new RuntimeException('cartella dati del plugin');
+        // Dentro una transazione altrui (operazione "track" delle richieste all'editor) niente CREATE/ALTER: su MySQL ogni
+        // comando DDL chiude la transazione con un commit implicito (incidente 22/12/2026). Le tabelle mancanti si creano
+        // alla prossima costruzione fuori transazione (pannello, cron); track usa solo la tabella keywords dello schema 1.
+        if ($db->pdo->inTransaction()) return;
         if (!is_file($dataDir . '/schema-2')) {
             TpsSeoDb::ensure2($db->pdo, fn(string $n) => $db->t($n));
             @file_put_contents($dataDir . '/schema-2', gmdate('c'));

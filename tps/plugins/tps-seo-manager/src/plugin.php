@@ -72,8 +72,13 @@ return static function (TwcPluginApi $tps): void {
     });
     // Parole chiave seguite (0.6.3): elenco e "track" per l'operazione omonima delle richieste all'editor del Core
     // (backend/content/content-cli.php). Stesso database del Core: la scrittura entra nella transazione della richiesta.
-    $tps->service('seo.keywords', static fn() => [
-        'list' => static fn(): array => (new TpsSeoReport($manager()->db))->keywords(),
-        'track' => static fn(array $keywords, string $target, string $author): array => $manager()->trackKeywords($keywords, $target, $author),
-    ]);
+    // Il SEO Manager si costruisce quando il servizio viene risolto (prima della transazione, vedi content-run.php),
+    // così gli schemi mancanti si creano fuori dalla transazione della richiesta.
+    $tps->service('seo.keywords', static function () use ($manager): array {
+        $m = $manager();
+        return [
+            'list' => static fn(): array => (new TpsSeoReport($m->db))->keywords(),
+            'track' => static fn(array $keywords, string $target, string $author): array => $m->trackKeywords($keywords, $target, $author),
+        ];
+    });
 };

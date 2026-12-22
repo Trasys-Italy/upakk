@@ -1,5 +1,11 @@
 # Changelog — TPS SEO Manager
 
+## 0.6.5 — 22/12/2026
+
+- **Correzione dell'incidente del lotto 1 SEO.** Costruito dentro la transazione di una richiesta all'editor, il SEO Manager creava la tabella `server_errors` (schema 4, 0.6.2). Su MySQL il CREATE TABLE ha chiuso la transazione con un commit implicito e la richiesta è finita con «There is no active transaction».
+- Ora il costruttore non esegue CREATE/ALTER quando c'è una transazione aperta: gli schemi mancanti si creano alla costruzione successiva, fuori transazione.
+- Il servizio `seo.keywords` costruisce il SEO Manager quando viene risolto, cioè prima della transazione (`content-run.php`).
+
 ## 0.6.4 — 22/12/2026
 
 - **API di lettura per gli agenti (Muse, Claude)**: nel pannello tecnico → SEO Manager il nuovo riquadro genera, ruota e revoca la chiave Bearer dell'endpoint del Core `backend/analytics-api.php`. Genera e revoca chiedono la riautenticazione.

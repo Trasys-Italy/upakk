@@ -544,8 +544,14 @@ final class TpsContentStore
     {
         if ($this->db->inTransaction()) return $fn();
         $this->db->beginTransaction();
-        try { $r = $fn(); $this->db->commit(); return $r; }
-        catch (Throwable $e) { $this->db->rollBack(); throw $e; }
+        try {
+            $r = $fn();
+            // Un comando DDL (CREATE/ALTER) su MySQL chiude la transazione con un commit implicito: le operazioni fin lì
+            // sono già salvate e le successive in autocommit. Lo si dice chiaramente invece di "There is no active transaction".
+            if (!$this->db->inTransaction()) throw new RuntimeException('transazione chiusa da un commit implicito (comando DDL durante la richiesta): modifiche salvate senza transazione, controllare prima di riapplicare');
+            $this->db->commit(); return $r;
+        }
+        catch (Throwable $e) { if ($this->db->inTransaction()) $this->db->rollBack(); throw $e; }
     }
 
     // ------------------------------------------------------------ SEO: osservazioni di visibilità

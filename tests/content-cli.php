@@ -92,6 +92,9 @@ try {
     ok(str_contains(end($out), 'non consentita a SEO Autopilot'), 'autopilot non crea redirect');
     ok(str_contains(implode('|', $apply(['author' => 'antonio', 'ops' => [['op' => 'observe']]])), 'autore non ammesso'), 'autore sconosciuto');
     ok(TpsContentCli::run($pdo, $priv, $schemas, 'apply') === ['ESITO: ERRORE nessuna richiesta'], 'nessuna richiesta');
+    // Transazione chiusa a metà (commit implicito di un DDL su MySQL): errore esplicito, non "There is no active transaction"
+    try { $s->transaction(function () use ($pdo) { $pdo->commit(); }); $msg = ''; } catch (RuntimeException $e) { $msg = $e->getMessage(); }
+    ok(str_contains($msg, 'commit implicito') && !$pdo->inTransaction(), 'transazione chiusa a metà: errore chiaro ' . $msg);
     // track: parole chiave nella dashboard del SEO Manager (stesso database, stessa transazione)
     $seoDir = $root . '/tps/plugins/tps-seo-manager';
     foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoHealth' => 'SiteHealth.php', 'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php'] as $class => $file) if (!class_exists($class, false)) require_once $seoDir . '/src/' . $file;
