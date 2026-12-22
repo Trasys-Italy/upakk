@@ -32,7 +32,8 @@ return static function (TwcPluginApi $tps): void {
     $techUser = static fn(): array => ['id' => 0, 'username' => '', 'role' => 'technical_admin', 'csrf' => '', 'can' => static fn(string $p): bool => false];
     $tps->section('analytics', 'Analytics', 'seo.configure', static fn(): string => tpsSeoAnalytics($manager(), $_GET, 'p-tps-seo-manager-analytics'));
     $tps->section('seo', 'SEO', 'seo.configure', static fn(): string => tpsSeoSeo($manager(), $_GET, $techUser(), 'p-tps-seo-manager-seo'));
-    foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_gsc_oauth_start' => true, 'seo_gsc_oauth_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true] as $action => $reauth) {
+    foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_gsc_oauth_start' => true, 'seo_gsc_oauth_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true,
+        'seo_analytics_key_generate' => true, 'seo_analytics_key_revoke' => true, 'seo_analytics_key_dismiss' => false] as $action => $reauth) {
         $tps->action($action, 'seo.configure', static fn(array $post): string => tpsSeoTechAction($manager(), $action, $post), reauth: $reauth);
     }
 
@@ -69,4 +70,10 @@ return static function (TwcPluginApi $tps): void {
         $p = TpsSeoReport::period($m->today(), 28);
         return ['traffic' => $r->trafficTotals($p['from'], $p['to']), 'search' => $r->hasGsc() ? $r->gscTotals($p['from'], $p['to']) : null];
     });
+    // Parole chiave seguite (0.6.3): elenco e "track" per l'operazione omonima delle richieste all'editor del Core
+    // (backend/content/content-cli.php). Stesso database del Core: la scrittura entra nella transazione della richiesta.
+    $tps->service('seo.keywords', static fn() => [
+        'list' => static fn(): array => (new TpsSeoReport($manager()->db))->keywords(),
+        'track' => static fn(array $keywords, string $target, string $author): array => $manager()->trackKeywords($keywords, $target, $author),
+    ]);
 };

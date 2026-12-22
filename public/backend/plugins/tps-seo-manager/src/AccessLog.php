@@ -205,6 +205,11 @@ final class TpsSeoAccessLog
         $t[$s >= 500 ? 's5xx' : ($s >= 400 ? 's4xx' : ($s >= 300 ? 's3xx' : 's2xx'))]++;
         $t['bytes'] += $hit['bytes'] ?? 0;
         unset($t);
+        if ($s >= 500) { // spaccato 5xx per codice e percorso (path già senza query string)
+            $e = &$acc->serverErrors[$hit['day']][$s . "\0" . $hit['path']];
+            $e = ($e ?? 0) + 1;
+            unset($e);
+        }
         $acc->clients[$hit['day']]['t' . substr(hash('sha256', $this->salt($hit['day']) . "\0all\0" . $hit['ip'] . "\0" . $hit['ua']), 0, 15)] = true;
     }
 
@@ -303,6 +308,7 @@ final class TpsSeoAccessLog
                 foreach ($ks as $k => $t) $db->add('hits', ['day' => $day, 'kind' => $k], $t);
                 $db->put('hits_days', ['day' => $day], ['clients' => (int)$db->one('SELECT COUNT(*) FROM ' . $db->t('vis') . " WHERE day=? AND h LIKE 't%'", [$day])]);
             }
+            foreach ($acc->serverErrors as $day => $es) foreach ($es as $k => $cnt) { [$st, $pth] = explode("\0", $k, 2); $db->add('server_errors', ['day' => $day, 'status' => (int)$st, 'path' => $pth], ['hits' => $cnt]); }
             foreach ($acc->pages as $day => $ps) foreach ($ps as $path => $p) $db->add('pages', ['day' => $day, 'path' => $path], $p);
             foreach ($acc->sources as $day => $ss) foreach ($ss as $k => $v) { [$c, $s] = explode("\0", $k, 2); $db->add('sources', ['day' => $day, 'channel' => $c, 'source' => $s], ['views' => $v]); }
             foreach ($acc->dims as $day => $ds) foreach ($ds as $k => $v) { [$d, $val] = explode("\0", $k, 2); $db->add('dims', ['day' => $day, 'dim' => $d, 'val' => $val], ['views' => $v]); }
@@ -352,5 +358,5 @@ final class TpsSeoAccessLog
 /** Aggregati in memoria di una lettura. */
 final class TpsSeoAccumulator
 {
-    public array $views = [], $visitors = [], $pages = [], $sources = [], $dims = [], $bots = [], $botPages = [], $notFound = [], $staff = [], $totals = [], $clients = [];
+    public array $views = [], $visitors = [], $pages = [], $sources = [], $dims = [], $bots = [], $botPages = [], $notFound = [], $staff = [], $totals = [], $clients = [], $serverErrors = [];
 }
