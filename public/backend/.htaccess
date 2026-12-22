@@ -3,3 +3,21 @@
   AddHandler application/x-httpd-ea-php84 .php .php8 .phtml
 </IfModule>
 Options -Indexes
+
+# BEGIN TPS analytics Authorization passthrough
+# Apache con PHP-FPM/CGI (cPanel) scarta l'header Authorization prima di
+# PHP: senza questo blocco backend/analytics-api.php riceve sempre 401.
+# Il deploy copia backend/ per intero: il blocco arriva in produzione
+# insieme alle regole già presenti in questo file (docs/tps/ANALYTICS-API.md).
+<IfModule mod_setenvif.c>
+SetEnvIfNoCase Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTP:Authorization} (.+)
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%1,E=REDIRECT_HTTP_AUTHORIZATION:%1]
+</IfModule>
+<IfModule mod_proxy_fcgi.c>
+CGIPassAuth On
+</IfModule>
+# END TPS analytics Authorization passthrough

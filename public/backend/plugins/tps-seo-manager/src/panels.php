@@ -591,12 +591,8 @@ function tpsSeoTabRegistro(TpsSeoManager $m, TpsSeoReport $r, array $p, string $
 /** Azioni operative: parole chiave. */
 function tpsSeoKwAdd(TpsSeoManager $m, array $post, array $user): array
 {
-    $target = trim((string)($post['target'] ?? ''));
-    if ($target !== '') {
-        if (str_starts_with($target, 'http')) { if (!str_starts_with($target, $m->base() . '/')) throw new InvalidArgumentException('La pagina obiettivo deve essere del sito.'); $target = (string)parse_url($target, PHP_URL_PATH); }
-        if (!preg_match('#^/[^\s<>"]{0,398}$#u', $target)) throw new InvalidArgumentException('Pagina obiettivo non valida: scrivi il percorso, es. /ricette/…/');
-    }
-    $list = array_slice(array_values(array_unique(array_filter(array_map(fn($k) => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $k))), preg_split('/\R/u', (string)($post['keywords'] ?? ''))), fn($k) => $k !== '' && mb_strlen($k) <= 150))), 0, 50);
+    $target = $m->normalizeTarget((string)($post['target'] ?? ''));
+    $list = array_slice(array_values(array_unique(array_filter(array_map(fn($k) => TpsSeoManager::normalizeKeyword($k), preg_split('/\R/u', (string)($post['keywords'] ?? ''))), fn($k) => $k !== ''))), 0, 50);
     if (!$list) throw new InvalidArgumentException('Nessuna parola chiave.');
     $n = 0;
     foreach ($list as $k) if ($m->db->insertNew('keywords', ['keyword' => $k, 'target' => $target, 'created_at' => $m->now(), 'created_by' => mb_substr((string)$user['username'], 0, 80)])) $n++;
@@ -629,6 +625,52 @@ function tpsSeoProvider(string $id, string $name, string $tone, string $state, s
     if ($last) $h .= '<p class="seo-last seo-last-' . ($last['ok'] ? 'ok' : 'err') . '" role="status"><strong>Ultimo tentativo</strong> (' . TpsSeoUi::e(substr((string)$last['at'], 11, 5)) . ' UTC): ' . TpsSeoUi::e((string)$last['msg']) . '</p>';
     return $h . $body . '</div></details>';
 }
+
+/** Carica TpsAnalyticsApi dal Core: in produzione backend/analytics-api-core.php, nel repository backend/ alla radice. */
+function tpsSeoAnalyticsApiCore(): bool
+{
+    if (class_exists('TpsAnalyticsApi', false)) return true;
+    foreach ([dirname(__DIR__, 3) . '/analytics-api-core.php', dirname(__DIR__, 4) . '/backend/analytics-api-core.php'] as $f) {
+        if (is_file($f)) { require_once $f; return class_exists('TpsAnalyticsApi', false); }
+    }
+    return false;
+}
+
+/** Cartella privata dell'ambiente, la stessa letta dall'endpoint backend/analytics-api.php. */
+function tpsSeoAnalyticsPrivateDir(TpsSeoManager $m): string
+{
+    if (defined('WEB_CORE_ENVIRONMENT') && function_exists('webCorePrivateDir')) {
+        try { return webCorePrivateDir(WEB_CORE_ENVIRONMENT); } catch (Throwable) {}
+    }
+    // dataDir = <privata>/plugin-data/tps-seo-manager
+    return dirname($m->dataDir, 2);
+}
+
+/** @return list<array{id:string,sha256:string,created_at:string}>|null null se il Core API non è disponibile */
+function tpsSeoAnalyticsKeys(TpsSeoManager $m): ?array
+{
+    if (!tpsSeoAnalyticsApiCore()) return null;
+    return TpsAnalyticsApi::loadKeys(tpsSeoAnalyticsPrivateDir($m));
+}
+
+/**
+ * Chiave appena generata, in chiaro solo in sessione server-side per 10 minuti.
+ * Non sta nel notice generico del Core (in cima alla pagina, consumato al primo
+ * render: fuori vista dal form in fondo e perso al refresh): viene renderizzata
+ * dentro il riquadro finché Antonio non la chiude o scade il TTL. Mai in URL,
+ * log, last-actions.json o audit; al logout la sessione viene distrutta.
+ */
+function tpsSeoAnalyticsKeyOnce(): ?string
+{
+    $slot = $_SESSION['seo_analytics_key_once'] ?? null;
+    if (!is_array($slot) || !is_string($slot['key'] ?? null)) return null;
+    if ((int)($slot['expires'] ?? 0) < time()) {
+        unset($_SESSION['seo_analytics_key_once']);
+        return null;
+    }
+    return $slot['key'];
+}
+
 
 function tpsSeoTechnical(TpsSeoManager $m): string
 {
@@ -665,6 +707,55 @@ function tpsSeoTechnical(TpsSeoManager $m): string
     $remove = static fn(string $name, string $label): string => tpsSeoTechForm('seo_secret_remove', '<input type="hidden" name="name" value="' . $name . '">', $label, true);
 
     $h = TpsSeoUi::css() . '<div class="seo"><h2>SEO Manager</h2><p>Raccoglie i dati per le sezioni <strong>Analytics</strong> e <strong>SEO</strong> del pannello operativo. Apri una fonte per vederne le impostazioni. Lavori automatici: log del server ogni ora, tutte le altre fonti ogni notte (PageSpeed una volta a settimana).</p><div class="seo-provs">';
+
+    // API di lettura per gli agenti (Muse, Claude): chiave Bearer gestita qui, senza terminale.
+    $apiKeys = tpsSeoAnalyticsKeys($m);
+    if ($apiKeys === null) {
+        $h .= tpsSeoProvider('analytics-api', 'API di lettura per gli agenti (Muse, Claude)', 'err', 'non disponibile',
+            'endpoint backend/analytics-api.php non trovato',
+            '<p class="seo-steps">Il file del Core <code>backend/analytics-api-core.php</code> non è raggiungibile da questo pannello: pubblica di nuovo il sito o verifica l\'installazione.</p>',
+            true, null);
+    } else {
+        $apiBody = '<p class="seo-steps">Endpoint in sola lettura <code>/backend/analytics-api.php</code> sui dati Analytics/SEO già raccolti, per gli agenti AI (Muse, Claude). '
+            . 'La chiave si genera qui: compare in questo riquadro e va copiata subito nel flusso sicuro dell\'agente (connettore Muse o segreto dell\'ambiente di Claude), mai in chat, email o repository. '
+            . 'Resta visibile per 10 minuti o finché non la chiudi; sul server resta solo l\'hash. Generarne una nuova ruota la chiave: la precedente resta valida come seconda chiave finché non revochi o ruoti di nuovo.</p>';
+        $onceKey = tpsSeoAnalyticsKeyOnce();
+        if ($onceKey !== null) {
+            // Campo a tutta larghezza con la chiave intera visibile (a capo, senza
+            // scorrimento orizzontale) e copia con fallback. Stili e script stanno
+            // negli asset del plugin (assets/seo.css, assets/seo-key.js): la CSP
+            // del pannello (style-src/script-src 'self') blocca inline, ed e' per
+            // questo che campo e pulsante copia non funzionavano (20/12/2026).
+            $keyJs = dirname(__DIR__) . '/assets/seo-key.js';
+            $keyJsV = is_file($keyJs) ? substr(hash_file('sha256', $keyJs), 0, 10) : '0';
+            $apiBody .= '<div class="seo-key-once" role="alert"><p><strong>Chiave API da copiare ora</strong> — incollala nel flusso sicuro dell\'agente (connettore Muse o segreto dell\'ambiente di Claude), poi chiudi questo avviso. '
+                . 'Se ricarichi la pagina resta visibile per 10 minuti dalla generazione.</p>'
+                . '<label class="seo-key-label">Chiave API'
+                . '<textarea class="seo-key-value" readonly rows="3" spellcheck="false" autocomplete="off">'
+                . TpsSeoUi::e($onceKey) . '</textarea></label>'
+                . '<p class="seo-key-actions">'
+                . '<button type="button" class="seo-key-copy">Copia la chiave</button>'
+                . '<span class="seo-key-copy-status" role="status" aria-live="polite"></span></p>'
+                . '<script defer src="./?plugin_asset=tps-seo-manager/seo-key.js&amp;v=' . $keyJsV . '"></script>'
+                . tpsSeoTechForm('seo_analytics_key_dismiss', '', 'Ho copiato la chiave, chiudi', false)
+                . '</div>';
+        }
+        if ($apiKeys !== []) {
+            $apiBody .= '<ul class="seo-steps">' . implode('', array_map(
+                fn($k, $i) => '<li>Chiave ' . ($i === 0 ? 'corrente' : 'precedente') . ' · ID chiave (non è la chiave) <code>' . TpsSeoUi::e($k['id']) . '</code> · creata ' . TpsSeoUi::e($k['created_at']) . '</li>',
+                $apiKeys, array_keys($apiKeys))) . '</ul>';
+        }
+        $apiBody .= tpsSeoTechForm('seo_analytics_key_generate', '', $apiKeys === [] ? 'Genera la chiave API' : 'Ruota la chiave API', true);
+        if ($apiKeys !== []) {
+            $apiBody .= tpsSeoTechForm('seo_analytics_key_revoke',
+                '<label><input type="checkbox" name="confirm" value="yes" required> Confermo: revoca tutte le chiavi, gli agenti non potranno più leggere i dati finché non ne genero una nuova</label>',
+                'Revoca le chiavi API', true);
+        }
+        $h .= tpsSeoProvider('analytics-api', 'API di lettura per gli agenti (Muse, Claude)', $apiKeys === [] ? 'warn' : 'ok',
+            $apiKeys === [] ? 'chiave non generata' : count($apiKeys) . ' chiave/i attiva/e',
+            $apiKeys === [] ? 'genera la chiave per collegare gli agenti ai dati' : 'ID chiave corrente (non è la chiave) ' . TpsSeoUi::e($apiKeys[0]['id']) . ' · creata ' . TpsSeoUi::e($apiKeys[0]['created_at']),
+            $apiBody, $apiKeys === [] || tpsSeoAnalyticsKeyOnce() !== null, null);
+    }
 
     // Audit giornaliero (0.6.0)
     $aud = $m->readJson('audit-state.json');
@@ -839,6 +930,36 @@ function tpsSeoTechDo(TpsSeoManager $m, string $action, array $post): string
         case 'seo_gsc_remove':
             $m->removeGscKey();
             return 'Search Console scollegato. I dati già scaricati restano.';
+        case 'seo_analytics_key_generate':
+            // La chiave in chiaro va nello slot di sessione dedicato (TTL 10 minuti,
+            // renderizzato nel riquadro), NON nel messaggio di ritorno: quello finisce
+            // nel notice generico del Core in cima alla pagina, consumato al primo
+            // render e fuori vista dal form. Mai in last-actions.json, log, URL o
+            // audit. Sul server resta solo l'hash, come da CLI.
+            try {
+                if (!tpsSeoAnalyticsApiCore()) return 'Non riuscita: endpoint API non disponibile su questo sito.';
+                $dir = tpsSeoAnalyticsPrivateDir($m);
+                $keys = TpsAnalyticsApi::loadKeys($dir);
+                $key = TpsAnalyticsApi::generateKey();
+                $new = ['id' => bin2hex(random_bytes(4)), 'sha256' => hash('sha256', $key),
+                    'created_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Rome')))->format(DATE_ATOM)];
+                TpsAnalyticsApi::saveKeys($dir, array_slice([$new, ...$keys], 0, 2));
+                $_SESSION['seo_analytics_key_once'] = ['key' => $key, 'expires' => time() + 600];
+                return 'Chiave API generata: la trovi nel riquadro «API di lettura per gli agenti (Muse, Claude)», campo «Chiave API da copiare ora». Copiala nel flusso sicuro dell\'agente (connettore Muse o segreto dell\'ambiente di Claude) entro 10 minuti; non va incollata in chat, email o repository.'
+                    . ($keys !== [] ? ' La chiave precedente resta valida come seconda chiave finché non la revochi o ruoti di nuovo.' : '');
+            } catch (Throwable $e) { return 'Non riuscita: ' . mb_substr($e->getMessage(), 0, 300); }
+        case 'seo_analytics_key_dismiss':
+            unset($_SESSION['seo_analytics_key_once']);
+            return 'Avviso chiave chiuso. La chiave resta valida; se non l\'hai copiata, ruotala per generarne una nuova.';
+        case 'seo_analytics_key_revoke':
+            if (($post['confirm'] ?? '') !== 'yes') return 'Revoca non confermata.';
+            try {
+                if (!tpsSeoAnalyticsApiCore()) return 'Non riuscita: endpoint API non disponibile su questo sito.';
+                $file = TpsAnalyticsApi::keyFile(tpsSeoAnalyticsPrivateDir($m));
+                if (is_file($file) && !unlink($file)) return 'Non riuscita: revoca non completata.';
+                unset($_SESSION['seo_analytics_key_once']);
+                return 'Chiavi API revocate. L\'endpoint risponde 503 not_configured finché non generi una nuova chiave.';
+            } catch (Throwable $e) { return 'Non riuscita: ' . mb_substr($e->getMessage(), 0, 300); }
         case 'seo_settings':
             try { $m->saveSettings(array_intersect_key($post, TpsSeoManager::DEFAULTS)); return 'Impostazioni salvate.'; }
             catch (Throwable $e) { return 'Non salvate: ' . $e->getMessage(); }
