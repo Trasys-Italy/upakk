@@ -420,6 +420,19 @@ foreach ([[[], '/a/'], [['x'], 'https://altro.test/a/'], [['x'], 'senza-barra']]
     $bad = false; try { ($kwSvc['track'])($k, $t, 'claude'); } catch (InvalidArgumentException) { $bad = true; }
     sok($bad, 'track rifiutato: ' . json_encode([$k, $t]));
 }
+// Dentro una transazione altrui il costruttore non esegue DDL (MySQL farebbe un commit implicito: incidente 22/12/2026)
+$txDir = sys_get_temp_dir() . '/seo-tx-' . bin2hex(random_bytes(4));
+$txPdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$txT = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
+TpsSeoDb::migrate1($txPdo, $txT);
+$txPdo->beginTransaction();
+$txM = new TpsSeoManager(new TpsSeoDb($txPdo, $txT), $txDir, __DIR__ . '/..');
+sok($txPdo->inTransaction() && !is_file($txDir . '/schema-2') && !is_file($txDir . '/schema-4'), 'in transazione: nessuno schema creato');
+sok($txM->trackKeywords(['parola in transazione'], '/x/', 'claude')['added'] === ['parola in transazione'], 'in transazione: track funziona con lo schema 1');
+$txPdo->commit();
+new TpsSeoManager(new TpsSeoDb($txPdo, $txT), $txDir, __DIR__ . '/..');
+sok(is_file($txDir . '/schema-4'), 'fuori transazione: schemi creati');
+
 // seconda esecuzione dell'entrypoint
 $r->update('tps-seo-manager'); sok($rt()->boot() === [], 'seconda esecuzione');
 

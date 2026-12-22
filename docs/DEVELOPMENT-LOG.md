@@ -1104,3 +1104,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Limite trovato: la CI prova le richieste sui Markdown del repository, che non contengono i contenuti creati solo nell'editor (es. turdilli, Scolacium, articoli Calabria): `seo` e `save` su quelle pagine falliscono in CI anche se esistono in produzione; `track` e `observe` no. Proposta: far provare la CI sull'export di produzione.
 - Test in locale: `check-content-requests.php` verde (con la dashboard SEO di prova), build vetrina production e `check-seo.mjs` verdi, titoli nuovi presenti in `dist/`.
 - Unito dopo il deploy di #165 e #166 su staging e www.upakk.com (22/12/2026). Aggiunto «tardiddi» (nome a Cirò, indicato dal titolare) alle parole dei turdilli. Da valutare dal 04/01/2027.
+
+## 2026-12-22 — Claude (chat Skills e SEO) — Incidente: richiesta del lotto 1 SEO finita con «There is no active transaction»
+
+- Base: `main` @ `2d8be0e`, branch `fix/track-transazione`.
+- Cosa è successo: il workflow «Contenuti - richieste all'editor» (run 51004463994) ha applicato `20261221-2300-seo-recupero-lotto1.json` con il SEO Manager appena aggiornato. Al primo `track` il servizio ha costruito il SEO Manager, che ha creato la tabella `server_errors` (schema 4, arrivato con 0.6.2, #164). Su MySQL il CREATE TABLE fa un commit implicito: le operazioni 0–12 (observe e 3 `seo`) sono state salvate, le successive sono andate in autocommit e il commit finale è fallito. Il file è rimasto in `content-requests/`, nessuna pubblicazione partita, nessun export scritto.
+- Correzione (Core + plugin): `content-run.php` risolve i servizi dei plugin prima della transazione; il SEO Manager 0.6.4 → **0.6.5** non esegue DDL dentro una transazione aperta; `TpsContentStore::tx()` segnala in chiaro una transazione chiusa da un commit implicito invece di «There is no active transaction».
+- Test: nuovi casi in PluginTest del SEO Manager (nessuno schema creato in transazione, track funzionante) e in `tests/content-cli.php`; `scripts/test-php.sh` verde.
+- Contenuto: la richiesta del lotto 1 va riapplicata **senza le `observe`** (già salvate): `seo` è idempotente e `track` segnala «già seguite» per quanto già scritto. PR separata.
