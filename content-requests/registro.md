@@ -154,3 +154,66 @@
   - op 31 observe ricette/turdilli-calabresi [en]: id 35
   - op 32 observe ricette/turdilli-calabresi [en]: id 36
   - op 33 observe ricette/crocette-di-fichi-secchi [it]: id 37
+- 2026-12-23T06:58:18Z · `20261221-2300-seo-recupero-lotto1.json` · claude — Recupero SEO lotto 1 (21/12/2026, autorizzazione del titolare): parole chiave da seguire per tutte le pagine pubblicate (operazione track, dati Search Console 18/09-18/12 e intento della pagina) e parola principale nel titolo di 3 pagine non modificate negli ultimi 14 giorni (lagane e ceci, mostaccioli, 'nduja IT). Escluse dai cambi le 6 pagine ritoccate da SEO Autopilot oggi e le pagine recenti. Da valutare dal 04/01/2027.
+  - op 0 observe ricette/lagane-e-ceci [it]: id 48
+  - op 1 observe ricette/lagane-e-ceci [it]: id 49
+  - op 2 seo ricette/lagane-e-ceci: unchanged
+  - op 3 observe ricette/lagane-e-ceci [it]: id 50
+  - op 4 observe ricette/lagane-e-ceci [it]: id 51
+  - op 5 observe ricette/mostaccioli-calabresi [it]: id 52
+  - op 6 observe ricette/mostaccioli-calabresi [it]: id 53
+  - op 7 seo ricette/mostaccioli-calabresi: unchanged
+  - op 8 observe ricette/mostaccioli-calabresi [it]: id 54
+  - op 9 observe dispensa/nduja [it]: id 55
+  - op 10 observe dispensa/nduja [it]: id 56
+  - op 11 seo dispensa/nduja: unchanged
+  - op 12 observe dispensa/nduja [it]: id 57
+  - op 13 track ricette/turdilli-calabresi: 0 aggiunte, 0 collegate alla pagina, 5 già seguite
+  - op 14 track ricette/crocette-di-fichi-secchi: 0 aggiunte, 0 collegate alla pagina, 4 già seguite
+  - op 15 track ricette/lagane-e-ceci: 0 aggiunte, 0 collegate alla pagina, 4 già seguite
+  - op 16 track ricette/pasta-e-fagioli: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 17 track ricette/mostaccioli-calabresi: 0 aggiunte, 0 collegate alla pagina, 4 già seguite
+  - op 18 track ricette/baccala-alla-calabrese: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 19 track ricette/fileja-alla-nduja: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 20 track ricette/frisa-calabrese: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 21 track ricette/macco-di-fave: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 22 track ricette/millecosedde: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 23 track ricette/pasta-ca-muddica: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 24 track ricette/riso-e-lenticchie: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 25 track ricette/taralli-al-finocchietto: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 26 track ricette/zuppa-di-castagne-e-fagioli: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 27 track dispensa/nduja: 0 aggiunte, 0 collegate alla pagina, 4 già seguite
+  - op 28 track dispensa/peperoncino: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 29 track dispensa/cipolla-di-tropea: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 30 track dispensa/liquirizia: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 31 track dispensa/olio-evo: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 32 track dispensa/fagioli: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 33 track dispensa/ceci-cicerchie-lenticchie: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 34 track dispensa/fave: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 35 track dispensa/fichi-secchi: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 36 track dispensa/finocchietto: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 37 track dispensa/frese: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 38 track dispensa/origano: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 39 track dispensa/pasta-calabrese: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 40 track dispensa/conserve-di-mare: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 41 track calabria/tradizioni-calabresi: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 42 track calabria/piatti-tipici-calabresi: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 43 track calabria/prodotti-tipici-calabresi: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 44 track calabria/storia-della-calabria: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 45 track calabria/lingue-minoritarie-calabria: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 46 track calabria/emigrazione-calabrese: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 47 track calabria/trasferirsi-in-calabria: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 48 track calabria/zampogna-novena-di-natale: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 49 track calabria/strina-canto-di-capodanno: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 50 track calabria/ciro-krimisa-punta-alice: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 51 track calabria/ritrovare-le-radici-in-calabria: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 52 track calabria/scolacium-parco-archeologico: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 53 track /en/recipes/turdilli-calabresi/: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 54 track /en/pantry/calabrian-chilli/: 0 aggiunte, 0 collegate alla pagina, 3 già seguite
+  - op 55 track /en/pantry/nduja/: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 56 track /en/calabria/typical-calabrian-dishes/: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+  - op 57 track /pl/spizarnia/peperoncino/: 0 aggiunte, 0 collegate alla pagina, 2 già seguite
+- 2026-12-23T06:59:12Z · `20261223-0800-vigilia-di-natale-in-calabria.json` · claude — Mercoledì 23/12/2026: tradizioni calabresi — la cena della Vigilia di Natale (le tredici cose), IT/EN/PL
+  - op 0 save calabria/vigilia-di-natale-in-calabria: created
+  - op 1 translation calabria/vigilia-di-natale-in-calabria [en]: created
+  - op 2 translation calabria/vigilia-di-natale-in-calabria [pl]: created
