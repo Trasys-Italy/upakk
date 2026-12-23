@@ -1104,3 +1104,12 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Limite trovato: la CI prova le richieste sui Markdown del repository, che non contengono i contenuti creati solo nell'editor (es. turdilli, Scolacium, articoli Calabria): `seo` e `save` su quelle pagine falliscono in CI anche se esistono in produzione; `track` e `observe` no. Proposta: far provare la CI sull'export di produzione.
 - Test in locale: `check-content-requests.php` verde (con la dashboard SEO di prova), build vetrina production e `check-seo.mjs` verdi, titoli nuovi presenti in `dist/`.
 - Unito dopo il deploy di #165 e #166 su staging e www.upakk.com (22/12/2026). Aggiunto «tardiddi» (nome a Cirò, indicato dal titolare) alle parole dei turdilli. Da valutare dal 04/01/2027.
+
+## 2026-12-23 — Claude (contenuti programmati) — Mercoledì: la cena della Vigilia di Natale in Calabria
+
+- Base: `main` @ `2d8be0e7`, branch `contenuti/2026-12-23-vigilia-di-natale-in-calabria`.
+- Solo contenuto: richiesta `content-requests/20261223-0800-vigilia-di-natale-in-calabria.json` (`save` calabria/vigilia-di-natale-in-calabria, sezione tradizioni, + traduzioni EN e PL). Nessuna modifica a codice, Core, plugin o configurazioni.
+- Fonti: ANSA 24/12/2018 (Accademia delle tradizioni enogastronomiche di Calabria), Vito Teti su Doppiozero (12/12/2018), R. Gramigna, *Semiotica del Natale* (Università di Torino, 2020), Gambero Rosso (21/12/2025), LaC News24 (22/12/2022), Linkiesta (16/12/2021). Elenco con i link nella PR.
+- Foto `baccala`, già presente nel manifesto.
+- Niente operazione `track`: la richiesta `20261221-2300-seo-recupero-lotto1.json` è ferma sul server per l'errore «There is no active transaction» (DDL di SEO Manager dentro la transazione, correzione nella PR #168 ancora aperta). Le parole chiave della pagina si aggiungono con una richiesta `track` dopo il merge di #168.
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
