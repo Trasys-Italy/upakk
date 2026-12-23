@@ -176,6 +176,7 @@ Attività residue TPS: confronto commit per commit con `Trasys-it/fotovoltaico-p
 | 16/12/2026 | calabria (tradizioni, mercoledì) | strina-canto-di-capodanno | #145 |
 | 18/12/2026 | ricette (venerdì) | pitta-mpigliata | #154 |
 | 20/12/2026 | calabria (luoghi, domenica) | scolacium-parco-archeologico | #159 |
+| 23/12/2026 | calabria (tradizioni, mercoledì) | vigilia-di-natale-in-calabria | #169 |
 
 ## Newsletter
 

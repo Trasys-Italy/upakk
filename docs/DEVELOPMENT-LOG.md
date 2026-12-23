@@ -1113,3 +1113,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Foto `baccala`, già presente nel manifesto.
 - Niente operazione `track`: la richiesta `20261221-2300-seo-recupero-lotto1.json` è ferma sul server per l'errore «There is no active transaction» (DDL di SEO Manager dentro la transazione, correzione nella PR #168 ancora aperta). Le parole chiave della pagina si aggiungono con una richiesta `track` dopo il merge di #168.
 - Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
+
+## 2026-12-23 — Claude (contenuti programmati) — Vigilia di Natale pubblicata (#169)
+
+- Richiesta applicata dal workflow «Contenuti - richieste all'editor» (run 51270855477): `save` e traduzioni EN/PL create. Nello stesso giro è passata anche `20261221-2300-seo-recupero-lotto1.json`, quindi la nota sull'operazione `track` bloccata nella voce precedente non vale più.
+- «Pubblica sito vetrina (www.upakk.com)» riuscito (run 51271230451, backup verificato su Google Drive, pagine nuove IT/EN/PL nel build). «Deploy staging» (run 51271227645) riuscito al secondo tentativo: il primo si era fermato per un timeout di rete verso cPanel.
+- HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
+- Prossimo punto: aggiungere le parole chiave della pagina con una richiesta `track` (skill `tps-seo-base`).
