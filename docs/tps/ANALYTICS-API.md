@@ -15,7 +15,15 @@ sulle tabelle dati.
 
 ## Autenticazione
 
-Chiave Bearer singola. Lato server si conserva solo l'hash SHA-256 in
+Chiave singola, trasportata in uno di due header equivalenti:
+`Authorization: Bearer <chiave>` oppure `X-TPS-Analytics-Key: <chiave>`.
+Il secondo trasporto serve sugli hosting dove `Authorization` non arriva a
+PHP nonostante il passthrough in `backend/.htaccess` (verificato su Trasys il
+25/12/2026: richieste nei log e PHP eseguito, chiave valida respinta 401 sia
+da Muse sia da curl del titolare, nessun errore in cPanel). Se entrambi gli
+header sono presenti devono portare la stessa chiave valida; un header
+presente ma malformato respinge la richiesta. Mai chiave in query string.
+Lato server si conserva solo l'hash SHA-256 in
 `analytics-api.json` nella cartella privata dell'ambiente (0600, fuori dal
 webroot, fuori dalla radice del sito).
 
@@ -87,6 +95,10 @@ curl -s -H "Authorization: Bearer $TPS_ANALYTICS_KEY" \
 
 curl -s -H "Authorization: Bearer $TPS_ANALYTICS_KEY" \
   "https://www.upakk.com/backend/analytics-api.php?route=gsc-summary&from=2026-11-21&to=2026-12-18&compare=previous"
+
+# Trasporto alternativo, stessa chiave, dove Authorization non arriva a PHP:
+curl -s -H "X-TPS-Analytics-Key: $TPS_ANALYTICS_KEY" \
+  "https://www.upakk.com/backend/analytics-api.php?route=status"
 ```
 
 ## Pubblicazione
@@ -96,7 +108,9 @@ Su cPanel PHP-FPM/CGI Apache scarta l'header `Authorization` prima di PHP
 marcato di passthrough (`SetEnvIf` + `RewriteRule E=HTTP_AUTHORIZATION` +
 `CGIPassAuth`) insieme alle regole già presenti nel file. L'endpoint legge
 `HTTP_AUTHORIZATION`, `REDIRECT_HTTP_AUTHORIZATION` e gli header grezzi
-(`getallheaders`/`apache_request_headers`).
+(`getallheaders`/`apache_request_headers`). Dove il passthrough non basta
+(Trasys, 25/12/2026) si usa l'header `X-TPS-Analytics-Key`, letto da
+`HTTP_X_TPS_ANALYTICS_KEY` o dagli header grezzi, con la stessa chiave.
 
 Il deploy dello staging e `scripts/release-package.sh` ("Pubblica sito vetrina", prima installazione)
 copiano `backend/` per intero (il `.htaccess` del backend incluso: l'esclusione `/.htaccess` vale solo per la radice)
