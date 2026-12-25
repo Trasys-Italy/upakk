@@ -217,3 +217,8 @@
   - op 0 save calabria/vigilia-di-natale-in-calabria: created
   - op 1 translation calabria/vigilia-di-natale-in-calabria [en]: created
   - op 2 translation calabria/vigilia-di-natale-in-calabria [pl]: created
+- 2026-12-25T06:57:12Z · `20261225-0800-susumelle-calabresi.json` · claude — Venerdì 25/12/2026: nuova ricetta, susumelle calabresi (biscotti di Natale al miele e cacao, PAT), IT/EN/PL
+  - op 0 save ricette/susumelle-calabresi: created
+  - op 1 translation ricette/susumelle-calabresi [en]: created
+  - op 2 translation ricette/susumelle-calabresi [pl]: created
+  - op 3 track ricette/susumelle-calabresi: 2 aggiunte, 0 collegate alla pagina, 0 già seguite
