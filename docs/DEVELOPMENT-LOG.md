@@ -1128,3 +1128,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Fonti: ARSAC, opuscolo DOP IGP PAT della Calabria (voce «Susumelle» tra i prodotti della pasticceria); Tempostretto (susumelle reggine, glassa di zucchero nella tradizione più antica); Officina della Terra (nomi locali, periodo da fine novembre all'Epifania, ruolo del miele); monteporo-spilinga.it (province di Vibo, Reggio e Catanzaro, vino cotto, glassa al cioccolato o di zucchero, conservazione). Etimologia del nome non riportata: le fonti non concordano.
 - Foto `mostaccioli`, già presente nel manifesto: nessuna foto delle susumelle verificabile su Wikimedia Commons da questa sessione.
 - Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
+
+## 2026-12-25 — Claude (contenuti programmati) — susumelle calabresi pubblicate (#171)
+
+- Richiesta applicata dal workflow «Contenuti - richieste all'editor» (run 51743292686): `save`, traduzioni EN/PL create e 2 parole chiave aggiunte alla dashboard SEO (`track`).
+- «Pubblica sito vetrina (www.upakk.com)» riuscito (run 51743426791, backup verificato su Google Drive, pagine nuove IT/EN/PL nel build, controlli HTTP 200 del workflow). «Deploy staging» riuscito (run 51743292675).
+- La pagina non è stata aperta da questa sessione: la rete della sessione non raggiunge www.upakk.com. Da controllare a vista.
+- HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
