@@ -1120,3 +1120,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - «Pubblica sito vetrina (www.upakk.com)» riuscito (run 51271230451, backup verificato su Google Drive, pagine nuove IT/EN/PL nel build). «Deploy staging» (run 51271227645) riuscito al secondo tentativo: il primo si era fermato per un timeout di rete verso cPanel.
 - HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
 - Prossimo punto: aggiungere le parole chiave della pagina con una richiesta `track` (skill `tps-seo-base`).
+
+## 2026-12-25 — Claude (contenuti programmati) — ricetta del venerdì: susumelle calabresi
+
+- Solo contenuto: richiesta `content-requests/20261225-0800-susumelle-calabresi.json` (`save` ricette/susumelle-calabresi + traduzioni EN e PL + `track` di «susumelle calabresi» e «susumelle ricetta» su `/ricette/susumelle-calabresi/`). Nessuna modifica a codice, Core, plugin o configurazioni.
+- Ricetta senza uova, burro e latte: solo ingredienti a lunga conservazione; in `da_casa` solo acqua tiepida.
+- Fonti: ARSAC, opuscolo DOP IGP PAT della Calabria (voce «Susumelle» tra i prodotti della pasticceria); Tempostretto (susumelle reggine, glassa di zucchero nella tradizione più antica); Officina della Terra (nomi locali, periodo da fine novembre all'Epifania, ruolo del miele); monteporo-spilinga.it (province di Vibo, Reggio e Catanzaro, vino cotto, glassa al cioccolato o di zucchero, conservazione). Etimologia del nome non riportata: le fonti non concordano.
+- Foto `mostaccioli`, già presente nel manifesto: nessuna foto delle susumelle verificabile su Wikimedia Commons da questa sessione.
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
