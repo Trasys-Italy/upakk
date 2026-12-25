@@ -1,6 +1,11 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 21/12/2026 (operazione `track`, SEO Manager 0.6.3). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 25/12/2026 (API analytics: header personalizzato). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+
+## API analytics: header personalizzato X-TPS-Analytics-Key — 25/12/2026
+- **Diagnosi su Trasys**: chiave valida appena generata e copiata col pulsante respinta 401 sia da Muse sia da curl del titolare; log cPanel letti in sola lettura: nessun errore recente, nessun pannello BitNinja/WAF/ModSecurity, richieste a `/backend/analytics-api.php?route=status` presenti nel log accessi con risposte da 61 byte ed esecuzioni ea-php84 negli stessi minuti. L'header `Authorization` non arriva a PHP su quell'hosting nonostante il passthrough in `backend/.htaccess`.
+- **Fatto (branch `fix/analytics-api-custom-header`, da `main` `2a86d5e3`)**: stessa chiave accettata anche in `X-TPS-Analytics-Key`, stesso hash e stessi limiti; `Bearer` invariato; header presenti entrambi devono coincidere, header malformato respinge. File: `backend/analytics-api-core.php`, `backend/analytics-api.php`, `tests/analytics-api.php`, `docs/tps/ANALYTICS-API.md`.
+- **Prossimo punto di ripartenza**: PR nel master e CI verde, approvazione del titolare, merge; poi propagazione a Trasys con PR separata e ok prima del merge che pubblica, rotazione della chiave parzialmente esposta in chat il 25/12, nuovo connettore Muse con header personalizzato e verifica `status`/`keywords`/`gsc-summary`.
 
 ## SEO di base delle pagine e operazione `track` (chat Skills e SEO) — 21/12/2026
 - **Fatto (branch `feature/seo-track-keywords`, PR da unire dopo CI verde)**: operazione `track` delle richieste all'editor → servizio `seo.keywords` del SEO Manager 0.6.3. Ogni pagina nuova porta le sue parole chiave nella dashboard SEO (sezione SEO → Parole chiave), autore `claude`.

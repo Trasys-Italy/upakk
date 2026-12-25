@@ -86,6 +86,27 @@ $auth = 'Bearer ' . $key2;
 $res = $api->handle('GET', ['route' => 'status'], 'Bearer ' . $key, '203.0.113.3', $now);
 apiCheck($res['code'] === 200, 'chiave precedente valida dopo rotazione');
 
+// Header personalizzato X-TPS-Analytics-Key: stessa chiave, trasporto alternativo
+// dove Authorization non arriva a PHP (Trasys, 25/12/2026).
+$res = $api->handle('GET', ['route' => 'status'], null, '203.0.113.3', $now, $key2);
+apiCheck($res['code'] === 200, 'header personalizzato con chiave valida');
+$res = $api->handle('GET', ['route' => 'status'], null, '203.0.113.3', $now, $key);
+apiCheck($res['code'] === 200, 'header personalizzato con chiave precedente dopo rotazione');
+$res = $api->handle('GET', ['route' => 'status'], $auth, '203.0.113.3', $now, $key2);
+apiCheck($res['code'] === 200, 'entrambi gli header con la stessa chiave');
+$res = $api->handle('GET', ['route' => 'status'], null, '203.0.113.2', $now, str_repeat('x', 40));
+apiCheck($res['code'] === 401, 'header personalizzato con chiave errata');
+$res = $api->handle('GET', ['route' => 'status'], $auth, '203.0.113.2', $now, $key);
+apiCheck($res['code'] === 401, 'header discordanti respinti anche se entrambi validi');
+$res = $api->handle('GET', ['route' => 'status'], 'Basic abc', '203.0.113.2', $now, $key2);
+apiCheck($res['code'] === 401, 'Authorization malformato respinto anche con header personalizzato valido');
+$res = $api->handle('GET', ['route' => 'status'], $auth, '203.0.113.2', $now, 'corta');
+apiCheck($res['code'] === 401, 'header personalizzato malformato respinto anche con Bearer valido');
+// Recupero header da $_SERVER e dagli header grezzi, nome case-insensitive.
+apiCheck(TpsAnalyticsApi::apiKeyHeader(['HTTP_X_TPS_ANALYTICS_KEY' => ' ' . $key2 . ' ']) === $key2, 'apiKeyHeader da $_SERVER');
+apiCheck(TpsAnalyticsApi::apiKeyHeader([], ['x-tps-analytics-key' => $key2]) === $key2, 'apiKeyHeader da header grezzi');
+apiCheck(TpsAnalyticsApi::apiKeyHeader([], []) === '', 'apiKeyHeader assente');
+
 // Status: fonti, freschezza, GA4 non configurato.
 $res = $api->handle('GET', ['route' => 'status'], $auth, '203.0.113.3', $now);
 apiCheck($res['code'] === 200 && $res['body']['data_status'] === 'complete', 'status ok');
