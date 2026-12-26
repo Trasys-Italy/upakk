@@ -26,7 +26,7 @@ function roleCatalog():array{return [
 function roleAllows(string $role,string $permission):bool{return in_array($permission,roleCatalog()[$role][1]??[],true);}
 function backendSectionPermission(string $section):?string{return [
  'home'=>'dashboard.view','profile'=>'profile.self','users'=>'users.directory','smtp'=>'smtp.manage','backup'=>'backup.manage','plugins'=>'plugins.manage','staging'=>'staging.manage','updates'=>'updates.manage','security'=>'security.manage','settings'=>'settings.technical',
- 'posts'=>'posts.manage','pages'=>'pages.manage','media'=>'media.manage','seo'=>'seo.manage','analytics'=>'analytics.view','newsletter'=>'newsletter.manage','social'=>'social.compose','crm'=>'crm.view','ai'=>'ai.manage','commerce'=>'commerce.manage','logistics'=>'logistics.manage','products'=>'catalog.manage','stock'=>'stock.manage','promote'=>'content.promote'
+ 'posts'=>'posts.manage','review'=>'posts.review','pages'=>'pages.manage','media'=>'media.manage','seo'=>'seo.manage','analytics'=>'analytics.view','newsletter'=>'newsletter.manage','social'=>'social.compose','crm'=>'crm.view','ai'=>'ai.manage','commerce'=>'commerce.manage','logistics'=>'logistics.manage','products'=>'catalog.manage','stock'=>'stock.manage','promote'=>'content.promote'
  ][$section]??null;}
 /** Sezione del pannello tecnico consentita: sezioni del Core per permesso; sezioni dei plugin attivi (p-<plugin>-<id>) con il permesso del plugin. */
 function backendSectionAllowed(string $role,mixed $section,?object $runtime):bool{
@@ -38,7 +38,7 @@ function backendSectionAllowed(string $role,mixed $section,?object $runtime):boo
 }
 /** Sezioni del pannello operativo: la redazione si apre con qualsiasi permesso editoriale (editor del Core, regole TPS v1.2). */
 function operationalSectionAllowed(string $role,string $section):bool{
- $any=['posts'=>['posts.manage','posts.publish','posts.review','posts.draft','posts.own.draft'],'media'=>['media.manage','media.upload'],'social'=>['social.compose','social.publish','ads.draft','ads.spend.approve','social.connect','inbox.reply'],'crm'=>['crm.view','crm.manage','crm.leads']][$section]??[backendSectionPermission($section)??''];
+ $any=['review'=>['posts.review','posts.publish','posts.manage','posts.draft'],'posts'=>['posts.manage','posts.publish','posts.review','posts.draft','posts.own.draft'],'media'=>['media.manage','media.upload'],'social'=>['social.compose','social.publish','ads.draft','ads.spend.approve','social.connect','inbox.reply'],'crm'=>['crm.view','crm.manage','crm.leads']][$section]??[backendSectionPermission($section)??''];
  foreach($any as $p)if($p!==''&&roleAllows($role,$p))return true;
  return false;
 }
@@ -57,3 +57,6 @@ function assignableRoles(string $actor,string $targetRole):array{
 function canChangeUserRole(string $actor,string $targetRole,string $newRole,bool $self):bool{
  return !$self&&isset(assignableRoles($actor,$targetRole)[$newRole]);
 }
+
+/** Area protetta /preview (bozze da approvare): editor e amministratori. */
+function reviewRoleAllowed(string $role):bool{return in_array($role,['editor','editorial_manager','operational_admin','technical_admin'],true);}
