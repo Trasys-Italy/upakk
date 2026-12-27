@@ -222,3 +222,8 @@
   - op 1 translation ricette/susumelle-calabresi [en]: created
   - op 2 translation ricette/susumelle-calabresi [pl]: created
   - op 3 track ricette/susumelle-calabresi: 2 aggiunte, 0 collegate alla pagina, 0 già seguite
+- 2026-12-27T07:32:16Z · `20261227-0830-serra-san-bruno-certosa.json` · claude — Domenica 27/12/2026: luogo da visitare in Calabria — Serra San Bruno e la Certosa (Serre vibonesi, VV), IT/EN/PL
+  - op 0 save calabria/serra-san-bruno-certosa: created
+  - op 1 translation calabria/serra-san-bruno-certosa [en]: created
+  - op 2 translation calabria/serra-san-bruno-certosa [pl]: created
+  - op 3 track calabria/serra-san-bruno-certosa: 2 aggiunte, 0 collegate alla pagina, 0 già seguite
