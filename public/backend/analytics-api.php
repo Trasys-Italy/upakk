@@ -3,7 +3,8 @@ declare(strict_types=1);
 // TPS Core — API di lettura Analytics/SEO per gli agenti AI (Muse, Claude) (backend/analytics-api-core.php).
 //   GET /backend/analytics-api.php?route=status|traffic|gsc-summary|gsc-queries|gsc-pages|
 //       gsc-page-queries|indexing|health|crawlers|bing|pagespeed|opportunities|keywords|ga4-summary
-//   Header: Authorization: Bearer <chiave>  (chiave generata con backend/tools/analytics-api-key.php)
+//   Header: Authorization: Bearer <chiave> oppure X-TPS-Analytics-Key: <chiave>
+//   (stessa chiave; il secondo trasporto serve dove Authorization non arriva a PHP)
 // Sola lettura sui dati aggregati del plugin TPS SEO Manager. Nessuna sessione, nessun cookie.
 // Senza chiave configurata risponde 503 not_configured; con chiave errata 401 generico.
 // Vedi docs/tps/ANALYTICS-API.md.
@@ -41,10 +42,11 @@ try {
         }
     }
     $auth = TpsAnalyticsApi::authorizationHeader($server, $headers);
+    $apiKey = TpsAnalyticsApi::apiKeyHeader($server, $headers);
     // Prima il controllo chiave senza database: 503 se non configurata, 401 se errata.
     $gate = new TpsAnalyticsApi(null, $dir, $dir . '/plugin-data/tps-seo-manager');
     if (TpsAnalyticsApi::loadKeys($dir) === []) {
-        $res = $gate->handle('GET', $_GET, $auth, (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        $res = $gate->handle('GET', $_GET, $auth, (string)($_SERVER['REMOTE_ADDR'] ?? ''), null, $apiKey);
         $send($res['code'], $res['body'], $res['headers']);
     }
     $pdo = null;
@@ -54,7 +56,7 @@ try {
         $pdo = null; // handle() risponde 503 source_unavailable dopo l'autenticazione
     }
     $api = new TpsAnalyticsApi($pdo, $dir, $dir . '/plugin-data/tps-seo-manager');
-    $res = $api->handle('GET', $_GET, $auth, (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+    $res = $api->handle('GET', $_GET, $auth, (string)($_SERVER['REMOTE_ADDR'] ?? ''), null, $apiKey);
     $send($res['code'], $res['body'], $res['headers']);
 } catch (Throwable $e) {
     error_log('TPS analytics API: ' . get_class($e));

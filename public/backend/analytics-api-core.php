@@ -10,8 +10,8 @@ declare(strict_types=1);
  * nessun contenuto dei lead. GA4 non è una fonte del plugin: la rotta
  * ga4-summary risponde not_configured finché non verrà collegata.
  *
- * Autenticazione: chiave Bearer singola; lato server si conserva solo
- * l'hash SHA-256 in analytics-api.json nella cartella privata dell'ambiente
+ * Autenticazione: stessa chiave in Authorization Bearer oppure in X-TPS-Analytics-Key;
+ * lato server si conserva solo l'hash SHA-256 in analytics-api.json nella cartella privata dell'ambiente
  * (0600, fuori dal webroot, pattern meta-smm.json). La chiave si genera con
  * backend/tools/analytics-api-key.php e si mostra una sola volta.
  * Host del sito e prefisso della chiave dalla definizione del sito (backend/site.php: slug,
@@ -118,10 +118,49 @@ final class TpsAnalyticsApi
         return '';
     }
 
-    private function authorized(?string $auth): bool
+    /**
+     * Recupera l'header personalizzato X-TPS-Analytics-Key da $_SERVER o
+     * dagli header grezzi. È il trasporto alternativo della stessa chiave
+     * Bearer per gli hosting dove Authorization non arriva a PHP nonostante
+     * il passthrough in backend/.htaccess (verificato su Trasys, 25/12/2026:
+     * richieste presenti nei log e PHP eseguito, chiave valida respinta 401
+     * sia da Muse sia da curl del titolare). Mai chiave in query string.
+     *
+     * @param array<string,mixed> $server  tipicamente $_SERVER
+     * @param array<string,string>|null $headers getallheaders()/apache_request_headers()
+     */
+    public static function apiKeyHeader(array $server, ?array $headers = null): string
     {
-        if (!is_string($auth) || !preg_match('/^Bearer ([A-Za-z0-9_-]{32,128})$/D', trim($auth), $m)) return false;
-        $hash = hash('sha256', $m[1]);
+        $value = $server['HTTP_X_TPS_ANALYTICS_KEY'] ?? '';
+        if (is_string($value) && trim($value) !== '') return trim($value);
+        foreach ($headers ?? [] as $name => $value) {
+            if (strtolower((string)$name) === 'x-tps-analytics-key' && trim((string)$value) !== '') {
+                return trim((string)$value);
+            }
+        }
+        return '';
+    }
+
+    /**
+     * La chiave può arrivare come Authorization: Bearer oppure come
+     * X-TPS-Analytics-Key: stessa chiave, stesso hash, stessi limiti.
+     * Se entrambi gli header sono presenti devono portare la stessa chiave
+     * valida; un header presente ma malformato respinge la richiesta.
+     */
+    private function authorized(?string $auth, ?string $apiKey = null): bool
+    {
+        $candidate = null;
+        if (is_string($auth) && trim($auth) !== '') {
+            if (!preg_match('/^Bearer ([A-Za-z0-9_-]{32,128})$/D', trim($auth), $m)) return false;
+            $candidate = $m[1];
+        }
+        if (is_string($apiKey) && trim($apiKey) !== '') {
+            if (!preg_match('/^[A-Za-z0-9_-]{32,128}$/D', trim($apiKey))) return false;
+            if ($candidate !== null && !hash_equals($candidate, trim($apiKey))) return false;
+            $candidate = trim($apiKey);
+        }
+        if ($candidate === null) return false;
+        $hash = hash('sha256', $candidate);
         foreach (self::loadKeys($this->privateDir) as $k) {
             if (hash_equals($k['sha256'], $hash)) return true;
         }
@@ -152,7 +191,7 @@ final class TpsAnalyticsApi
     // ------------------------------------------------------------------ ingresso
 
     /** @return array{code:int,body:array,headers:array<string,string>} */
-    public function handle(string $method, array $query, ?string $auth, string $remoteAddr, ?int $now = null): array
+    public function handle(string $method, array $query, ?string $auth, string $remoteAddr, ?int $now = null, ?string $apiKey = null): array
     {
         $now ??= time();
         if ($method !== 'GET') return $this->error(405, 'method_not_allowed', 'solo GET', ['Allow' => 'GET']);
@@ -168,7 +207,7 @@ final class TpsAnalyticsApi
         if ((int)@file_get_contents($rejects) >= 10) {
             return $this->error(429, 'rate_limited', 'troppe richieste respinte: riprova fra 10 minuti', ['Retry-After' => '600']);
         }
-        if (!$this->authorized($auth)) {
+        if (!$this->authorized($auth, $apiKey)) {
             $this->bump($rejects);
             return $this->error(401, 'unauthorized', 'non autorizzato', ['WWW-Authenticate' => 'Bearer']);
         }
