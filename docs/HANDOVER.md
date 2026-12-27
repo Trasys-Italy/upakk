@@ -183,6 +183,7 @@ Attività residue TPS: confronto commit per commit con `Trasys-it/fotovoltaico-p
 | 20/12/2026 | calabria (luoghi, domenica) | scolacium-parco-archeologico | #159 |
 | 23/12/2026 | calabria (tradizioni, mercoledì) | vigilia-di-natale-in-calabria | #169 |
 | 25/12/2026 | ricette (venerdì) | susumelle-calabresi | #171 |
+| 27/12/2026 | calabria (luoghi, domenica) | serra-san-bruno-certosa | #176 |
 
 ## Newsletter
 
