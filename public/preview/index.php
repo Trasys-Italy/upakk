@@ -8,6 +8,7 @@ declare(strict_types=1);
  * Noindex completo: X-Robots-Tag + meta robots; /preview non è una pagina Astro, quindi
  * non entra in sitemap. Comandi Approva / Richiedi modifiche in fondo alla pagina bozza.
  * Vedi docs/tps/BOZZE-DA-APPROVARE.md.
+ * Cambio HTML dichiarato con etichetta cambia-html sulla PR #175 (nuova pagina /preview).
  */
 ini_set('display_errors', '0');
 header('Content-Type: text/html; charset=UTF-8');
