@@ -222,3 +222,32 @@
   - op 1 translation ricette/susumelle-calabresi [en]: created
   - op 2 translation ricette/susumelle-calabresi [pl]: created
   - op 3 track ricette/susumelle-calabresi: 2 aggiunte, 0 collegate alla pagina, 0 già seguite
+- 2026-12-27T07:32:16Z · `20261227-0830-serra-san-bruno-certosa.json` · claude — Domenica 27/12/2026: luogo da visitare in Calabria — Serra San Bruno e la Certosa (Serre vibonesi, VV), IT/EN/PL
+  - op 0 save calabria/serra-san-bruno-certosa: created
+  - op 1 translation calabria/serra-san-bruno-certosa [en]: created
+  - op 2 translation calabria/serra-san-bruno-certosa [pl]: created
+  - op 3 track calabria/serra-san-bruno-certosa: 2 aggiunte, 0 collegate alla pagina, 0 già seguite
+- 2026-12-28T13:27:11Z · `20261228-1430-seo.json` · autopilot — SEO Autopilot 28/12/2026: titolo e descrizione EN di 4 ricette con dati Search Console 28/11-25/12 (prima pagina o quasi, 0-1 clic): fileja alla 'nduja, lagane e ceci, macco di fave, millecosedde. Misure di controllo per turdilli IT/EN e frisa IT. Nessun intervento precedente con 14 giorni di dati: le 6 modifiche del 21/12 si valutano dal 04/01/2027, queste dall'11/01/2027.
+  - op 0 observe ricette/fileja-alla-nduja [en]: id 58
+  - op 1 observe ricette/fileja-alla-nduja [en]: id 59
+  - op 2 seo ricette/fileja-alla-nduja [en]: updated
+  - op 3 observe ricette/fileja-alla-nduja [en]: id 60
+  - op 4 observe ricette/fileja-alla-nduja [en]: id 61
+  - op 5 observe ricette/lagane-e-ceci [en]: id 62
+  - op 6 observe ricette/lagane-e-ceci [en]: id 63
+  - op 7 seo ricette/lagane-e-ceci [en]: updated
+  - op 8 observe ricette/lagane-e-ceci [en]: id 64
+  - op 9 observe ricette/lagane-e-ceci [en]: id 65
+  - op 10 observe ricette/macco-di-fave [en]: id 66
+  - op 11 observe ricette/macco-di-fave [en]: id 67
+  - op 12 seo ricette/macco-di-fave [en]: updated
+  - op 13 observe ricette/macco-di-fave [en]: id 68
+  - op 14 observe ricette/macco-di-fave [en]: id 69
+  - op 15 observe ricette/millecosedde [en]: id 70
+  - op 16 observe ricette/millecosedde [en]: id 71
+  - op 17 seo ricette/millecosedde [en]: updated
+  - op 18 observe ricette/millecosedde [en]: id 72
+  - op 19 observe ricette/millecosedde [en]: id 73
+  - op 20 observe ricette/turdilli-calabresi [it]: id 74
+  - op 21 observe ricette/turdilli-calabresi [en]: id 75
+  - op 22 observe ricette/frisa-calabrese [it]: id 76

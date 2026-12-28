@@ -1,11 +1,11 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 26/12/2026 (bozze da approvare: area protetta /preview). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 28/12/2026 (bozze da approvare: conflitti PR #175 risolti, merge autorizzato dal titolare). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
 ## Bozze da approvare: area protetta /preview — 26/12/2026
 - **Decisioni del titolare**: bozze di Muse approvate in area protetta `/preview` (noindex), login operativo esistente (password + TOTP), ruoli editor/amministratore; comandi Approva / Richiedi modifiche in fondo alla pagina bozza; email al titolare solo avviso di deposito con link a /preview; Approva = pubblicazione immediata + distribuzione social immediata e automatizzata da Muse.
 - **Fatto (branch `feature/bozze-da-approvare`, da `main` `30f203a6`)**: sezione pannello `?section=review`, `public/preview/index.php`, decisioni in tabella, API deposito/esiti/ack con chiave dedicata, notifiche email SMTP best-effort, test `tests/content-review.php`. Guida: [tps/BOZZE-DA-APPROVARE.md](tps/BOZZE-DA-APPROVARE.md).
-- **Prossimo punto di ripartenza**: CI verde e approvazione del titolare, merge nel master; poi propagazione a Trasys con PR separata e ok prima del merge che pubblica, generazione chiave nel pannello Trasys, collaudo con le 2 bozze del 26/12/2026 verificando copertina e URL guida nel flusso editor→build.
+- **Prossimo punto di ripartenza**: merge PR #175 nel master (autorizzato dal titolare il 28/12/2026 sera, conflitti con main risolti mantenendo tutte le voci del log); poi propagazione a Trasys, generazione chiave nel pannello Trasys, deposito bozze in attesa (guide 26/27/28/12/2026) e collaudo approvazione→pubblicazione→distribuzione verificando copertina e URL guida nel flusso editor→build. Utente editor già creato dal titolare nel backend operativo.
 
 ## API analytics: header personalizzato X-TPS-Analytics-Key — 25/12/2026
 - **Diagnosi su Trasys**: chiave valida appena generata e copiata col pulsante respinta 401 sia da Muse sia da curl del titolare; log cPanel letti in sola lettura: nessun errore recente, nessun pannello BitNinja/WAF/ModSecurity, richieste a `/backend/analytics-api.php?route=status` presenti nel log accessi con risposte da 61 byte ed esecuzioni ea-php84 negli stessi minuti. L'header `Authorization` non arriva a PHP su quell'hosting nonostante il passthrough in `backend/.htaccess`.
@@ -188,6 +188,7 @@ Attività residue TPS: confronto commit per commit con `Trasys-it/fotovoltaico-p
 | 20/12/2026 | calabria (luoghi, domenica) | scolacium-parco-archeologico | #159 |
 | 23/12/2026 | calabria (tradizioni, mercoledì) | vigilia-di-natale-in-calabria | #169 |
 | 25/12/2026 | ricette (venerdì) | susumelle-calabresi | #171 |
+| 27/12/2026 | calabria (luoghi, domenica) | serra-san-bruno-certosa | #176 |
 
 ## Newsletter
 
