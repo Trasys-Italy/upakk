@@ -1,0 +1,343 @@
+{
+  "author": "autopilot",
+  "note": "SEO Autopilot 28/12/2026: titolo e descrizione EN di 4 ricette con dati Search Console 28/11-25/12 (prima pagina o quasi, 0-1 clic): fileja alla 'nduja, lagane e ceci, macco di fave, millecosedde. Misure di controllo per turdilli IT/EN e frisa IT. Nessun intervento precedente con 14 giorni di dati: le 6 modifiche del 21/12 si valutano dal 04/01/2027, queste dall'11/01/2027.",
+  "publish": true,
+  "ops": [
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "fileja-alla-nduja",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 1,
+        "impressions": 56,
+        "ctr": 0.0179,
+        "position": 17.4
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "fileja-alla-nduja",
+      "lang": "en",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "query": "fileja pasta",
+        "impressions": 19,
+        "clicks": 0,
+        "position": 14.9
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "seo",
+      "type": "ricette",
+      "slug": "fileja-alla-nduja",
+      "lang": "en",
+      "fields": {
+        "title": "Fileja pasta with 'nduja, a Calabrian recipe from Monte Poro",
+        "description": "Fileja pasta, the hollow spirals of Vibo Valentia, in a tomato sauce with Spilinga 'nduja: 80 g for four people, ready in 35 minutes from the pantry."
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "fileja-alla-nduja",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "title",
+        "before": "Fileja with 'nduja, the flavour of Monte Poro",
+        "after": "Fileja pasta with 'nduja, a Calabrian recipe from Monte Poro"
+      },
+      "note": "query 'fileja pasta' in posizione 14,9 (19 impressioni, più 'fileja pasta recipe' in 2,5): ora apre titolo e descrizione; dati concreti (80 g di 'nduja per 4, 35 minuti)"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "fileja-alla-nduja",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "description",
+        "before": "Fileja pasta with tomato sauce and 'nduja from Spilinga: the most famous recipe from Vibo Valentia, with dried pasta and preserves. Ready in half an hour.",
+        "after": "Fileja pasta, the hollow spirals of Vibo Valentia, in a tomato sauce with Spilinga 'nduja: 80 g for four people, ready in 35 minutes from the pantry."
+      },
+      "note": "query 'fileja pasta' in posizione 14,9 (19 impressioni, più 'fileja pasta recipe' in 2,5): ora apre titolo e descrizione; dati concreti (80 g di 'nduja per 4, 35 minuti)"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "lagane-e-ceci",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 1,
+        "impressions": 63,
+        "ctr": 0.0159,
+        "position": 14.0
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "lagane-e-ceci",
+      "lang": "en",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "query": "lagane e ceci",
+        "impressions": 2,
+        "clicks": 0,
+        "position": 40.0
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "seo",
+      "type": "ricette",
+      "slug": "lagane-e-ceci",
+      "lang": "en",
+      "fields": {
+        "title": "Lagane e ceci: Calabrian wide pasta with chickpeas",
+        "description": "Lagane e ceci, the pasta and chickpeas Horace wrote about: wide semolina strips finished in the chickpea broth. 12 hours' soaking, 2 hours' cooking."
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "lagane-e-ceci",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "title",
+        "before": "Lagane and chickpeas, Calabria's oldest pasta",
+        "after": "Lagane e ceci: Calabrian wide pasta with chickpeas"
+      },
+      "note": "63 impressioni in posizione 14 con ricerche sparse sul nome ('lagane e ceci', 'lagane pasta/recipe', 'calabrian chickpea pasta'): il nome italiano e cosa è aprono il titolo; tolto il superlativo 'oldest pasta' non verificabile"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "lagane-e-ceci",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "description",
+        "before": "Lagane e cicciari: wide pasta and dried chickpeas with garlic, oil and chilli. The traditional Calabrian recipe explained step by step.",
+        "after": "Lagane e ceci, the pasta and chickpeas Horace wrote about: wide semolina strips finished in the chickpea broth. 12 hours' soaking, 2 hours' cooking."
+      },
+      "note": "63 impressioni in posizione 14 con ricerche sparse sul nome ('lagane e ceci', 'lagane pasta/recipe', 'calabrian chickpea pasta'): il nome italiano e cosa è aprono il titolo; tolto il superlativo 'oldest pasta' non verificabile"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "macco-di-fave",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 0,
+        "impressions": 46,
+        "ctr": 0,
+        "position": 9.8
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "macco-di-fave",
+      "lang": "en",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "query": "macco di fave",
+        "impressions": 2,
+        "clicks": 0,
+        "position": 42.5
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "seo",
+      "type": "ricette",
+      "slug": "macco-di-fave",
+      "lang": "en",
+      "fields": {
+        "title": "Macco di fave: Calabrian dried broad bean soup with wild fennel",
+        "description": "Maccu, the farmers' cream of split dried broad beans with wild fennel seeds, oil and chilli: 6 hours' soaking and 90 minutes' cooking, all from the pantry."
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "macco-di-fave",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "title",
+        "before": "Macco di fave with wild fennel seeds",
+        "after": "Macco di fave: Calabrian dried broad bean soup with wild fennel"
+      },
+      "note": "46 impressioni in prima pagina (posizione 9,8) e 0 clic: chi cerca in inglese ('macco di fave', 'maccu recipe') trova ora nel titolo anche cosa è il piatto; tempi reali nella descrizione"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "macco-di-fave",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "description",
+        "before": "Calabrian maccu: a cream of dried broad beans, wild fennel seeds, olive oil and chilli. A humble, nourishing recipe with no fresh ingredients.",
+        "after": "Maccu, the farmers' cream of split dried broad beans with wild fennel seeds, oil and chilli: 6 hours' soaking and 90 minutes' cooking, all from the pantry."
+      },
+      "note": "46 impressioni in prima pagina (posizione 9,8) e 0 clic: chi cerca in inglese ('macco di fave', 'maccu recipe') trova ora nel titolo anche cosa è il piatto; tempi reali nella descrizione"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "millecosedde",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 0,
+        "impressions": 23,
+        "ctr": 0,
+        "position": 5.5
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "millecosedde",
+      "lang": "en",
+      "kind": "ranking",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "query": "millecosedde",
+        "impressions": 5,
+        "clicks": 0,
+        "position": 5.0
+      },
+      "note": "Search Console 28/11-25/12/2026, prima dell'intervento"
+    },
+    {
+      "op": "seo",
+      "type": "ricette",
+      "slug": "millecosedde",
+      "lang": "en",
+      "fields": {
+        "title": "Millecosedde: Calabrian soup of mixed pulses, mushrooms and pasta",
+        "description": "Millecosedde, \"a thousand little things\": the Cosenza soup of beans, chickpeas, broad beans, lentils and Sila dried mushrooms. Serves 6, all from the pantry."
+      }
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "millecosedde",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "title",
+        "before": "Millecosedde, the soup of a thousand little things",
+        "after": "Millecosedde: Calabrian soup of mixed pulses, mushrooms and pasta"
+      },
+      "note": "23 impressioni in posizione 5,5 e 0 clic: il titolo traduceva il nome ma non diceva cosa è; ora nome + 'Calabrian soup of mixed pulses', descrizione con gli ingredienti e le porzioni"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "millecosedde",
+      "lang": "en",
+      "kind": "change",
+      "source": "search-console",
+      "on": "2026-12-28",
+      "metrics": {
+        "field": "description",
+        "before": "The Cosenza soup of mixed pulses, dried mushrooms and pasta: a traditional Calabrian recipe made entirely from pantry ingredients.",
+        "after": "Millecosedde, \"a thousand little things\": the Cosenza soup of beans, chickpeas, broad beans, lentils and Sila dried mushrooms. Serves 6, all from the pantry."
+      },
+      "note": "23 impressioni in posizione 5,5 e 0 clic: il titolo traduceva il nome ma non diceva cosa è; ora nome + 'Calabrian soup of mixed pulses', descrizione con gli ingredienti e le porzioni"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "turdilli-calabresi",
+      "lang": "it",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 0,
+        "impressions": 509,
+        "ctr": 0,
+        "position": 5.4
+      },
+      "note": "Search Console 28/11-25/12/2026, solo misura: impressioni azzerate dal 13/12 (5 in tutto dal 23/12), pagina indicizzata, ultima scansione 04/12"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "turdilli-calabresi",
+      "lang": "en",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 5,
+        "impressions": 304,
+        "ctr": 0.0164,
+        "position": 6.1
+      },
+      "note": "Search Console 28/11-25/12/2026, solo misura ('turdilli cookies' 23 impressioni, posizione 8,5)"
+    },
+    {
+      "op": "observe",
+      "type": "ricette",
+      "slug": "frisa-calabrese",
+      "lang": "it",
+      "kind": "traffic",
+      "source": "search-console",
+      "on": "2026-12-25",
+      "metrics": {
+        "clicks": 0,
+        "impressions": 39,
+        "ctr": 0,
+        "position": 3.9
+      },
+      "note": "Search Console 28/11-25/12/2026, solo misura ('fresa calabrese' 10 impressioni in posizione 1,2, 0 clic): da rivedere quando i dati crescono"
+    }
+  ]
+}
