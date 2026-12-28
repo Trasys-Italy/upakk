@@ -56,10 +56,15 @@ final class TpsReviewApi
         return $dir . '/' . $kind . '-' . $slot . '-' . substr(hash('sha256', $remoteAddr . '|' . $slot . '|' . __DIR__), 0, 24);
     }
 
+    private function count(string $bucket): int
+    {
+        return is_file($bucket) ? (int)file_get_contents($bucket) : 0;
+    }
+
     private function bump(string $bucket): int
     {
-        $n = (int)@file_get_contents($bucket) + 1;
-        @file_put_contents($bucket, (string)$n, LOCK_EX);
+        $n = $this->count($bucket) + 1;
+        file_put_contents($bucket, (string)$n, LOCK_EX);
         return $n;
     }
 
@@ -80,7 +85,7 @@ final class TpsReviewApi
             return $this->error(503, 'not_configured', 'API bozze non configurata: genera la chiave nel pannello, sezione Bozze da approvare');
         }
         $rejects = $this->bucket('reject', $remoteAddr, $now, 600);
-        if ((int)@file_get_contents($rejects) >= 10) {
+        if ($this->count($rejects) >= 10) {
             return $this->error(429, 'rate_limited', 'troppe richieste respinte: riprova fra 10 minuti', ['Retry-After' => '600']);
         }
         if (!$this->authorized($auth, $apiKey)) {

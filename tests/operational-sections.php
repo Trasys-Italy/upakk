@@ -7,7 +7,7 @@ function osok(bool $v, string $why): void { if (!$v) throw new RuntimeException(
 preg_match("/const TWC_OP_PLUGIN_SECTIONS=\\[([^\\]]*)\\]/", $src, $m);
 $sections = array_map(fn($x) => trim($x, " '"), explode(',', $m[1] ?? ''));
 osok(count($sections) >= 3 && in_array('newsletter', $sections, true), 'elenco delle sezioni dei plugin');
-osok(str_contains($src, "array_merge(['home','posts','pages','media','ai','commerce','logistics','products','stock','profile','users','promote'],TWC_OP_PLUGIN_SECTIONS)"), "l'ingresso ammette le sezioni dei plugin");
+osok(str_contains($src, "array_merge(['home','posts','review','pages','media','ai','commerce','logistics','products','stock','profile','users','promote'],TWC_OP_PLUGIN_SECTIONS)"), "l'ingresso ammette le sezioni dei plugin");
 require __DIR__ . '/../backend/rbac-core.php';
 $runtime = (string)file_get_contents(__DIR__ . '/../backend/plugin-runtime.php');
 $view = (string)file_get_contents(__DIR__ . '/../backend/operational-view.php');
