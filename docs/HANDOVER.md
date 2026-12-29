@@ -1,6 +1,6 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 28/12/2026 (bozze da approvare: conflitti PR #175 risolti, merge autorizzato dal titolare). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 29/12/2026 (bozze da approvare: PR #175, verifica CI backend e merge autorizzato dal titolare). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
 ## Bozze da approvare: area protetta /preview — 26/12/2026
 - **Decisioni del titolare**: bozze di Muse approvate in area protetta `/preview` (noindex), login operativo esistente (password + TOTP), ruoli editor/amministratore; comandi Approva / Richiedi modifiche in fondo alla pagina bozza; email al titolare solo avviso di deposito con link a /preview; Approva = pubblicazione immediata + distribuzione social immediata e automatizzata da Muse.
