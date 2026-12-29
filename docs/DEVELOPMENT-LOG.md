@@ -1145,6 +1145,21 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Test: non eseguiti in locale in questa sessione (PHP non disponibile nell'ambiente Muse); da verificare in CI sulla PR prima di qualsiasi merge.
 - Stato: PR da aprire nel master, nessun merge/deploy in questa voce. Dopo merge nel master: propagazione a Trasys con PR separata e ok del titolare prima del merge che pubblica; rotazione della chiave parzialmente esposta in chat il 25/12; nuovo connettore Muse con header personalizzato e verifica live `status`/`keywords`/`gsc-summary`.
 
+## 2026-12-27 — Claude (contenuti programmati) — luogo della domenica: Serra San Bruno e la Certosa
+
+- Solo contenuto: richiesta `content-requests/20261227-0830-serra-san-bruno-certosa.json` (`save` calabria/serra-san-bruno-certosa, sezione luoghi, + traduzioni EN e PL + `track` di «serra san bruno» e «certosa di serra san bruno» su `/calabria/serra-san-bruno-certosa/`). Nessuna modifica a codice, Core, plugin o configurazioni.
+- Scelta: provincia di Vibo Valentia e montagna, mai trattate tra i luoghi della domenica (finora KR, CS, RC, CZ). Il percorso `monte-poro-serre-nduja-pecorino` cita Serra in una tappa: l'articolo lo approfondisce e lo collega.
+- Fonti: italia.it (Serra San Bruno), FAI – Luoghi del Cuore (Certosa: 1091, consacrazione 15/08/1094, morte di Bruno 6/10/1101), Ministero della Cultura (scheda Museo della Certosa: biglietto 4/3 euro, orari da verificare), SiViaggia (cistercensi 1193–1411, Leone X 1513/1514, terremoto 1783, ricostruzione 1894–1900, museo, come arrivare), scheda PAMI del santuario di Santa Maria del Bosco (festa la domenica dopo il 15 agosto), sharry.land (laghetto e statua del santo inginocchiato, grotta), parks.it (Parco delle Serre: abete bianco, faggio, fauna, Ferdinandea), Wikipedia EN (quota, distanza da Vibo).
+- Foto `mostaccioli`, già presente nel manifesto: Wikimedia Commons non raggiungibile da questa sessione, quindi nessuna foto nuova verificabile (candidata da controllare: «Torre di San Michele - Certosa di Serra San Bruno (Vibo Valentia) - Calabria, Italy - 22 June 2014 - (4).jpg»).
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
+
+## 2026-12-27 — Claude (contenuti programmati) — Serra San Bruno e la Certosa pubblicata (#176)
+
+- Richiesta applicata dal workflow «Contenuti - richieste all'editor» (run 52075480209): `save`, traduzioni EN/PL create e 2 parole chiave aggiunte alla dashboard SEO (`track`).
+- «Pubblica sito vetrina (www.upakk.com)» (run 52075563348): primo tentativo fermato al backup pre-aggiornamento (timeout di connessione di 120 s verso cPanel, nessuna pubblicazione); rilanciato una volta il solo job fallito, con backup obbligatorio: backup verificato su Google Drive, deploy completato, controlli HTTP 200 del workflow, pagine nuove IT/EN/PL nel build. «Deploy staging» riuscito (run 52075480226).
+- La pagina non è stata aperta da questa sessione: la rete della sessione non raggiunge www.upakk.com. Da controllare a vista.
+- HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
+
 ## 2026-12-26 — Muse (chat Trasys) — Bozze da approvare: area protetta /preview
 
 - Base: `main` @ `30f203a6`, branch `feature/bozze-da-approvare`. Classificazione: Core (editor/revisione contenuti), funzionalità comune nata dalla decisione del titolare per Trasys.it.
@@ -1161,20 +1176,6 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Causa identity: la nuova pagina `public/preview/index.php` cambia l'HTML rispetto alla base (pagina aggiunta, voluta): PR etichettata `cambia-html` secondo il workflow `html-identity.yml`; il confronto export editor resta bloccante.
 - Test eseguiti in locale: `php tests/content-review.php` OK; `sh scripts/test-php.sh` completo exit 0 (PHP 8.3 locale con estensioni; CI usa PHP 8.4).
 - Stato: correzione da pushare sullo stesso branch, nessun merge senza ok del titolare, nessuna propagazione a Trasys in questa voce.
-## 2026-12-27 — Claude (contenuti programmati) — luogo della domenica: Serra San Bruno e la Certosa
-
-- Solo contenuto: richiesta `content-requests/20261227-0830-serra-san-bruno-certosa.json` (`save` calabria/serra-san-bruno-certosa, sezione luoghi, + traduzioni EN e PL + `track` di «serra san bruno» e «certosa di serra san bruno» su `/calabria/serra-san-bruno-certosa/`). Nessuna modifica a codice, Core, plugin o configurazioni.
-- Scelta: provincia di Vibo Valentia e montagna, mai trattate tra i luoghi della domenica (finora KR, CS, RC, CZ). Il percorso `monte-poro-serre-nduja-pecorino` cita Serra in una tappa: l'articolo lo approfondisce e lo collega.
-- Fonti: italia.it (Serra San Bruno), FAI – Luoghi del Cuore (Certosa: 1091, consacrazione 15/08/1094, morte di Bruno 6/10/1101), Ministero della Cultura (scheda Museo della Certosa: biglietto 4/3 euro, orari da verificare), SiViaggia (cistercensi 1193–1411, Leone X 1513/1514, terremoto 1783, ricostruzione 1894–1900, museo, come arrivare), scheda PAMI del santuario di Santa Maria del Bosco (festa la domenica dopo il 15 agosto), sharry.land (laghetto e statua del santo inginocchiato, grotta), parks.it (Parco delle Serre: abete bianco, faggio, fauna, Ferdinandea), Wikipedia EN (quota, distanza da Vibo).
-- Foto `mostaccioli`, già presente nel manifesto: Wikimedia Commons non raggiungibile da questa sessione, quindi nessuna foto nuova verificabile (candidata da controllare: «Torre di San Michele - Certosa di Serra San Bruno (Vibo Valentia) - Calabria, Italy - 22 June 2014 - (4).jpg»).
-- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
-
-## 2026-12-27 — Claude (contenuti programmati) — Serra San Bruno e la Certosa pubblicata (#176)
-
-- Richiesta applicata dal workflow «Contenuti - richieste all'editor» (run 52075480209): `save`, traduzioni EN/PL create e 2 parole chiave aggiunte alla dashboard SEO (`track`).
-- «Pubblica sito vetrina (www.upakk.com)» (run 52075563348): primo tentativo fermato al backup pre-aggiornamento (timeout di connessione di 120 s verso cPanel, nessuna pubblicazione); rilanciato una volta il solo job fallito, con backup obbligatorio: backup verificato su Google Drive, deploy completato, controlli HTTP 200 del workflow, pagine nuove IT/EN/PL nel build. «Deploy staging» riuscito (run 52075480226).
-- La pagina non è stata aperta da questa sessione: la rete della sessione non raggiunge www.upakk.com. Da controllare a vista.
-- HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
 
 ## 2026-12-28 — Muse (chat Trasys) — PR #175: conflitti con main risolti, merge autorizzato
 
