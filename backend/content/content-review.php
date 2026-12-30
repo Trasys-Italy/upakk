@@ -215,6 +215,14 @@ final class TpsContentReview
         }
         $decision = $this->decisionFor((int)$item['id'], (int)$item['revision']);
         $reviewUrl = rtrim($baseUrl, '/') . '/preview/?id=' . (int)$decision['id'];
+        // Auto-approvazione (decisione titolare 30/12/2026 per le guide giornaliere): con
+        // auto_approve la bozza si pubblica subito, senza attendere il clic in /preview,
+        // che resta per lettura/controllo editor e Richiedi modifiche sulle bozze pending.
+        if (($payload['auto_approve'] ?? false) === true) {
+            $out = $this->approve((int)$decision['id'], 'auto-approvazione', $baseUrl);
+            return ['decision' => $out['decision'], 'notified' => $out['notified'],
+                'review_url' => $reviewUrl, 'public_url' => $out['public_url'], 'auto_approved' => true];
+        }
         $settings = self::loadSettings($this->privateDir);
         $title = (string)($data['title'] ?? $slug);
         // Solo avviso con link diretto alla bozza: niente comandi in email, niente allegati.
@@ -352,7 +360,7 @@ final class TpsContentReview
         $settings = self::loadSettings($this->privateDir);
         $notified = $this->notify($settings['muse_email'],
             'Bozza approvata e pubblicata: ' . (string)($item['data']['title'] ?? $d['slug']),
-            "Antonio ha approvato la bozza: e' pubblicata sul web. Distribuisci subito sui social (Facebook, Instagram, newsletter) senza altri passaggi manuali.\n\n"
+            "La bozza e' approvata e pubblicata sul web. Distribuisci subito sui social (Facebook, Instagram, newsletter) senza altri passaggi manuali.\n\n"
             . 'Titolo: ' . (string)($item['data']['title'] ?? '') . "\n"
             . 'Tipo: ' . $d['type'] . "\nSlug: " . $d['slug'] . "\n"
             . 'URL pubblico: ' . $publicUrl . "\n"

@@ -95,6 +95,19 @@ ok($last[0] === 'trasys@muse.ai' && str_contains($last[2], 'Aggiungi la procedur
 $res = $api->handle('POST', ['route' => 'draft'], $payload, null, '203.0.113.10', 1007, $key);
 ok($res['code'] === 422, 'deposito su pubblicato rifiutato');
 
+// auto-approvazione: deposito con auto_approve pubblica subito, senza clic in /preview
+$payload3 = $payload;
+$payload3['slug'] = 'guida-auto-approvata';
+$payload3['auto_approve'] = true;
+$payload3['data']['title'] = 'Guida auto-approvata';
+$res = $api->handle('POST', ['route' => 'draft'], $payload3, null, '203.0.113.11', 1008, $key);
+ok($res['code'] === 200 && $res['body']['status'] === 'approved' && $res['body']['auto_approved'] === true, 'auto-approvazione nel deposito');
+ok($res['body']['public_url'] === 'https://www.trasys.it/guide/guida-auto-approvata/', 'URL pubblico auto-approvata');
+ok($store->get('blog', 'guida-auto-approvata')['status'] === 'published', 'auto-approvata pubblicata subito');
+ok(count($review->pending()) === 0, 'nessuna pending dopo auto-approvazione');
+$last = $mails[count($mails) - 1];
+ok($last[0] === 'trasys@muse.ai' && str_contains($last[2], 'auto-approvazione'), 'notifica distribuzione auto-approvata');
+
 // revoca chiave
 TpsContentReview::revokeKeys($private);
 ok(!TpsContentReview::keyValid($private, $key), 'chiave revocata non valida');

@@ -1160,6 +1160,15 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Autorizzazione: titolare, 28/12/2026 sera: «Fai il merge della PR #175 nel Core e propaga su trasys.it». Utente editor già creato dal titolare nel backend operativo per verificare/pubblicare le bozze in /preview.
 - Stato: risoluzione da pushare sullo stesso branch, ricontrollo CI, poi merge PR #175 in `main`. Propagazione a Trasys coordinata a parte dopo il merge Core: portare i 15 file della PR (backend review, public/preview, test, docs), generare chiave review nel pannello Trasys, depositare le bozze in attesa (guide 26/27/28/12/2026) e collaudare approvazione→pubblicazione→distribuzione.
 
+## 2026-12-30 — Muse (chat Trasys) — PR #175: backend CI, auto-approvazione guide
+
+- Base: branch `feature/bozze-da-approvare` @ `b8c42d91`, `main` @ `ecbc6374`. CI: identity/frontend verdi, backend rosso (exit 255) con annotazione diagnostica `scripts/test-php.sh`.
+- Causa backend: `tps/plugins/tps-social-ads/tests/PublishAdsTest.php` sensibile al cambio mese: l'orologio finto del test avanza di circa 2,4 giorni (coda/ritentativi) mentre l'approvazione sponsorizzata via pannello usa l'orologio reale; a fine dicembre `monthApprovedCents()` interrogava gennaio e la spesa di dicembre risultava 0. Correzione minima nel test: riallineamento `$clock = time()` prima dell'assert sulla spesa del mese. Riprodotto in locale con PHP 8.4 statico (suite completa: unico altro fallimento locale `tests/newsletter-switch.php` per `php` assente dal PATH dell'ambiente, non in CI).
+- Decisione titolare 30/12/2026: bozze nella sezione Post dell'editor visibili all'utente editor; **auto-approvazione** per le guide giornaliere (pubblicazione senza approvazione di nessuno), /preview resta per lettura/controllo e Richiedi modifiche; newsletter automatica a ogni guida pubblicata come uPakk (campagne automatiche `tps-newsletter-social` da sitemap già nel Core: attivazione/configurazione su Trasys in propagazione, prefisso `/guide/`).
+- Fatto: deposito API con `auto_approve:true` pubblica subito (`decided_by=auto-approvazione`, notifica distribuzione a Muse, risposta `status:approved`+`public_url`); test in `tests/content-review.php`; guida `docs/tps/BOZZE-DA-APPROVARE.md` aggiornata.
+- Test eseguiti in locale (PHP 8.4 statico): `tests/content-review.php` OK, `PublishAdsTest.php` OK.
+- Stato: push sullo stesso branch, CI verde attesa, poi merge PR #175 (autorizzato 28/12). Propagazione a Trasys a parte.
+
 ## 2026-12-25 — Muse (chat Trasys) — API analytics: header personalizzato X-TPS-Analytics-Key
 
 - Base: `main` @ `2a86d5e3`, branch `fix/analytics-api-custom-header`. Classificazione: Core (contratto API di lettura Analytics/SEO), correzione comune nata dalla diagnosi su Trasys.

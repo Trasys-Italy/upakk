@@ -105,8 +105,10 @@ final class TpsReviewApi
                     if ($method !== 'POST') return $this->error(405, 'method_not_allowed', 'solo POST', ['Allow' => 'POST']);
                     if (!is_array($json)) return $this->error(400, 'bad_request', 'corpo JSON obbligatorio');
                     $out = $review->deposit($json, $this->baseUrl);
-                    return $this->ok(['ok' => true, 'decision_id' => $out['decision']['id'], 'status' => 'pending',
-                        'review_url' => $out['review_url'], 'notified' => $out['notified']]);
+                    return $this->ok(['ok' => true, 'decision_id' => $out['decision']['id'],
+                        'status' => $out['decision']['status'], 'review_url' => $out['review_url'],
+                        'public_url' => $out['public_url'] ?? null,
+                        'auto_approved' => $out['auto_approved'] ?? false, 'notified' => $out['notified']]);
                 case 'decisions':
                     if ($method !== 'GET') return $this->error(405, 'method_not_allowed', 'solo GET', ['Allow' => 'GET']);
                     $status = is_string($query['status'] ?? null) ? $query['status'] : null;

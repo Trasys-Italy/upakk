@@ -155,6 +155,7 @@ try {
     $calls = [];
     $res = $act('p_soc_ad_approve', ['id' => (string)$aid], $mkt);
     pok(str_contains($res['notice'], '10,00 €') && count(array_filter($calls, fn($c) => ($c[2]['status'] ?? '') === 'ACTIVE')) === 3, 'approvata e avviata');
+    $clock = time(); // l'approvazione via pannello usa l'orologio reale: riallinea quello finto (fine mese)
     pok($e->monthApprovedCents() === 1000 && $e->ad($aid)['status'] === 'active', 'spesa del mese contata');
     pfails(fn() => $act('p_soc_ad_save', ['id' => (string)$aid, 'post' => (string)$pid] + $ad, $mkt), 'attiva: non si modifica', 'fermala');
     $act('p_soc_ad_refresh', ['id' => (string)$aid], $mkt);
