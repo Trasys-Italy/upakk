@@ -9,7 +9,8 @@ case "$DOCROOT_DIR$PRIVATE_ENV" in *..*|/*) echo "percorsi non validi" >&2; exit
 rm -rf dist/studio release
 test ! -e dist/backend
 # Fuori da backend/ l'unico file PHP è la newsletter (dati fuori dalla cartella pubblica).
-test "$(find dist -name '*.php' | sort)" = "dist/api/newsletter.php"
+test "$(find dist -name '*.php' | sort)" = "dist/api/newsletter.php
+dist/preview/index.php"
 mkdir -p release/public
 # Modelli delle pagine del Core (se il progetto li costruisce): nel backend protetto, mai nella parte pubblica.
 sh scripts/content-models.sh dist release/public/backend
@@ -35,6 +36,8 @@ test -f release/public/backend/tools/.htaccess
 # API di lettura Analytics/SEO (docs/tps/ANALYTICS-API.md): endpoint, passthrough Authorization nel backend/.htaccess
 # (sincronizzato dal rsync qui sotto: l'esclusione /.htaccess vale solo per la radice) e riquadro chiave del SEO Manager.
 test -f release/public/backend/analytics-api.php && test -f release/public/backend/analytics-api-core.php
+# Bozze da approvare (docs/tps/BOZZE-DA-APPROVARE.md): area protetta /preview + API deposito/esiti.
+test -f release/public/preview/index.php && test -f release/public/backend/review-api.php && test -f release/public/backend/content/content-review.php
 grep -q 'TPS analytics Authorization passthrough' release/public/backend/.htaccess
 grep -q 'Copia la chiave' release/public/backend/plugins/tps-seo-manager/src/panels.php
 echo "$SHA" > release/public/version.txt
