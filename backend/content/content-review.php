@@ -79,10 +79,18 @@ final class TpsContentReview
         return rtrim($privateDir, '/') . '/review-api.json';
     }
 
-    /** @return array{keys:list<array{id:string,sha256:string,created_at:string}>,notify_email:string,muse_email:string} */
+    /**
+     * Interruttori (decisione titolare 30/12/2026):
+     * - auto_approve (default attivo): ogni bozza depositata si pubblica subito; spento, attende Approva in /preview
+     *   anche se il deposito chiede auto_approve. Comanda sempre l'interruttore del pannello.
+     * - muse_social_notify (default spento): i social li fa Muse tramite l'iscrizione alla newsletter, quindi
+     *   l'email diretta "distribuisci sui social" a ogni approvazione resta spenta per evitare doppioni.
+     * @return array{keys:list<array{id:string,sha256:string,created_at:string}>,notify_email:string,muse_email:string,auto_approve:bool,muse_social_notify:bool}
+     */
     public static function loadSettings(string $privateDir): array
     {
-        $out = ['keys' => [], 'notify_email' => self::DEFAULT_NOTIFY_EMAIL, 'muse_email' => self::DEFAULT_MUSE_EMAIL];
+        $out = ['keys' => [], 'notify_email' => self::DEFAULT_NOTIFY_EMAIL, 'muse_email' => self::DEFAULT_MUSE_EMAIL,
+            'auto_approve' => true, 'muse_social_notify' => false];
         $f = self::settingsFile($privateDir);
         if (!is_file($f)) return $out;
         $raw = json_decode((string)@file_get_contents($f), true);
@@ -98,6 +106,9 @@ final class TpsContentReview
             $v = $raw[$field] ?? null;
             if (is_string($v) && filter_var($v, FILTER_VALIDATE_EMAIL)) $out[$field] = $v;
         }
+        foreach (['auto_approve', 'muse_social_notify'] as $flag) {
+            if (is_bool($raw[$flag] ?? null)) $out[$flag] = $raw[$flag];
+        }
         return $out;
     }
 
@@ -107,7 +118,9 @@ final class TpsContentReview
         if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) throw new RuntimeException('cartella privata');
         $data = ['version' => 1, 'keys' => array_values(array_slice((array)($settings['keys'] ?? []), 0, 2)),
             'notify_email' => (string)($settings['notify_email'] ?? self::DEFAULT_NOTIFY_EMAIL),
-            'muse_email' => (string)($settings['muse_email'] ?? self::DEFAULT_MUSE_EMAIL)];
+            'muse_email' => (string)($settings['muse_email'] ?? self::DEFAULT_MUSE_EMAIL),
+            'auto_approve' => (bool)($settings['auto_approve'] ?? true),
+            'muse_social_notify' => (bool)($settings['muse_social_notify'] ?? false)];
         $tmp = $dir . '/.review-api.' . bin2hex(random_bytes(6)) . '.tmp';
         if (file_put_contents($tmp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX) === false) {
             throw new RuntimeException('scrittura impostazioni bozze');
@@ -215,16 +228,20 @@ final class TpsContentReview
         }
         $decision = $this->decisionFor((int)$item['id'], (int)$item['revision']);
         $reviewUrl = rtrim($baseUrl, '/') . '/preview/?id=' . (int)$decision['id'];
-        // Auto-approvazione (decisione titolare 30/12/2026 per le guide giornaliere): con
-        // auto_approve la bozza si pubblica subito, senza attendere il clic in /preview,
-        // che resta per lettura/controllo editor e Richiedi modifiche sulle bozze pending.
-        if (($payload['auto_approve'] ?? false) === true) {
+        // Auto-approvazione (decisione titolare 30/12/2026): la decide l'interruttore del pannello
+        // (default attivo), non il payload. Attiva: la bozza si pubblica subito; /preview resta per
+        // lettura e controllo. Spenta: la bozza attende Approva in /preview.
+        $settings = self::loadSettings($this->privateDir);
+        $title = (string)($data['title'] ?? $slug);
+        if ($settings['auto_approve']) {
             $out = $this->approve((int)$decision['id'], 'auto-approvazione', $baseUrl);
+            $this->notify($settings['notify_email'], 'Post pubblicato automaticamente: ' . $title,
+                "Ciao Antonio,\nun nuovo post e' stato pubblicato automaticamente (auto-approvazione attiva).\n\n"
+                . 'Titolo: ' . $title . "\nTipo: " . $type . "\nIndirizzo: " . $out['public_url'] . "\n\n"
+                . "Lo trovi nella sezione Post del pannello. Per fermare le pubblicazioni automatiche: Bozze da approvare > Auto-approvazione.\n");
             return ['decision' => $out['decision'], 'notified' => $out['notified'],
                 'review_url' => $reviewUrl, 'public_url' => $out['public_url'], 'auto_approved' => true];
         }
-        $settings = self::loadSettings($this->privateDir);
-        $title = (string)($data['title'] ?? $slug);
         // Solo avviso con link diretto alla bozza: niente comandi in email, niente allegati.
         $notified = $this->notify($settings['notify_email'],
             'Bozza da approvare: ' . $title,
@@ -358,7 +375,9 @@ final class TpsContentReview
         $publicUrl = rtrim($baseUrl, '/') . (string)$d['public_path'];
         $coverUrl = $d['cover_url'] ? rtrim($baseUrl, '/') . $d['cover_url'] : '';
         $settings = self::loadSettings($this->privateDir);
-        $notified = $this->notify($settings['muse_email'],
+        // Social: li fa Muse tramite l'iscrizione alla newsletter (decisione titolare 30/12/2026).
+        // L'email diretta di distribuzione parte solo se l'interruttore muse_social_notify è attivo.
+        $notified = $settings['muse_social_notify'] && $this->notify($settings['muse_email'],
             'Bozza approvata e pubblicata: ' . (string)($item['data']['title'] ?? $d['slug']),
             "La bozza e' approvata e pubblicata sul web. Distribuisci subito sui social (Facebook, Instagram, newsletter) senza altri passaggi manuali.\n\n"
             . 'Titolo: ' . (string)($item['data']['title'] ?? '') . "\n"

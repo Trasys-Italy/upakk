@@ -37,6 +37,14 @@ ok($res['code'] === 401, 'chiave errata 401');
 $res = $api->handle('GET', ['route' => 'status'], null, 'Bearer ' . $key, '203.0.113.3', 1000, null);
 ok($res['code'] === 200 && $res['body']['pending'] === 0, 'status autenticato');
 
+// interruttori (30/12/2026): di default auto-approvazione attiva, avviso social diretto a Muse spento
+$s = TpsContentReview::loadSettings($private);
+ok($s['auto_approve'] === true && $s['muse_social_notify'] === false, 'default: auto-approvazione attiva, avviso social spento');
+// per provare il flusso manuale: auto-approvazione spenta e avviso a Muse acceso
+$s['auto_approve'] = false; $s['muse_social_notify'] = true;
+TpsContentReview::saveSettings($private, $s);
+ok(TpsContentReview::keyValid($private, $key), 'chiave conservata dopo il salvataggio degli interruttori');
+
 // deposito bozza via API + avviso email ad Antonio con link diretto, senza comandi/allegati
 $payload = ['type' => 'blog', 'slug' => 'stampante-offline-windows-11', 'score' => 91,
     'social' => 'Stampante offline su Windows 11? Ecco cosa controllare.',
@@ -95,18 +103,43 @@ ok($last[0] === 'trasys@muse.ai' && str_contains($last[2], 'Aggiungi la procedur
 $res = $api->handle('POST', ['route' => 'draft'], $payload, null, '203.0.113.10', 1007, $key);
 ok($res['code'] === 422, 'deposito su pubblicato rifiutato');
 
-// auto-approvazione: deposito con auto_approve pubblica subito, senza clic in /preview
+// interruttore spento: il payload auto_approve non basta, la bozza attende Approva
+$payloadOff = $payload;
+$payloadOff['slug'] = 'guida-interruttore-spento';
+$payloadOff['auto_approve'] = true;
+$payloadOff['data']['title'] = 'Guida con interruttore spento';
+$res = $api->handle('POST', ['route' => 'draft'], $payloadOff, null, '203.0.113.12', 1008, $key);
+ok($res['code'] === 200 && $res['body']['status'] === 'pending', 'interruttore spento: resta pending anche con auto_approve nel payload');
+ok($store->get('blog', 'guida-interruttore-spento')['status'] === 'draft', 'interruttore spento: bozza non pubblicata');
+
+// auto-approvazione attiva (default): ogni deposito si pubblica subito, senza clic in /preview
+$s = TpsContentReview::loadSettings($private);
+$s['auto_approve'] = true;
+TpsContentReview::saveSettings($private, $s);
 $payload3 = $payload;
 $payload3['slug'] = 'guida-auto-approvata';
-$payload3['auto_approve'] = true;
 $payload3['data']['title'] = 'Guida auto-approvata';
-$res = $api->handle('POST', ['route' => 'draft'], $payload3, null, '203.0.113.11', 1008, $key);
+$res = $api->handle('POST', ['route' => 'draft'], $payload3, null, '203.0.113.11', 1009, $key);
 ok($res['code'] === 200 && $res['body']['status'] === 'approved' && $res['body']['auto_approved'] === true, 'auto-approvazione nel deposito');
 ok($res['body']['public_url'] === 'https://www.trasys.it/guide/guida-auto-approvata/', 'URL pubblico auto-approvata');
 ok($store->get('blog', 'guida-auto-approvata')['status'] === 'published', 'auto-approvata pubblicata subito');
-ok(count($review->pending()) === 0, 'nessuna pending dopo auto-approvazione');
+ok(count($review->pending()) === 1, 'resta solo la bozza con interruttore spento');
 $last = $mails[count($mails) - 1];
-ok($last[0] === 'trasys@muse.ai' && str_contains($last[2], 'auto-approvazione'), 'notifica distribuzione auto-approvata');
+ok($last[0] === 'antonio.aloisio@trasys.it' && str_contains($last[2], $res['body']['public_url']), 'avviso al titolare del post pubblicato automaticamente');
+ok($mails[count($mails) - 2][0] === 'trasys@muse.ai' && str_contains($mails[count($mails) - 2][2], 'auto-approvazione'), 'con avviso social acceso, Muse riceve la distribuzione');
+
+// avviso social diretto spento (default): pubblicazione senza email a Muse, i social li fa Muse via newsletter
+$s = TpsContentReview::loadSettings($private);
+$s['muse_social_notify'] = false;
+TpsContentReview::saveSettings($private, $s);
+$before = count($mails);
+$payload4 = $payload;
+$payload4['slug'] = 'guida-social-via-newsletter';
+$payload4['data']['title'] = 'Guida social via newsletter';
+$res = $api->handle('POST', ['route' => 'draft'], $payload4, null, '203.0.113.13', 1010, $key);
+ok($res['body']['status'] === 'approved' && $res['body']['notified'] === false, 'avviso social spento: nessuna email di distribuzione');
+$newMails = array_slice($mails, $before);
+ok(count($newMails) === 1 && $newMails[0][0] === 'antonio.aloisio@trasys.it', 'solo l\'avviso al titolare, niente email a Muse');
 
 // revoca chiave
 TpsContentReview::revokeKeys($private);

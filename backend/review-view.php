@@ -9,7 +9,7 @@ declare(strict_types=1);
 if (!isset($a) || !operationalSessionValid($a, $_SESSION)) { http_response_code(403); exit; }
 $reviewDetail = $reviewDetail ?? null;
 $reviewRows = $reviewRows ?? [];
-$reviewSettings = $reviewSettings ?? ['keys' => [], 'notify_email' => '', 'muse_email' => ''];
+$reviewSettings = ($reviewSettings ?? []) + ['keys' => [], 'notify_email' => '', 'muse_email' => '', 'auto_approve' => true, 'muse_social_notify' => false];
 $reviewBase = $reviewBase ?? '?section=review&';
 $canManageReviewKeys = !isset($reviewBaseIsPreview) && (roleAllows($a['role_id'], 'settings.operational') || roleAllows($a['role_id'], 'posts.publish') || roleAllows($a['role_id'], 'posts.manage'));
 ?>
@@ -40,7 +40,9 @@ $canManageReviewKeys = !isset($reviewBaseIsPreview) && (roleAllows($a['role_id']
 <?php formStart(); ?>
 <label>Email avviso bozza depositata <input type="email" name="notify_email" value="<?= e($reviewSettings['notify_email']) ?>" required></label>
 <label>Email notifiche a Muse <input type="email" name="muse_email" value="<?= e($reviewSettings['muse_email']) ?>" required></label>
-<?php action('review_settings_save', 'Salva indirizzi'); ?>
+<label><input type="checkbox" name="auto_approve" value="1"<?= $reviewSettings['auto_approve'] ? ' checked' : '' ?>> Auto-approvazione: le bozze depositate si pubblicano subito (consigliato: attiva). Spenta, ogni bozza attende Approva.</label>
+<label><input type="checkbox" name="muse_social_notify" value="1"<?= $reviewSettings['muse_social_notify'] ? ' checked' : '' ?>> Avviso diretto a Muse per i social a ogni approvazione (di norma spento: i social li fa Muse tramite l'iscrizione alla newsletter).</label>
+<?php action('review_settings_save', 'Salva impostazioni'); ?>
 </section>
 <?php endif; ?>
 

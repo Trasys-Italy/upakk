@@ -1199,3 +1199,9 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Nuovi: `docs/tps/MASTER-EDITOR.md`, `.github/ISSUE_TEMPLATE/segnalazione.yml`, `.github/workflows/master-editor.yml` (PR verso main: ogni commit deve essere del master editor). AGENTS.md §0-bis.
 - Dopo il merge: ruleset "Master editor" su `main` (solo PR, controllo "master-editor" obbligatorio, niente push forzati né cancellazioni; eccezione GitHub Actions per i workflow che scrivono su main).
 - Limite: il controllo si basa sull'autore dei commit; la barriera vera è togliere l'accesso in scrittura agli altri provider (a cura del titolare).
+
+## 2026-12-30 — Claude (master editor) — Interruttori delle bozze: auto-approvazione e social via newsletter
+
+- Base `main` dopo PR #181, branch `feature/auto-approvazione-interruttore`. Decisioni del titolare: auto-approvazione delle bozze attivabile/disattivabile, attiva di default; social lasciati a Muse tramite l'iscrizione alla newsletter.
+- `backend/content/content-review.php`: impostazioni `auto_approve` (default true, comanda sul payload) e `muse_social_notify` (default false); avviso al titolare a ogni pubblicazione automatica; email di distribuzione a Muse solo con l'interruttore acceso. Pannello: due caselle nelle impostazioni della sezione Bozze da approvare, audit con lo stato. Test aggiornati.
+- Il ruleset "Master editor" non si può creare da qui (API bloccata dal proxy): passi per il titolare in `docs/tps/MASTER-EDITOR.md`.

@@ -121,7 +121,7 @@ function operationalDispatch(PDO $pdo,string $dir,array $admin):void{
       if(($_POST['confirm']??'')!=='1')throw new InvalidArgumentException('conferma mancante');
       $out=$review->approve($id,(string)$a['username'],$baseUrl);
       auditEvent($pdo,'review_approve_'.$id,'success');
-      $_SESSION['op_notice']='Bozza approvata e pubblicata: '.$out['public_url'].' — Muse avvisata per la distribuzione social immediata.';
+      $_SESSION['op_notice']='Bozza approvata e pubblicata: '.$out['public_url'].($out['notified']?' — Muse avvisata per la distribuzione social.':' — i social li gestisce Muse tramite la newsletter.');
      }elseif($act==='review_changes'){
       $review->requestChanges($id,(string)$a['username'],(string)($_POST['note']??''));
       auditEvent($pdo,'review_changes_'.$id,'success');
@@ -133,7 +133,8 @@ function operationalDispatch(PDO $pdo,string $dir,array $admin):void{
       else{
        $s=TpsContentReview::loadSettings($dir);
        foreach(['notify_email','muse_email'] as $f){$v=trim((string)($_POST[$f]??''));if(!filter_var($v,FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('indirizzo email non valido');$s[$f]=$v;}
-       TpsContentReview::saveSettings($dir,$s);auditEvent($pdo,'review_settings_save','success');$_SESSION['op_notice']='Indirizzi notifiche bozze salvati.';
+       $s['auto_approve']=($_POST['auto_approve']??'')==='1';$s['muse_social_notify']=($_POST['muse_social_notify']??'')==='1';
+       TpsContentReview::saveSettings($dir,$s);auditEvent($pdo,'review_settings_save_auto'.($s['auto_approve']?'1':'0').'_social'.($s['muse_social_notify']?'1':'0'),'success');$_SESSION['op_notice']='Impostazioni bozze salvate. Auto-approvazione: '.($s['auto_approve']?'attiva':'spenta').'.';
       }
      }
     }catch(InvalidArgumentException|DomainException $ex){auditEvent($pdo,'review_action','failure');$_SESSION['op_notice']=$ex->getMessage();}

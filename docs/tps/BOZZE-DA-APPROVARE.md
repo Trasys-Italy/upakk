@@ -10,6 +10,17 @@ campagne automatiche da sitemap: attivazione/configurazione per sito in propagaz
 es. Trasys prefisso `/guide/`). /preview resta per lettura/controllo editor e
 Richiedi modifiche sulle bozze non auto-approvate.
 
+## Interruttori del pannello (decisione del titolare, 30/12/2026)
+
+Sezione **Bozze da approvare → Impostazioni** (amministratori ed editor con permesso di pubblicazione; ogni salvataggio va nell'audit):
+
+| Interruttore | Default | Effetto |
+|---|---|---|
+| **Auto-approvazione** | attiva | Ogni bozza depositata da Muse si pubblica subito e compare nella sezione Post; il titolare riceve un avviso con l'indirizzo. Spenta, ogni bozza attende **Approva** in /preview, anche se il deposito contiene `auto_approve: true`: comanda sempre l'interruttore. |
+| **Avviso diretto a Muse per i social** | spento | I social (Facebook, Instagram) li fa **Muse tramite l'iscrizione alla newsletter**: riceve la newsletter automatica di ogni nuovo post e lo distribuisce. Acceso, a ogni approvazione parte anche l'email diretta di distribuzione (rischio di doppioni). |
+
+Valgono solo per le bozze depositate via API (Muse). I contenuti pubblicati dal master editor con le richieste all'editor (ricette, articoli, percorsi di uPakk) non passano da qui e non sono toccati.
+
 ## Flusso
 
 1. **Muse deposita la bozza** via API (`POST /backend/review-api.php?route=draft`):
