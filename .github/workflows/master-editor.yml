@@ -1,0 +1,42 @@
+name: Master editor
+# Regola del titolare (30/12/2026): il repository master lo modifica solo il master editor
+# (Claude, progetto UPAKK). Gli altri provider aprono una segnalazione (Issue "Segnalazione").
+# Ogni commit di una PR verso main deve essere del master editor: autore Claude oppure la riga
+# "Co-Authored-By: Claude" / "Claude-Session:" nel messaggio. È una regola di processo, non una
+# barriera di sicurezza: chi ha accesso in scrittura può falsificare l'autore. La barriera vera è
+# togliere l'accesso in scrittura agli altri provider (vedi docs/tps/MASTER-EDITOR.md).
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  master-editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Solo commit del master editor
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          bad=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            email=$(git log -1 --format=%ae "$c")
+            body=$(git log -1 --format=%B "$c")
+            if [ "$email" = "noreply@anthropic.com" ] \
+               || printf '%s' "$body" | grep -qiE '^(Co-Authored-By: Claude .*<noreply@anthropic.com>|Claude-Session: )'; then
+              continue
+            fi
+            echo "::error::Commit $(git log -1 --format='%h %an: %s' "$c") non è del master editor."
+            bad=1
+          done
+          if [ "$bad" -ne 0 ]; then
+            echo "::error::Il repository master uPakk lo modifica solo il master editor (Claude, progetto UPAKK). Apri una segnalazione: Issues > New issue > Segnalazione. Il master editor la esegue e allinea i siti TPS."
+            exit 1
+          fi
+          echo "OK: tutti i commit sono del master editor."

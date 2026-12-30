@@ -1192,3 +1192,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - «Pubblica sito vetrina (www.upakk.com)» (run 52075563348): primo tentativo fermato al backup pre-aggiornamento (timeout di connessione di 120 s verso cPanel, nessuna pubblicazione); rilanciato una volta il solo job fallito, con backup obbligatorio: backup verificato su Google Drive, deploy completato, controlli HTTP 200 del workflow, pagine nuove IT/EN/PL nel build. «Deploy staging» riuscito (run 52075480226).
 - La pagina non è stata aperta da questa sessione: la rete della sessione non raggiunge www.upakk.com. Da controllare a vista.
 - HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
+
+## 2026-12-30 — Claude (master editor) — Solo il master editor modifica il repository master
+
+- Base `main` @ `6e8c06e`, branch `governance/master-editor`. Decisione del titolare: il repository master dei siti TPS lo modifica solo il master editor (Claude, progetto UPAKK); gli altri provider lasciano segnalazioni e chiedono a lui l'allineamento dei siti TPS. Social affidati a Muse tramite l'iscrizione alla newsletter.
+- Nuovi: `docs/tps/MASTER-EDITOR.md`, `.github/ISSUE_TEMPLATE/segnalazione.yml`, `.github/workflows/master-editor.yml` (PR verso main: ogni commit deve essere del master editor). AGENTS.md §0-bis.
+- Dopo il merge: ruleset "Master editor" su `main` (solo PR, controllo "master-editor" obbligatorio, niente push forzati né cancellazioni; eccezione GitHub Actions per i workflow che scrivono su main).
+- Limite: il controllo si basa sull'autore dei commit; la barriera vera è togliere l'accesso in scrittura agli altri provider (a cura del titolare).
