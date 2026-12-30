@@ -16,6 +16,14 @@ Riferimento versionato: [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/t
   - una versione diversa da quella del master è una divergenza da chiudere, non un ramo da mantenere.
 - Il **TPS Master Validator** (gate automatico) **non è ancora implementato né verificato**: non dichiararlo operativo. Piano in [`docs/ROADMAP.md`](docs/ROADMAP.md). Finché manca, le PR condivise restano bloccate in attesa di revisione esplicita.
 
+## 0-bis. Solo il master editor modifica il repository master (decisione del titolare, 30/12/2026)
+
+- Questo repository è il **master dei siti TPS** e lo modifica **solo il master editor**: Claude, nelle chat e nelle attività programmate del progetto UPAKK.
+- **Gli altri provider** (Muse, altre AI, altre chat, collaboratori) **non aprono branch né PR**: lasciano una **segnalazione** (Issues → New issue → Segnalazione) con l'operazione da fare. Il master editor la esegue e chiede l'allineamento dei siti TPS.
+- **L'allineamento dei siti TPS** al master lo fa il master editor: prima nel master, poi nel sito.
+- Protezioni e limiti: [`docs/tps/MASTER-EDITOR.md`](docs/tps/MASTER-EDITOR.md) (controllo "Master editor" sulle PR, regola di `main`).
+- All'inizio di ogni intervento il master editor legge le segnalazioni aperte.
+
 ## 1. Regole TPS (vincolanti)
 
 - **Un solo TPS Core**: la copia in `backend/` (derivata da Fotovoltaico Pro, "Trasys Web Core") non si sviluppa come variante permanente. Le correzioni comuni risalgono alla sorgente ufficiale e tornano con una release identificabile.

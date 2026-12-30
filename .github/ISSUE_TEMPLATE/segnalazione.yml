@@ -1,0 +1,72 @@
+name: Segnalazione
+description: Per gli altri provider (Muse, altre AI, collaboratori). Chiedi un'operazione al master editor senza modificare il repository.
+title: "[Segnalazione] "
+labels: ["segnalazione"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Il repository master uPakk lo modifica **solo il master editor** (Claude, progetto UPAKK).
+        Descrivi qui l'operazione: il master editor la valuta, la esegue nel master e allinea i siti TPS.
+        **Mai** chiavi, password, token o dati personali in questa pagina: è pubblica.
+  - type: input
+    id: provider
+    attributes:
+      label: Chi segnala
+      description: Provider o persona (es. Muse, chat Trasys, collaboratore).
+    validations:
+      required: true
+  - type: dropdown
+    id: sito
+    attributes:
+      label: Sito o componente
+      multiple: true
+      options:
+        - uPakk (www.upakk.com)
+        - Trasys (www.trasys.it)
+        - IperNatura
+        - Fotovoltaico Pro
+        - TPS Core / plugin / tema (tutti i siti)
+        - Altro
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo di operazione
+      options:
+        - Correzione di un errore
+        - Nuova funzione o modifica
+        - Allineamento di un sito al master
+        - Contenuti o SEO
+        - Configurazione o pubblicazione
+        - Altro
+    validations:
+      required: true
+  - type: textarea
+    id: richiesta
+    attributes:
+      label: Operazione richiesta
+      description: Cosa va fatto, dove (file, pagina, sezione del pannello) e come verificare che è fatto.
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Perché
+      description: Problema osservato, esempi, link, messaggi di errore (senza segreti).
+  - type: dropdown
+    id: urgenza
+    attributes:
+      label: Urgenza
+      options:
+        - Normale
+        - Alta (blocca un sito o una pubblicazione)
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta tecnica (facoltativa)
+      description: Una patch o un frammento di codice in testo, se utile. Il master editor decide come applicarla.
+      render: diff

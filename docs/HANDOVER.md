@@ -1,6 +1,12 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 30/12/2026 (bozze da approvare: PR #175, backend CI corretto, auto-approvazione guide). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 30/12/2026 (master editor e segnalazioni; bozze da approvare: PR #175). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+
+## Master editor e segnalazioni — 30/12/2026
+- **Decisione del titolare**: il repository master lo modifica solo il master editor (Claude, progetto UPAKK); gli altri provider lasciano segnalazioni (Issue "Segnalazione") e chiedono a lui l'allineamento dei siti TPS. Social: tutto a Muse, tramite l'iscrizione alla newsletter.
+- **Fatto (branch `governance/master-editor`)**: regola in AGENTS.md §0-bis, `docs/tps/MASTER-EDITOR.md`, modulo `.github/ISSUE_TEMPLATE/segnalazione.yml`, controllo `.github/workflows/master-editor.yml`; dopo il merge, ruleset "Master editor" su `main` (PR + controllo verde, eccezione per GitHub Actions).
+- **Da fare dal titolare**: togliere l'accesso in scrittura a `upakk` agli altri provider (app e token GitHub), lasciando app Claude e titolare.
+- **Prossimo punto di ripartenza**: interruttore di auto-approvazione delle bozze (default attivo) e distribuzione social affidata a Muse via newsletter; propagazione a Trasys con lettura dei post dall'editor.
 
 ## Bozze da approvare: area protetta /preview — 26/12/2026
 - **Decisioni del titolare**: bozze di Muse approvate in area protetta `/preview` (noindex), login operativo esistente (password + TOTP), ruoli editor/amministratore; comandi Approva / Richiedi modifiche in fondo alla pagina bozza; email al titolare solo avviso di deposito con link a /preview; Approva = pubblicazione immediata + distribuzione social immediata e automatizzata da Muse.
