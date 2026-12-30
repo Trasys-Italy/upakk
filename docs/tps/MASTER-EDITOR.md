@@ -18,6 +18,13 @@ Il master editor legge le segnalazioni aperte all'inizio di ogni intervento, le 
 
 **Limite onesto:** il controllo guarda l'autore dei commit, che chi ha accesso in scrittura può falsificare. La protezione vera è togliere l'accesso in scrittura agli altri provider: in GitHub → Settings → Applications / Integrations (e Developer settings → Personal access tokens), lasciare l'accesso al repository `upakk` solo all'app di Claude e al titolare; agli altri provider basta poter aprire Issue (repository pubblico).
 
+## Attivare la regola di `main` (a cura del titolare)
+Da qui l'API delle regole GitHub non è consentita. Su GitHub, account `Trasys-Italy` → repository `upakk` → **Settings → Rules → Rulesets → New branch ruleset**:
+1. Nome `Master editor`, Enforcement **Active**, Target branches **Include default branch**.
+2. Bypass list: **Add bypass → GitHub Actions** (serve ai workflow che scrivono il registro e pubblicano).
+3. Spunta **Restrict deletions**, **Block force pushes**, **Require a pull request before merging** (0 approvazioni), **Require status checks to pass** → aggiungi `master-editor`.
+4. **Create**.
+
 ## Per il titolare
 - In emergenza le modifiche manuali si fanno dagli editor del pannello, non nel repository (vedi `PUBBLICAZIONI.md`).
 - Per sospendere la regola: Settings → Rules → Rulesets → "Master editor" → Disabled.
