@@ -5,6 +5,8 @@ declare(strict_types=1);
  * File nella cartella privata del plugin (fuori dal sito, 0600):
  *   settings.json  impostazioni non segrete
  *   gsc.key.enc    JSON dell'account di servizio Google, cifrato (chiave derivata da app.key del Core)
+ *   ga4.key.enc    collegamento a Google Analytics 4 (OAuth o account di servizio, sola lettura), cifrato
+ *   ga4-state.json proprietà GA4 collegata, ultimo aggiornamento e quota residua (nessun segreto)
  *   log-state.json posizione di lettura del log
  *   health.json    ultimo controllo della salute del sito
  *   salts/         sali del giorno per i visitatori unici (cancellati dopo due giorni)
@@ -14,11 +16,13 @@ final class TpsSeoManager
     /** Versione delle regole di conteggio del traffico: se cambia, i conteggi si ricalcolano dal log. */
     public const TRAFFIC_VERSION = 2;
 
-    public const DEFAULTS = ['host' => '', 'log_path' => '', 'timezone' => 'Europe/Rome', 'docroot' => '', 'property' => '', 'langs' => 'it,en,pl', 'inspect_per_day' => 40,
-        'bing_site' => '', 'indexnow_key' => '', 'psi_pages' => 8];
+    public const DEFAULTS = ['host' => '', 'log_path' => '', 'timezone' => 'Europe/Rome', 'docroot' => '', 'property' => '', 'langs' => '', 'inspect_per_day' => 40,
+        'bing_site' => '', 'indexnow_key' => '', 'psi_pages' => 8,
+        'ga4_property' => '', 'ga4_tag_id' => '', 'ga4_tag_on' => false];
 
     /** Fonti con chiave segreta (file cifrati nella cartella privata). */
-    public const SECRETS = ['gsc' => 'gsc.key.enc', 'gsc_oauth' => 'gsc.oauth.enc', 'gsc_oauth_pending' => 'gsc.oauth.pending.enc', 'bing' => 'bing.key.enc', 'psi' => 'psi.key.enc'];
+    public const SECRETS = ['gsc' => 'gsc.key.enc', 'gsc_oauth' => 'gsc.oauth.enc', 'gsc_oauth_pending' => 'gsc.oauth.pending.enc', 'bing' => 'bing.key.enc', 'psi' => 'psi.key.enc',
+        'ga4' => 'ga4.key.enc', 'ga4_oauth_pending' => 'ga4.oauth.pending.enc'];
 
     /** @var callable */ private $http;
 
@@ -30,13 +34,19 @@ final class TpsSeoManager
             TpsSeoDb::ensure2($db->pdo, fn(string $n) => $db->t($n));
             @file_put_contents($dataDir . '/schema-2', gmdate('c'));
         }
-        if (!is_file($dataDir . '/schema-3')) {
+        // schema 3 verificato con un marcatore proprio: su Trasys il file schema-3 esisteva già per tabelle di una variante locale
+        if (!is_file($dataDir . '/schema-3-hits') && !$db->pdo->inTransaction()) {
             TpsSeoDb::ensure3($db->pdo, fn(string $n) => $db->t($n));
-            @file_put_contents($dataDir . '/schema-3', gmdate('c'));
+            @file_put_contents($dataDir . '/schema-3-hits', gmdate('c'));
         }
         if (!is_file($dataDir . '/schema-4')) {
             TpsSeoDb::ensure4($db->pdo, fn(string $n) => $db->t($n));
             @file_put_contents($dataDir . '/schema-4', gmdate('c'));
+        }
+        // Mai CREATE dentro una transazione altrui: su MySQL la chiuderebbe con un commit implicito (vedi PR #168)
+        if (!is_file($dataDir . '/schema-5') && !$db->pdo->inTransaction()) {
+            TpsSeoDb::ensure5($db->pdo, fn(string $n) => $db->t($n));
+            @file_put_contents($dataDir . '/schema-5', gmdate('c'));
         }
     }
 
@@ -48,11 +58,14 @@ final class TpsSeoManager
         $s = is_file($f) ? json_decode((string)file_get_contents($f), true) : [];
         $s = array_replace(self::DEFAULTS, is_array($s) ? $s : []);
         if ($s['host'] === '') $s['host'] = self::detectHost();
+        if ($s['langs'] === '') $s['langs'] = self::siteLangs();
         if ($s['docroot'] === '') $s['docroot'] = dirname($this->pluginDir, 3); // backend/plugins/<id> → cartella del sito
         if ($s['property'] === '' && $s['host'] !== '') $s['property'] = 'sc-domain:' . preg_replace('/^www\./', '', $s['host']);
         if ($s['bing_site'] === '' && $s['host'] !== '') $s['bing_site'] = 'https://' . $s['host'] . '/';
-        if ($s['indexnow_key'] === '' && is_dir($s['docroot'])) {
-            // chiave IndexNow pubblicata con il sito: file <32 esadecimali>.txt che contiene il proprio nome
+        if (is_dir($s['docroot']) && !TpsSeoIndexNow::keyFileOk($s['docroot'], (string)$s['indexnow_key'])) {
+            // Chiave IndexNow pubblicata con il sito: file <32 esadecimali>.txt che contiene il proprio nome.
+            // Il file pubblicato è la prova di proprietà: si adotta anche se nel pannello resta una chiave
+            // precedente il cui file manca o non è valido. Una chiave configurata con il suo file valido resta quella.
             foreach (glob(rtrim($s['docroot'], '/') . '/*.txt') ?: [] as $f) {
                 $k = basename($f, '.txt');
                 if (preg_match('/^[a-f0-9]{32}$/D', $k) && trim((string)file_get_contents($f)) === $k) { $s['indexnow_key'] = $k; break; }
@@ -75,7 +88,17 @@ final class TpsSeoManager
         if (isset($in['bing_site'])) { $b = trim((string)$in['bing_site']); if ($b !== '' && !preg_match('#^https?://[a-z0-9.-]+/$#D', $b)) throw new InvalidArgumentException('Sito Bing non valido: https://host/'); $clean['bing_site'] = $b; }
         if (isset($in['indexnow_key'])) { $k = trim((string)$in['indexnow_key']); if ($k !== '' && !TpsSeoIndexNow::validKey($k)) throw new InvalidArgumentException('Chiave IndexNow non valida (8–128 lettere, cifre o trattini).'); $clean['indexnow_key'] = $k; }
         if (isset($in['psi_pages'])) $clean['psi_pages'] = max(1, min(20, (int)$in['psi_pages']));
+        if (isset($in['ga4_property'])) $clean['ga4_property'] = TpsSeoGa4::propertyId((string)$in['ga4_property']);
+        if (isset($in['ga4_tag_id'])) $clean['ga4_tag_id'] = TpsSeoGa4::tagId((string)$in['ga4_tag_id']);
+        if (isset($in['ga4_tag_on'])) $clean['ga4_tag_on'] = $in['ga4_tag_on'] === true;
         $this->writeJson('settings.json', array_replace($cur, $clean));
+    }
+
+    /** Lingue del sito dalla definizione del progetto (backend/site.php, chiave facoltativa "langs"). */
+    public static function siteLangs(): string
+    {
+        try { $l = function_exists('webCoreSiteDefinition') ? (webCoreSiteDefinition()['langs'] ?? '') : ''; } catch (Throwable) { $l = ''; }
+        return is_string($l) && preg_match('/^[a-z]{2}(,[a-z]{2}){0,9}$/D', $l) ? $l : 'it,en,pl';
     }
 
     public static function detectHost(): string
@@ -211,6 +234,94 @@ final class TpsSeoManager
         return $k ? new TpsSeoGsc($k, $this->settings()['property'], $this->http) : null;
     }
 
+    // ------------------------------------------------------------------ Google Analytics 4 (0.7.0)
+
+    /** Credenziale già presente per Search Console, riusabile per GA4: client OAuth oppure account di servizio. */
+    public function gscCredential(string $kind): ?array
+    {
+        if ($kind === 'oauth') {
+            $k = json_decode((string)$this->secret('gsc_oauth'), true);
+            return is_array($k) && isset($k['client_id'], $k['client_secret']) ? ['client_id' => (string)$k['client_id'], 'client_secret' => (string)$k['client_secret']] : null;
+        }
+        return $this->gscKey();
+    }
+
+    private function ga4With(array $key, string $property): TpsSeoGa4
+    {
+        return new TpsSeoGa4(new TpsSeoGsc($key, $property, $this->http, TpsSeoGa4::SCOPE), $property, $this->http);
+    }
+
+    /** Collegamento attivo, solo se riferito alla proprietà impostata. */
+    public function ga4(): ?TpsSeoGa4
+    {
+        $k = json_decode((string)$this->secret('ga4'), true);
+        $p = $this->settings()['ga4_property'];
+        return is_array($k) && $p !== '' && ($k['property'] ?? '') === $p ? $this->ga4With($k, $p) : null;
+    }
+
+    /** Come è collegato: 'oauth', email dell'account di servizio, oppure null. */
+    public function ga4Method(): ?string
+    {
+        $k = json_decode((string)$this->secret('ga4'), true);
+        return !is_array($k) ? null : (($k['type'] ?? '') === 'oauth_user' ? 'oauth' : (string)($k['client_email'] ?? ''));
+    }
+
+    /** Primo passo OAuth. $json vuoto = stesso client Google già usato per Search Console (stesso URI di ritorno). */
+    public function ga4OAuthStart(string $property, string $json): array
+    {
+        $property = TpsSeoGa4::propertyId($property);
+        if ($property === '') throw new InvalidArgumentException('Scrivi l\'ID numerico della proprietà GA4.');
+        $client = trim($json) !== '' ? TpsSeoGsc::oauthClient($json, $this->oauthRedirect())
+            : ($this->gscCredential('oauth') ?? throw new InvalidArgumentException('Nessun client OAuth di Search Console da riusare: incolla il JSON del client Web.'));
+        $pending = TpsSeoGsc::oauthStart($client, $this->oauthRedirect(), $property, time(), TpsSeoGa4::SCOPE);
+        $this->saveSecret('ga4_oauth_pending', json_encode($client, JSON_THROW_ON_ERROR));
+        return $pending;
+    }
+
+    public function ga4OAuthFinish(array $pending, string $state, string $code): string
+    {
+        if (($pending['redirect'] ?? '') !== $this->oauthRedirect()) throw new RuntimeException('Configurazione modificata: ripeti il collegamento.');
+        $client = json_decode((string)$this->secret('ga4_oauth_pending'), true);
+        if (!is_array($client)) throw new RuntimeException('Configurazione OAuth assente: ripeti il collegamento.');
+        $this->removeSecret('ga4_oauth_pending');
+        return $this->ga4Connect(TpsSeoGsc::oauthExchange($client, $pending, $state, $code, time(), $this->http, TpsSeoGa4::SCOPE), (string)$pending['property']);
+    }
+
+    /** Collegamento con account di servizio. $json vuoto = stesso account già usato per Search Console. */
+    public function ga4ServiceAccount(string $property, string $json): string
+    {
+        $property = TpsSeoGa4::propertyId($property);
+        if ($property === '') throw new InvalidArgumentException('Scrivi l\'ID numerico della proprietà GA4.');
+        $key = trim($json) !== '' ? TpsSeoGsc::parseKey($json)
+            : ($this->gscCredential('service') ?? throw new InvalidArgumentException('Nessun account di servizio di Search Console da riusare: incolla il JSON della chiave.'));
+        return $this->ga4Connect($key, $property);
+    }
+
+    /** Verifica la lettura, poi salva (cifrato). Se la proprietà cambia, i dati della precedente si cancellano: non si mescolano. */
+    private function ga4Connect(array $key, string $property): string
+    {
+        $this->ga4With($key, $property)->check();
+        $prev = $this->readJson('ga4-state.json');
+        if (($prev['property'] ?? $property) !== $property) {
+            foreach (['ga4_days', 'ga4_rows'] as $t) $this->db->exec('DELETE FROM ' . $this->db->t($t));
+            $prev = [];
+        }
+        $this->saveSecret('ga4', json_encode(['property' => $property] + $key, JSON_THROW_ON_ERROR));
+        $this->saveSettings(['ga4_property' => $property]);
+        $this->writeJson('ga4-state.json', ['property' => $property, 'connected' => true] + $prev);
+        $this->db->logRun('ga4', true, 'Google Analytics 4 collegato in sola lettura alla proprietà ' . $property, $this->now());
+        return $property;
+    }
+
+    public function ga4Disconnect(): void
+    {
+        $this->removeSecret('ga4');
+        $this->removeSecret('ga4_oauth_pending');
+        $st = $this->readJson('ga4-state.json');
+        if ($st) $this->writeJson('ga4-state.json', ['connected' => false] + $st);
+        $this->db->logRun('ga4', true, 'Google Analytics 4 scollegato dal pannello', $this->now());
+    }
+
     // ------------------------------------------------------------------ lavori
 
     public function now(): string { return gmdate('Y-m-d H:i:s'); }
@@ -288,6 +399,7 @@ final class TpsSeoManager
                 'bing' => $this->jobBing(),
                 'indexnow' => $this->jobIndexNow(),
                 'psi' => $this->jobPsi($deadline),
+                'ga4' => $this->jobGa4($deadline),
                 default => throw new InvalidArgumentException('lavoro sconosciuto'),
             };
             $this->db->logRun($name, true, $msg, $this->now());
@@ -303,6 +415,17 @@ final class TpsSeoManager
     {
         $file = $this->logPath();
         if ($file === null) throw new RuntimeException('log del sito non trovato in ~/access-logs: impostare il percorso nel pannello tecnico');
+        // una lettura alla volta: cron e pannello insieme conterebbero due volte le stesse righe
+        $lock = fopen($this->dataDir . '/log-ingest.lock', 'c');
+        if (!$lock) throw new RuntimeException('lock del log non disponibile');
+        try {
+            if (!flock($lock, LOCK_EX | LOCK_NB)) throw new RuntimeException('lettura del log già in corso');
+            return $this->readLog($file);
+        } finally { fclose($lock); }
+    }
+
+    private function readLog(string $file): string
+    {
         $state = $this->readJson('log-state.json');
         $rebuilt = false;
         if (($state['v'] ?? 1) < self::TRAFFIC_VERSION) {
@@ -349,6 +472,29 @@ final class TpsSeoManager
         $old = $today->modify('-490 days')->format('Y-m-d');
         foreach (['gsc_days', 'gsc_rows', 'gsc_dims'] as $t) $this->db->exec('DELETE FROM ' . $this->db->t($t) . ' WHERE day<?', [$old]);
         return sprintf('Search Console %s → %s: %d giorni, %d righe ricerca/pagina', $from->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), $r['days'], $r['rows']);
+    }
+
+    /** Minuti fra due scaricamenti GA4 avviati a mano: Google limita le richieste per proprietà. */
+    public const GA4_CACHE_MINUTES = 10;
+
+    private function jobGa4(?float $deadline = null): string
+    {
+        $g = $this->ga4();
+        if (!$g) return 'Google Analytics 4 non collegato: nessun dato scaricato';
+        $st = $this->readJson('ga4-state.json');
+        if ($deadline !== null && isset($st['synced_at']) && strtotime($st['synced_at'] . ' UTC') > time() - self::GA4_CACHE_MINUTES * 60)
+            return 'Google Analytics 4: dati già aggiornati da meno di ' . self::GA4_CACHE_MINUTES . ' minuti, Google non è stato richiamato';
+        $today = new DateTimeImmutable($this->today());
+        $to = $today->modify('-1 day');
+        // primo giro: un anno; poi gli ultimi giorni, che Google elabora ancora (24-48 ore)
+        $through = (string)($st['synced_through'] ?? '');
+        $from = $through === '' ? $today->modify('-365 days') : min(new DateTimeImmutable($through), $to)->modify('-3 days');
+        $r = $g->sync($this->db, $from->format('Y-m-d'), $to->format('Y-m-d'));
+        $old = $today->modify('-490 days')->format('Y-m-d');
+        foreach (['ga4_days', 'ga4_rows'] as $t) $this->db->exec('DELETE FROM ' . $this->db->t($t) . ' WHERE day<?', [$old]);
+        $this->writeJson('ga4-state.json', ['synced_at' => $this->now(), 'synced_through' => $to->format('Y-m-d'), 'quota' => $r['quota']] + $st);
+        return sprintf('Google Analytics 4 %s → %s: %d giorni con dati, %d righe%s', $from->format('Y-m-d'), $to->format('Y-m-d'), $r['days'], $r['rows'],
+            $r['truncated'] ? ' (elenco troncato: troppe righe)' : '');
     }
 
     private function jobInspect(?float $deadline = null): string

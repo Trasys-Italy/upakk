@@ -4,6 +4,8 @@
 // fuori dal webroot (vedi docs/configurazione.md).
 return [
  'project' => 'UPAKK',
+ 'brand' => 'uPakk', // nome mostrato nei testi del pannello SEO (facoltativo, altrimenti project)
+ 'langs' => 'it,en,pl', // lingue pubblicate (facoltativo): hreflang attesi dal controllo di salute del SEO Manager
  'slug' => 'upakk',
  'owner' => 'uPakk – Aloisio sas',
  'domain' => 'upakk.com',

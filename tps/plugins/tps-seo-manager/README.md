@@ -30,6 +30,12 @@ Non modifica i contenuti: le modifiche SEO restano a SEO Autopilot e alla redazi
 - Dati scaricati: totali, ricerca+pagina, paese e dispositivo.
 - URL Inspection a rotazione, 40 pagine al giorno (impostabile).
 
+**Google Analytics 4** (0.7.0, Data API gratuita, ambito `analytics.readonly`).
+- Lettura: OAuth o account di servizio; una raccolta a notte, dati per giorno nelle tabelle `ga4_*`. Le dashboard e l'API leggono solo le tabelle.
+- Misurazione sul sito, separata e facoltativa: `/api/ga4.php` serve `assets/ga4-consent.js` solo in produzione e se attivata. È Basic Consent Mode: prima del consenso il tag non si carica.
+- Contatti: clic su `tel:`, `mailto:` e WhatsApp sono automatici. Un modulo segnala l'invio riuscito con `document.dispatchEvent(new CustomEvent('tps:lead', { detail: { form: 'contatti' } }))`.
+- I numeri riguardano solo chi accetta: sono più bassi delle visite dei log.
+
 **File pubblicati del sito** (salute SEO).
 - Si parte dalla sitemap e si leggono le pagine dal disco, senza richieste web.
 - Controlli su ogni pagina: titolo, descrizione, H1, canonical, hreflang, noindex, JSON-LD, alt delle immagini, contenuto scarso.
@@ -54,11 +60,13 @@ Registrazioni e chiavi: [docs/tps/SEO-PROVIDER-SETUP.md](../../../docs/tps/SEO-P
 Tabelle `twc_p_tps_seo_manager_*` (comprese nei backup del Core):
 - `daily`, `vis`, `pages`, `sources`, `dims`, `bots`, `botpages`, `notfound`, `hits`, `hits_days`;
 - `gsc_days`, `gsc_rows`, `gsc_dims`, `gsc_index`;
+- `ga4_days`, `ga4_rows`;
 - `keywords`, `runs`.
 
 File nella cartella privata `plugin-data/tps-seo-manager/`:
 - `settings.json`
 - `gsc.key.enc`
+- `ga4.key.enc`, `ga4-state.json`
 - `log-state.json`
 - `health.json`
 - `salts/`
@@ -68,7 +76,7 @@ File nella cartella privata `plugin-data/tps-seo-manager/`:
 | Lavoro | Frequenza | Cosa fa |
 |---|---|---|
 | `log` | ogni ora | Legge le righe nuove del log |
-| `nightly` | una volta al giorno | Salute del sito → Search Console → indicizzazione |
+| `nightly` | una volta al giorno | Salute del sito → Search Console → indicizzazione → Bing → IndexNow → Google Analytics 4 (se collegato) |
 | `audit` | ogni ora, invia una volta al giorno dalle 01:00 | Email di audit del giorno precedente all'Amministratore tecnico |
 
 Dal pannello tecnico si può lanciare ogni lavoro subito.

@@ -83,7 +83,7 @@ $fake = function (string $method, string $url, array $headers, string $body) use
         parse_str($body, $f);
         if (($f['grant_type'] ?? '') === 'authorization_code') {
             sok($f['code'] === 'test-code' && strlen($f['code_verifier']) === 43 && $f['redirect_uri'] === 'https://www.example.test/backend/seo-oauth-return.php', 'scambio OAuth con PKCE');
-            return [200, json_encode(['access_token' => 'tok', 'refresh_token' => 'fake-refresh', 'scope' => TpsSeoGsc::SCOPE])];
+            return [200, json_encode(['access_token' => 'tok', 'refresh_token' => 'fake-refresh', 'scope' => $GLOBALS['oauthScope'] ?? TpsSeoGsc::SCOPE])];
         }
         if (($f['grant_type'] ?? '') === 'refresh_token') {
             sok($f['refresh_token'] === 'fake-refresh', 'rinnovo OAuth');
@@ -93,7 +93,7 @@ $fake = function (string $method, string $url, array $headers, string $body) use
         $sig = base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4));
         if (openssl_verify("$h.$c", $sig, $pub, OPENSSL_ALGO_SHA256) !== 1) return [400, '{"error":"invalid_grant"}'];
         $claims = json_decode(base64_decode(strtr($c, '-_', '+/')), true);
-        if ($claims['scope'] !== TpsSeoGsc::SCOPE) return [400, '{"error":"scope"}'];
+        if (!in_array($claims['scope'], [TpsSeoGsc::SCOPE, TpsSeoGa4::SCOPE], true)) return [400, '{"error":"scope"}'];
         return [200, '{"access_token":"tok","expires_in":3600}'];
     }
     if (str_contains($url, 'ssl.bing.com/webmaster/api.svc/json/')) {
@@ -141,6 +141,23 @@ $fake = function (string $method, string $url, array $headers, string $body) use
         $b = json_decode($body, true);
         $ok = str_ends_with($b['inspectionUrl'], '/ricette/fileja/');
         return [200, json_encode(['inspectionResult' => ['indexStatusResult' => ['verdict' => $ok ? 'PASS' : 'NEUTRAL', 'coverageState' => $ok ? 'Submitted and indexed' : 'URL is unknown to Google', 'lastCrawlTime' => '2026-12-01T10:00:00Z', 'googleCanonical' => $ok ? $b['inspectionUrl'] : '']]])];
+    }
+    if (str_starts_with($url, 'https://analyticsdata.googleapis.com/v1beta/properties/')) {
+        if (!empty($GLOBALS['ga4Error'])) return $GLOBALS['ga4Error'];
+        $b = json_decode($body, true);
+        if (str_ends_with($url, 'properties/123456789:runReport') || str_ends_with($url, 'properties/987654321:runReport')) return [200, '{"rowCount":0}'];
+        if (!str_ends_with($url, 'properties/123456789:batchRunReports')) return [403, '{"error":{"message":"User does not have sufficient permissions"}}'];
+        $GLOBALS['ga4Body'] = $b;
+        $d = str_replace('-', '', $lastDay);
+        $row = fn(array $k, array $v): array => ['dimensionValues' => array_map(fn($x) => ['value' => $x], $k), 'metricValues' => array_map(fn($x) => ['value' => (string)$x], $v)];
+        $rep = fn(array $rows): array => ['rows' => $rows, 'rowCount' => count($rows), 'propertyQuota' => ['tokensPerDay' => ['consumed' => 5, 'remaining' => 199990]]];
+        return [200, json_encode(['reports' => [
+            $rep([$row([$d], [10, 8, 5, 6, 300, 2])]),
+            $rep([$row([$d, 'Organic Search'], [7, 6, 5, 2]), $row([$d, 'Direct'], [3, 2, 1, 0])]),
+            $rep([$row([$d, 'google / organic'], [7, 6, 5, 2])]),
+            $rep([$row([$d, '/contatti/?email=mario@example.test'], [2, 2, 1, 1]), $row([$d, '/contatti/'], [3, 2, 2, 1]), $row([$d, '(not set)'], [1, 1, 0, 0])]),
+            $rep([$row([$d, 'page_view'], [30, 0]), $row([$d, 'generate_lead'], [2, 2]), $row([$d, 'click_phone'], [1, 0])]),
+        ]])];
     }
     return [404, '{}'];
 };
@@ -267,6 +284,75 @@ sok(in_array('https://www.example.test/ricette/orfana/', $rep->noImpressions($h[
 $m->removeSecret('gsc_oauth');
 sok($m->gscOAuth() === null && $m->gsc() !== null, 'fallback account di servizio');
 
+// ---------------------------------------------------------------- Google Analytics 4
+foreach (['seo_ga4_oauth_start', 'seo_ga4_key', 'seo_ga4_remove', 'seo_ga4_tag'] as $a) sok($r->actions[$a]['reauth'] === true && $r->actions[$a]['permission'] === 'seo.configure', "$a: solo pannello tecnico con password e Authenticator");
+sok(!isset($r->opActions['p_seo_ga4_tag'], $r->opActions['p_seo_ga4_key']), 'nessuna azione GA4 per i ruoli operativi');
+$n0 = count($calls);
+sok($m->ga4() === null && str_contains($m->job('ga4'), 'non collegato') && count($calls) === $n0, 'GA4 non collegato: nessuna chiamata a Google');
+$ga4Dir = $m->dataDir;
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => 'G-ABCDEF1234', 'key' => '']), 'ID misurazione'), 'ID misurazione al posto della proprietà: spiegato');
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => '555555555', 'key' => '']), 'Visualizzatore') && $m->ga4() === null && $m->settings()['ga4_property'] === '', 'proprietà non leggibile: nulla salvato');
+$ga4Error = [403, '{"error":{"message":"Google Analytics Data API has not been used in project 1 before or it is disabled."}}'];
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => '123456789', 'key' => '']), 'non è abilitata'), 'API non abilitata: spiegato');
+$ga4Error = null;
+$x = tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => 'properties/123456789', 'key' => '']);
+sok(str_contains($x, 'collegato alla proprietà 123456789') && $m->ga4Method() === 'seo@progetto.iam.gserviceaccount.com', 'account di servizio di Search Console riusato: ' . $x);
+foreach (glob($ga4Dir . '/*') as $f) if (str_contains($f, 'ga4')) sok(!str_contains((string)file_get_contents($f), 'PRIVATE KEY') && (fileperms($f) & 0777) === 0600, 'credenziali GA4 cifrate, permessi 0600: ' . basename($f));
+$x = $m->job('ga4');
+sok(str_contains($x, '1 giorni con dati'), 'raccolta GA4: ' . $x);
+sok(count($ga4Body['requests']) === 5 && $ga4Body['requests'][0]['dateRanges'][0]['startDate'] === (new DateTimeImmutable($today))->modify('-365 days')->format('Y-m-d') && $ga4Body['requests'][0]['returnPropertyQuota'] === true, 'prima raccolta: un anno in una sola chiamata');
+$m->job('ga4');
+sok($ga4Body['requests'][0]['dateRanges'][0]['startDate'] === (new DateTimeImmutable($today))->modify('-4 days')->format('Y-m-d'), 'raccolte successive: solo gli ultimi giorni');
+$g4 = $rep->ga4Totals($lastDay, $lastDay);
+sok($g4['sessions'] === 10 && $g4['users'] === 8 && abs($g4['engagement_rate'] - 0.6) < 0.001 && abs($g4['engagement_seconds_per_session'] - 30) < 0.001 && $g4['key_events'] === 2.0, 'totali GA4 senza doppioni: ' . json_encode($g4));
+$lp = $rep->ga4Top('l', $lastDay, $lastDay);
+sok($lp[0]['key'] === '/contatti/' && $lp[0]['sessions'] === 5 && !str_contains(json_encode($lp), 'mario'), 'pagine di ingresso senza parametri, sommate');
+sok($rep->ga4Leads($lastDay, $lastDay) === ['generate_lead' => 2, 'click_phone' => 1, 'click_email' => 0, 'click_whatsapp' => 0], 'contatti');
+$n0 = count($calls);
+sok(str_contains($m->job('ga4', microtime(true) + 5), 'già aggiornati') && count($calls) === $n0, 'comando manuale ripetuto: dati in cache, Google non richiamato');
+$ga4Error = [429, '{"error":{"message":"Exhausted property tokens per day."}}'];
+$err = ''; try { $m->job('ga4'); } catch (RuntimeException $e) { $err = $e->getMessage(); }
+$ga4Error = null;
+sok(str_contains($err, '429') && $rep->ga4Totals($lastDay, $lastDay)['sessions'] === 10, 'quota esaurita: errore chiaro, dati conservati');
+$html = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-analytics']['render'], []);
+$_SESSION['csrf'] = 'x';
+$tab = tpsSeoAnalytics($m, ['tab' => 'ga4', 'days' => '28']);
+sok(str_contains($tab, 'Organic Search') && str_contains($tab, 'Modulo contatti inviato') && !str_contains($tab, 'style=') && !str_contains($tab, '<script'), 'scheda Google Analytics');
+$box = tpsSeoTechnical($m);
+sok(str_contains($box, 'id="fonte-ga4"') && str_contains($box, 'proprietà 123456789') && str_contains($box, 'Misurazione sul sito: spenta'), 'riquadro GA4');
+// OAuth: riuso del client di Search Console, ambito diverso, ritorno riconosciuto dallo state
+$m->gscOAuthFinish($p0 = $m->gscOAuthStart($clientJson), $p0['state'], 'test-code');
+$x = tpsSeoTechAction($m, 'seo_ga4_oauth_start', ['ga4_property' => '123456789', 'oauth_json' => '']);
+$p4 = $_SESSION['ga4_oauth_pending'] ?? null;
+sok(is_array($p4) && str_contains($p4['url'], rawurlencode(TpsSeoGa4::SCOPE)) && !str_contains($p4['url'], 'webmasters'), 'OAuth GA4 con ambito analytics.readonly: ' . $x);
+$oauthScope = TpsSeoGa4::SCOPE;
+$_GET = ['gsc_oauth_state' => 'altro', 'gsc_oauth_code' => 'test-code'];
+sok(str_contains(tpsSeoTechnical($m), 'non valida o scaduta') && isset($_SESSION['ga4_oauth_pending']), 'state sconosciuto rifiutato');
+$_GET['gsc_oauth_state'] = $p4['state'];
+sok(str_contains(tpsSeoTechnical($m), 'Google Analytics 4 collegato via OAuth') && $m->ga4Method() === 'oauth' && !isset($_SESSION['ga4_oauth_pending']), 'OAuth GA4 completato');
+$_GET = []; $oauthScope = null;
+$m->removeSecret('gsc_oauth');
+sok($m->ga4() !== null, 'togliere Search Console non scollega GA4');
+// misurazione sul sito
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_tag', ['ga4_tag_id' => 'G-ABC1234567', 'state' => 'on']), 'informativa privacy') && !$m->settings()['ga4_tag_on'], 'tag: serve la conferma dell\'informativa');
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_tag', ['ga4_tag_id' => 'UA-1', 'state' => 'on', 'privacy' => 'yes']), 'Non salvate'), 'tag: ID non valido');
+sok(str_contains(TpsSeoGa4::publicScript($priv, 'production', true), 'non attivo'), 'spento: script vuoto');
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_tag', ['ga4_tag_id' => 'g-abc1234567', 'state' => 'on', 'privacy' => 'yes']), 'Misurazione attivata'), 'tag attivato');
+$js = TpsSeoGa4::publicScript($priv, 'production', true);
+sok(str_contains($js, "'G-ABC1234567'") && !str_contains($js, '__TPS_GA4_ID__'), 'script con ID');
+foreach ([['staging', true], ['production', false]] as [$env, $pon]) sok(str_contains(TpsSeoGa4::publicScript($priv, $env, $pon), 'non attivo'), 'mai fuori produzione o a plugin spento');
+sok(!str_contains($js, '123456789') && !str_contains($js, 'refresh'), 'nello script pubblico solo l\'ID misurazione');
+tpsSeoTechAction($m, 'seo_settings', ['timezone' => 'Europe/Rome', 'ga4_tag_id' => 'G-ZZZZZZZZZZ', 'ga4_property' => '987654321']);
+sok($m->settings()['ga4_tag_id'] === 'G-ABC1234567' && $m->settings()['ga4_property'] === '123456789', 'le impostazioni senza password non toccano GA4');
+tpsSeoTechAction($m, 'seo_ga4_tag', ['ga4_tag_id' => 'G-ABC1234567', 'state' => 'off']);
+sok(str_contains(TpsSeoGa4::publicScript($priv, 'production', true), 'non attivo'), 'tag spento');
+// cambio di proprietà: i dati della precedente non restano mescolati
+tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => '987654321', 'key' => $keyJson]);
+sok($m->settings()['ga4_property'] === '987654321' && $rep->ga4LastDay() === null, 'proprietà cambiata: dati precedenti tolti');
+sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_remove', []), 'scollegato') && $m->ga4() === null && $m->readJson('ga4-state.json')['connected'] === false, 'scollegato');
+$ga4Log = implode('|', array_column($rep->runs(50, 'ga4'), 'message'));
+sok(str_contains($ga4Log, 'collegato in sola lettura') && str_contains($ga4Log, 'scollegato dal pannello') && str_contains($ga4Log, 'Misurazione GA4 sul sito attivata'), 'collegamento e scollegamento nel registro');
+
 // ---------------------------------------------------------------- Bing, PageSpeed, IndexNow
 sok(str_contains(tpsSeoTechAction($m, 'seo_secret', ['name' => 'bing', 'value' => 'BINGKEYSBAGLIATA0000']), 'non riuscito'), 'chiave Bing errata rifiutata');
 $m->saveSettings(['bing_site' => 'https://example.test/']);
@@ -327,7 +413,7 @@ foreach (['panoramica', 'ricerche', 'pagine', 'parole', 'opportunita', 'indicizz
 $vel = $r->run('tps-seo-manager', $r->opSections['seo']['render'], ['tab' => 'velocita'], $user);
 sok(str_contains($vel, '🖥 Prestazioni') && str_contains($vel, 'Da desktop') && str_contains($vel, '>99<'), 'scheda Velocità con mobile e desktop');
 $html = $r->run('tps-seo-manager', $r->opSections['seo']['render'], ['tab' => 'panoramica'], $user);
-sok(str_contains($html, 'Clic da Bing') && str_contains($html, 'Velocità su mobile') && (str_contains($html, 'Citato dalle AI') || str_contains($html, 'Arrivi dalle AI')) && str_contains($html, 'Siti che linkano uPakk'), 'panoramica con le altre fonti');
+sok(str_contains($html, 'Clic da Bing') && str_contains($html, 'Velocità su mobile') && (str_contains($html, 'Citato dalle AI') || str_contains($html, 'Arrivi dalle AI')) && str_contains($html, 'Siti che linkano ' . tpsSeoSiteName()), 'panoramica con le altre fonti');
 $html = $r->run('tps-seo-manager', $r->opSections['seo']['render'], ['tab' => 'bing'], $user);
 sok(str_contains($html, 'nduja calabrese') && str_contains($html, 'ChatGPT Search'), 'scheda Bing');
 $html = $r->run('tps-seo-manager', $r->opSections['seo']['render'], ['tab' => 'velocita'], $user);

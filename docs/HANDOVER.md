@@ -1,6 +1,14 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 30/12/2026 (master editor e segnalazioni; bozze da approvare: PR #175). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 31/12/2026 (Google Analytics 4 nel SEO Manager, segnalazione #183). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+
+## Google Analytics 4 nel SEO Manager 0.7.0 — 31/12/2026
+- **Decisione del titolare**: aggiornare il master e poi tutti i siti TPS, a partire da Trasys (segnalazione #183).
+- **Fatto (branch `claude/project-thread-1tgm2g`)**: collegamento GA4 in sola lettura, raccolta notturna, scheda Analytics → Google Analytics, rotta `ga4-summary`, misurazione sul sito in Basic Consent Mode (spenta all'inizio). Guida: [tps/SEO-PROVIDER-SETUP.md §9](tps/SEO-PROVIDER-SETUP.md).
+- Il plugin contiene ora anche le differenze nate su Trasys: i siti copiano la cartella del master senza modifiche locali. Nomi e lingue vengono da `backend/site.php` (`brand`, `langs`).
+- **uPakk**: misurazione spenta. Prima di attivarla va aggiornata l'informativa privacy (it, en, pl), che oggi dichiara che non ci sono cookie di analisi.
+- **Da provare dal vivo**: nessun collegamento reale a Google è stato fatto; i test usano un Google simulato.
+- **Prossimo punto di ripartenza**: allineamento di Trasys, collegamento della proprietà da parte del titolare, verifica di `ga4-summary` da parte di Muse; poi Fotovoltaico Pro e gli altri siti TPS.
 
 ## Master editor e segnalazioni — 30/12/2026
 - **Decisione del titolare**: il repository master lo modifica solo il master editor (Claude, progetto UPAKK); gli altri provider lasciano segnalazioni (Issue "Segnalazione") e chiedono a lui l'allineamento dei siti TPS. Social: tutto a Muse, tramite l'iscrizione alla newsletter.

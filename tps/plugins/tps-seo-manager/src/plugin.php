@@ -7,7 +7,7 @@ declare(strict_types=1);
  *  Pannello tecnico: "SEO Manager" (collegamenti, impostazioni, lavori manuali).
  *  Cron: log ogni ora; Search Console, indicizzazione e salute del sito una volta al giorno.
  */
-foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoHealth' => 'SiteHealth.php',
+foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoGa4' => 'Ga4.php', 'TpsSeoHealth' => 'SiteHealth.php',
     'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php', 'TpsSeoUi' => 'Ui.php', 'TpsSeoAudit' => 'Audit.php'] as $class => $file) {
     if (!class_exists($class, false)) require_once __DIR__ . '/' . $file;
 }
@@ -33,6 +33,7 @@ return static function (TwcPluginApi $tps): void {
     $tps->section('analytics', 'Analytics', 'seo.configure', static fn(): string => tpsSeoAnalytics($manager(), $_GET, 'p-tps-seo-manager-analytics'));
     $tps->section('seo', 'SEO', 'seo.configure', static fn(): string => tpsSeoSeo($manager(), $_GET, $techUser(), 'p-tps-seo-manager-seo'));
     foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_gsc_oauth_start' => true, 'seo_gsc_oauth_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true,
+        'seo_ga4_oauth_start' => true, 'seo_ga4_key' => true, 'seo_ga4_remove' => true, 'seo_ga4_tag' => true,
         'seo_analytics_key_generate' => true, 'seo_analytics_key_revoke' => true, 'seo_analytics_key_dismiss' => false] as $action => $reauth) {
         $tps->action($action, 'seo.configure', static fn(array $post): string => tpsSeoTechAction($manager(), $action, $post), reauth: $reauth);
     }
@@ -43,6 +44,7 @@ return static function (TwcPluginApi $tps): void {
         $m = $manager();
         $errors = [];
         $jobs = ['health', 'gsc', 'inspect', 'bing', 'indexnow'];
+        if ($m->ga4() !== null) $jobs[] = 'ga4';
         $last = $m->lastOk('psi');
         if ($last === null || $last < gmdate('Y-m-d H:i:s', time() - 6 * 86400)) $jobs[] = 'psi'; // velocità: una volta a settimana
         foreach ($jobs as $job) { try { $m->job($job); } catch (Throwable $e) { $errors[] = "$job: " . $e->getMessage(); } }

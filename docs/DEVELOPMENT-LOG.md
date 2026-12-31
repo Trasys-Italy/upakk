@@ -1205,3 +1205,12 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Base `main` dopo PR #181, branch `feature/auto-approvazione-interruttore`. Decisioni del titolare: auto-approvazione delle bozze attivabile/disattivabile, attiva di default; social lasciati a Muse tramite l'iscrizione alla newsletter.
 - `backend/content/content-review.php`: impostazioni `auto_approve` (default true, comanda sul payload) e `muse_social_notify` (default false); avviso al titolare a ogni pubblicazione automatica; email di distribuzione a Muse solo con l'interruttore acceso. Pannello: due caselle nelle impostazioni della sezione Bozze da approvare, audit con lo stato. Test aggiornati.
 - Il ruleset "Master editor" non si può creare da qui (API bloccata dal proxy): passi per il titolare in `docs/tps/MASTER-EDITOR.md`.
+
+## 2026-12-31 — Claude (master editor) — Google Analytics 4 nel SEO Manager 0.7.0 (segnalazione #183)
+
+- Base `main` @ `79042fd`, branch `claude/project-thread-1tgm2g`. Richiesta del titolare: aggiornare il master e poi tutti i siti TPS.
+- Plugin `tps-seo-manager` 0.6.4 → 0.7.0: `src/Ga4.php` (Data API), tabelle `ga4_days` e `ga4_rows`, lavoro `ga4`, riquadro e scheda del pannello, `assets/ga4-consent.js`. Riportate le differenze locali di Trasys.
+- Core: `backend/analytics-api-core.php` (rotta `ga4-summary`, `status`), `backend/seo-oauth-return.php` (testo neutro), `backend/site.php` (`brand`, `langs`), `public/api/ga4.php` (anche nel modello `tps-starter`), `scripts/release-package.sh` (elenco dei PHP ammessi).
+- Script dell'avviso cookie: carica `/api/ga4.php`, che risponde vuoto finché la misurazione è spenta. L'endpoint sta in `/api/` perché chi chiama `/backend/` viene contato come squadra ed escluso dalle visite dei log.
+- Test: `PluginTest.php`, `tests/analytics-api.php`, `tests/ga4-tag.php` (nuovo), `tests/seo-manager-mysql.php` (solo in CI), `scripts/test-ga4-consent.mjs` (nuovo, browser). Google è simulato: nessun collegamento reale provato.
+- Prossimo passo: PR di allineamento di Trasys.

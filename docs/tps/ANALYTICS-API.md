@@ -9,9 +9,9 @@ diagnosi e verifica degli interventi SEO senza sessione browser, password o
 2FA. Nessun dato personale, nessun contenuto di contatti o richieste, nessuna scrittura
 sulle tabelle dati.
 
-**GA4 non è collegato** al TPS SEO Manager: la rotta `ga4-summary` risponde
-`data_status: "not_configured"` finché una proprietà GA4 non verrà collegata
-(tag in produzione con consenso, poi lettura via account di servizio).
+**GA4** (SEO Manager 0.7.0): la rotta `ga4-summary` legge i dati già raccolti di notte, senza
+chiamare Google. Risponde `not_configured` finché la proprietà non è collegata dal pannello
+(SEO Manager → Google Analytics 4) e `empty` se è collegata ma senza dati.
 
 ## Autenticazione
 
@@ -78,7 +78,7 @@ Solo `GET` (altri metodi: `405`). Parametri comuni: `from`/`to`
 | `pagespeed[&device=mobile\|desktop]` | Ultima misura PageSpeed per pagina e andamento settimanale |
 | `opportunities` | Query+pagina in posizione 4–20 e pagine con CTR sotto l'atteso |
 | `keywords` | Parole chiave seguite: pagina obiettivo (`target`), autore, posizione, variazione, pagina posizionata. Senza dati Search Console l'elenco resta leggibile (`data_status: partial`, posizioni null): serve a scegliere le parole di una pagina nuova senza doppioni (operazione `track`) |
-| `ga4-summary` | `not_configured` finché GA4 non è collegato |
+| `ga4-summary` | GA4: `totals` (sessioni, utenti, interazione, eventi chiave, `leads`), `rows` con `daily`, `channels`, `sources`, `landing_pages`, `events`; `compare=previous`. `freshness`: `last_data_date`, `synced_at`, `synced_through`, `connected`. Solo visitatori con consenso; `users` è la somma degli utenti giornalieri |
 
 Ogni risposta dichiara `source`, `period`, `generated_at`, `data_status`
 (`complete` | `partial` | `empty` | `not_configured`), `freshness` con
