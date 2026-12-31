@@ -98,6 +98,24 @@ final class TpsSeoDb
     }
 
     /**
+     * Schema 5 (0.7.0: Google Analytics 4). Creato al bisogno con IF NOT EXISTS.
+     * ga4_days: totali del giorno; ga4_rows: righe per tipo (c canale, s sorgente/mezzo, l pagina di ingresso, e evento).
+     * Solo aggregati: nessun identificativo di persona o di dispositivo.
+     */
+    public static function ensure5(PDO $db, callable $table): void
+    {
+        $my = $db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $id = $my ? 'BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+        $end = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin' : '';
+        $n = 'INT NOT NULL DEFAULT 0';
+        $db->exec('CREATE TABLE IF NOT EXISTS ' . $table('ga4_days') . " (day DATE NOT NULL PRIMARY KEY, sessions $n, users $n, new_users $n, engaged $n, engagement_sec $n, key_events DOUBLE NOT NULL DEFAULT 0)$end");
+        $t = $table('ga4_rows');
+        $db->exec("CREATE TABLE IF NOT EXISTS $t (id $id, day DATE NOT NULL, kind CHAR(1) NOT NULL, k VARCHAR(300) NOT NULL, sessions $n, users $n, engaged $n, events $n, key_events DOUBLE NOT NULL DEFAULT 0)$end");
+        try { $db->exec($my ? "CREATE INDEX {$t}_i ON $t (day, kind)" : "CREATE INDEX IF NOT EXISTS {$t}_i ON $t (day, kind)"); }
+        catch (PDOException) { /* indice già presente (MySQL non ha IF NOT EXISTS) */ }
+    }
+
+    /**
      * Inserisce o somma: chiave → riga nuova, altrimenti colonne $add sommate.
      * @param array<string,scalar> $key @param array<string,int> $add
      */
