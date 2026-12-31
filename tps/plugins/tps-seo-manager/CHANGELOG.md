@@ -1,5 +1,18 @@
 # Changelog — TPS SEO Manager
 
+## 0.7.0 — 31/12/2026
+
+- **Google Analytics 4** (segnalazione #183), nuovo riquadro nel pannello tecnico → SEO Manager:
+  - collegamento in sola lettura (`analytics.readonly`) con OAuth 2.0 o account di servizio; si può riusare quello di Search Console senza incollare di nuovo il JSON;
+  - campo con l'ID numerico della proprietà; password e Authenticator per collegare, cambiare, scollegare; credenziali cifrate nella cartella privata (0600); collegamenti e scollegamenti nel registro dei lavori;
+  - raccolta notturna con una sola chiamata alla Data API (sessioni, utenti, canali, sorgente/mezzo, pagine di ingresso, interazione, eventi); il primo giro scarica un anno; il comando manuale non richiama Google prima di 10 minuti;
+  - i parametri degli indirizzi non si salvano; cambiando proprietà i dati della precedente si cancellano.
+- **Analytics → Google Analytics**: nuova scheda con contatti, canali, sorgenti, pagine di ingresso ed eventi.
+- **Misurazione sul sito** in Basic Consent Mode, spenta finché non la si attiva: `public/api/ga4.php` e `assets/ga4-consent.js`. Prima di «Accetta» nessuna richiesta a Google; solo in produzione. Eventi: `generate_lead`, `click_phone`, `click_email`, `click_whatsapp`.
+- Rotta `ga4-summary` dell'API di lettura con dati veri (`backend/analytics-api-core.php`).
+- **Riportate dal sito Trasys** le differenze locali, così tutti i siti usano lo stesso plugin: nome del sito al posto di «uPakk» nei testi (`brand` o `project` in `backend/site.php`), lingue del sito da `langs`, adozione della chiave IndexNow già pubblicata, blocco delle letture contemporanee del log.
+- Tabelle nuove `ga4_days` e `ga4_rows` (schema 5), create al bisogno e fuori dalle transazioni: MySQL chiude la transazione a ogni `CREATE TABLE`.
+
 ## 0.6.4 — 22/12/2026
 
 - **API di lettura per gli agenti (Muse, Claude)**: nel pannello tecnico → SEO Manager il nuovo riquadro genera, ruota e revoca la chiave Bearer dell'endpoint del Core `backend/analytics-api.php`. Genera e revoca chiedono la riautenticazione.

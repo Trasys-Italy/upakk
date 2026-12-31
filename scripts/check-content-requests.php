@@ -26,7 +26,7 @@ $store->setLanguages($cfg['languages']['source'], $cfg['languages']['targets']);
 // Dashboard SEO di prova (plugin TPS SEO Manager sullo stesso database): l'operazione track viene provata per davvero.
 // Le parole già seguite in produzione qui non ci sono: i conflitti con la dashboard vera li segnala solo il server.
 $seoDir = $root . '/tps/plugins/tps-seo-manager';
-foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoHealth' => 'SiteHealth.php', 'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php'] as $class => $file) if (!class_exists($class, false)) require_once $seoDir . '/src/' . $file;
+foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoGa4' => 'Ga4.php', 'TpsSeoHealth' => 'SiteHealth.php', 'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php'] as $class => $file) if (!class_exists($class, false)) require_once $seoDir . '/src/' . $file;
 $seoTable = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
 TpsSeoDb::migrate1($pdo, $seoTable);
 $seoData = sys_get_temp_dir() . '/ce-seo-' . bin2hex(random_bytes(4)); mkdir($seoData, 0700);

@@ -94,7 +94,7 @@ try {
     ok(TpsContentCli::run($pdo, $priv, $schemas, 'apply') === ['ESITO: ERRORE nessuna richiesta'], 'nessuna richiesta');
     // track: parole chiave nella dashboard del SEO Manager (stesso database, stessa transazione)
     $seoDir = $root . '/tps/plugins/tps-seo-manager';
-    foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoHealth' => 'SiteHealth.php', 'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php'] as $class => $file) if (!class_exists($class, false)) require_once $seoDir . '/src/' . $file;
+    foreach (['TpsSeoDb' => 'Db.php', 'TpsSeoAccessLog' => 'AccessLog.php', 'TpsSeoGsc' => 'SearchConsole.php', 'TpsSeoGa4' => 'Ga4.php', 'TpsSeoHealth' => 'SiteHealth.php', 'TpsSeoBing' => 'Providers.php', 'TpsSeoManager' => 'Manager.php', 'TpsSeoReport' => 'Report.php'] as $class => $file) if (!class_exists($class, false)) require_once $seoDir . '/src/' . $file;
     $seoT = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
     TpsSeoDb::migrate1($pdo, $seoT);
     mkdir($priv . '/seo', 0700);

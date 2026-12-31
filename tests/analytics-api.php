@@ -163,6 +163,26 @@ $res = $api->handle('GET', ['route' => 'opportunities', 'from' => '2026-12-17', 
 apiCheck($res['code'] === 200 && array_key_exists('striking_distance', $res['body']['rows']), 'opportunities');
 $res = $api->handle('GET', ['route' => 'ga4-summary'], $auth, '203.0.113.3', $now);
 apiCheck($res['code'] === 200 && $res['body']['data_status'] === 'not_configured', 'ga4 not_configured');
+// GA4 collegato ma senza dati: empty; con dati: totali, contatti, righe e freschezza.
+$ga4 = ['route' => 'ga4-summary', 'from' => '2026-12-17', 'to' => '2026-12-17', 'compare' => 'previous'];
+$ga4State = ['property' => '123456789', 'connected' => true, 'synced_at' => '2026-12-19 02:10:00', 'synced_through' => '2026-12-18'];
+file_put_contents($pluginData . '/ga4-state.json', json_encode($ga4State));
+TpsSeoDb::ensure5($pdo, $table); TpsSeoDb::ensure5($pdo, $table);
+$res = $api->handle('GET', $ga4, $auth, '203.0.113.5', $now);
+apiCheck($res['body']['data_status'] === 'empty' && $res['body']['rows'] === [] && $res['body']['freshness']['connected'] === true, 'ga4 collegato senza dati: empty');
+$db->put('ga4_days', ['day' => '2026-12-17'], ['sessions' => 10, 'users' => 8, 'new_users' => 5, 'engaged' => 6, 'engagement_sec' => 300, 'key_events' => 2]);
+$pdo->exec("INSERT INTO {$table('ga4_rows')} (day,kind,k,sessions,users,engaged,events,key_events) VALUES
+    ('2026-12-17','c','Organic Search',7,6,5,0,2),('2026-12-17','s','google / organic',7,6,5,0,2),
+    ('2026-12-17','l','/contatti/',3,2,2,0,1),('2026-12-17','e','generate_lead',0,0,0,2,2)");
+$res = $api->handle('GET', $ga4, $auth, '203.0.113.5', $now);
+$b = $res['body'];
+apiCheck($b['source'] === 'google_analytics_4' && $b['property'] === '123456789' && $b['data_status'] === 'complete' && $b['period']['from'] === '2026-12-17' && isset($b['generated_at']), 'ga4 busta ' . json_encode($b));
+apiCheck($b['totals']['sessions'] === 10 && $b['totals']['leads']['generate_lead'] === 2 && $b['totals']['previous']['sessions'] === 0, 'ga4 totali');
+apiCheck($b['rows']['channels'][0]['key'] === 'Organic Search' && $b['rows']['landing_pages'][0]['key'] === '/contatti/' && $b['rows']['events'][0]['lead'] === true && count($b['rows']['daily']) === 1, 'ga4 righe');
+apiCheck($b['freshness']['last_data_date'] === '2026-12-17' && $b['freshness']['synced_at'] === '2026-12-19T02:10:00+00:00' && $b['freshness']['synced_through'] === '2026-12-18', 'ga4 freschezza');
+apiCheck($api->handle('GET', ['to' => '2026-12-19'] + $ga4, $auth, '203.0.113.5', $now)['body']['data_status'] === 'partial', 'ga4 periodo oltre la raccolta: partial');
+apiCheck($api->handle('GET', ['route' => 'status'], $auth, '203.0.113.5', $now)['body']['rows']['sources']['google_analytics_4']['configured'] === true, 'status GA4 configurato');
+apiCheck($api->handle('GET', $ga4, 'Bearer ' . str_repeat('x', 40), '203.0.113.6', $now)['code'] === 401, 'ga4 senza chiave valida: 401');
 
 // Periodo vuoto: empty, nessun numero inventato.
 $res = $api->handle('GET', ['route' => 'traffic', 'from' => '2025-01-01', 'to' => '2025-01-31'], $auth, '203.0.113.3', $now);

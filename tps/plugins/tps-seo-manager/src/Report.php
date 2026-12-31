@@ -324,6 +324,55 @@ final class TpsSeoReport
         return $out;
     }
 
+    // ------------------------------------------------------------------ Google Analytics 4 (0.7.0)
+
+    public function ga4LastDay(): ?string { try { return ($v = $this->db->one('SELECT MAX(day) FROM ' . $this->t('ga4_days'))) ? (string)$v : null; } catch (Throwable) { return null; } }
+
+    /** Totali del periodo. users = somma degli utenti di ogni giorno (chi torna in un altro giorno conta di nuovo). */
+    public function ga4Totals(string $from, string $to): array
+    {
+        $r = $this->db->rows('SELECT COALESCE(SUM(sessions),0) s, COALESCE(SUM(users),0) u, COALESCE(SUM(new_users),0) n, COALESCE(SUM(engaged),0) e, COALESCE(SUM(engagement_sec),0) t, COALESCE(SUM(key_events),0) k FROM ' . $this->t('ga4_days') . ' WHERE day>=? AND day<=?', [$from, $to])[0];
+        $s = (int)$r['s'];
+        return ['sessions' => $s, 'users' => (int)$r['u'], 'new_users' => (int)$r['n'], 'engaged_sessions' => (int)$r['e'],
+            'engagement_rate' => $s ? (int)$r['e'] / $s : 0.0, 'engagement_seconds_per_session' => $s ? (int)$r['t'] / $s : 0.0, 'key_events' => (float)$r['k']];
+    }
+
+    /** @return array<string,array{sessions:int,users:int,engaged_sessions:int,key_events:float}> solo i giorni con dati */
+    public function ga4Daily(string $from, string $to): array
+    {
+        $out = [];
+        foreach ($this->db->rows('SELECT day, sessions, users, engaged, key_events FROM ' . $this->t('ga4_days') . ' WHERE day>=? AND day<=? ORDER BY day', [$from, $to]) as $r)
+            $out[(string)$r['day']] = ['sessions' => (int)$r['sessions'], 'users' => (int)$r['users'], 'engaged_sessions' => (int)$r['engaged'], 'key_events' => (float)$r['key_events']];
+        return $out;
+    }
+
+    /** @param 'c'|'s'|'l' $kind canale, sorgente/mezzo, pagina di ingresso */
+    public function ga4Top(string $kind, string $from, string $to, int $limit = 50): array
+    {
+        return array_map(fn($x) => ['key' => (string)$x['k'], 'sessions' => (int)$x['s'], 'users' => (int)$x['u'], 'engaged_sessions' => (int)$x['e'],
+            'engagement_rate' => (int)$x['s'] ? (int)$x['e'] / (int)$x['s'] : 0.0, 'key_events' => (float)$x['ke']],
+            $this->db->rows('SELECT k, SUM(sessions) s, SUM(users) u, SUM(engaged) e, SUM(key_events) ke FROM ' . $this->t('ga4_rows') . ' WHERE kind=? AND day>=? AND day<=? GROUP BY k ORDER BY s DESC, k LIMIT ' . (int)$limit, [$kind, $from, $to]));
+    }
+
+    /** Eventi del periodo; lead = eventi di contatto inviati dal sito (GA4_LEADS). */
+    public function ga4Events(string $from, string $to, int $limit = 50): array
+    {
+        return array_map(fn($x) => ['event' => (string)$x['k'], 'count' => (int)$x['n'], 'key_events' => (float)$x['ke'], 'lead' => isset(self::GA4_LEADS[(string)$x['k']])],
+            $this->db->rows('SELECT k, SUM(events) n, SUM(key_events) ke FROM ' . $this->t('ga4_rows') . " WHERE kind='e' AND day>=? AND day<=? GROUP BY k ORDER BY n DESC, k LIMIT " . (int)$limit, [$from, $to]));
+    }
+
+    /** Eventi di contatto: nome inviato dal sito => etichetta. */
+    public const GA4_LEADS = ['generate_lead' => 'Modulo contatti inviato', 'click_phone' => 'Clic sul telefono', 'click_email' => 'Clic sull\'email', 'click_whatsapp' => 'Clic su WhatsApp'];
+
+    /** @return array<string,int> tutti gli eventi di contatto, anche a zero */
+    public function ga4Leads(string $from, string $to): array
+    {
+        $out = array_fill_keys(array_keys(self::GA4_LEADS), 0);
+        $in = implode(',', array_fill(0, count($out), '?'));
+        foreach ($this->db->rows('SELECT k, SUM(events) n FROM ' . $this->t('ga4_rows') . " WHERE kind='e' AND day>=? AND day<=? AND k IN ($in) GROUP BY k", [$from, $to, ...array_keys($out)]) as $r) $out[(string)$r['k']] = (int)$r['n'];
+        return $out;
+    }
+
     // ------------------------------------------------------------------ opportunità
 
     /** Ricerca+pagina in posizione 4–20 con impressioni: un ritocco può portarle in alto. */

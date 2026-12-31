@@ -3,13 +3,13 @@ declare(strict_types=1);
 // TPS SEO Manager su MySQL (CI: servizio mysql:8.4): migrazione ripetibile, somme e sostituzioni (ON DUPLICATE KEY), INSERT IGNORE,
 // lettura del log, sincronizzazione Search Console, interrogazioni delle dashboard (HAVING, LIKE con ESCAPE, GREATEST).
 $src = dirname(__DIR__) . '/tps/plugins/tps-seo-manager/src';
-foreach (['Db', 'AccessLog', 'SearchConsole', 'SiteHealth', 'Providers', 'Manager', 'Report', 'Ui'] as $f) require $src . '/' . $f . '.php';
+foreach (['Db', 'AccessLog', 'SearchConsole', 'Ga4', 'SiteHealth', 'Providers', 'Manager', 'Report', 'Ui'] as $f) require $src . '/' . $f . '.php';
 set_error_handler(static function (int $no, string $msg, string $file, int $line): never { throw new ErrorException($msg, 0, $no, $file, $line); });
 function ok(bool $v, string $why): void { if (!$v) throw new RuntimeException('FAIL: ' . $why); }
 
 $pdo = new PDO('mysql:host=127.0.0.1;dbname=twc_ci;charset=utf8mb4', 'twc_ci', 'ci-only-password', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]);
 $table = static fn(string $n): string => 'twc_p_tps_seo_manager_' . $n;
-foreach (['daily', 'vis', 'pages', 'sources', 'dims', 'bots', 'botpages', 'notfound', 'gsc_days', 'gsc_rows', 'gsc_dims', 'gsc_index', 'keywords', 'runs', 'bing_days', 'bing_rows', 'psi', 'hits', 'hits_days'] as $n) $pdo->exec('DROP TABLE IF EXISTS ' . $table($n));
+foreach (['daily', 'vis', 'pages', 'sources', 'dims', 'bots', 'botpages', 'notfound', 'gsc_days', 'gsc_rows', 'gsc_dims', 'gsc_index', 'keywords', 'runs', 'bing_days', 'bing_rows', 'psi', 'hits', 'hits_days', 'ga4_days', 'ga4_rows'] as $n) $pdo->exec('DROP TABLE IF EXISTS ' . $table($n));
 TpsSeoDb::migrate1($pdo, $table);
 TpsSeoDb::migrate1($pdo, $table); // ripetibile (indici già presenti)
 TpsSeoDb::ensure3($pdo, $table); TpsSeoDb::ensure3($pdo, $table); // accessi totali (0.6.0), ripetibile
@@ -94,6 +94,18 @@ $pdo->exec('INSERT INTO ' . $table('psi') . " (url,run_at,perf) VALUES ('https:/
 TpsSeoDb::ensure2($pdo, $table);
 TpsSeoDb::ensure2($pdo, $table);
 ok((int)$rep->psiLatest()[0]['perf'] === 69 && $rep->psiLatest('desktop') === [], 'colonna device aggiunta a una tabella esistente');
+// Google Analytics 4 (0.7.0): schema ripetibile, sostituzione dei giorni in transazione, somme e contatti
+TpsSeoDb::ensure5($pdo, $table); TpsSeoDb::ensure5($pdo, $table);
+$g4fake = function (string $m, string $url) use ($d1): array {
+    if (str_ends_with($url, '/token')) return [200, '{"access_token":"t"}'];
+    $x = fn(array $k, array $v): array => ['rowCount' => 1, 'rows' => [['dimensionValues' => array_map(fn($a) => ['value' => $a], $k), 'metricValues' => array_map(fn($a) => ['value' => (string)$a], $v)]]];
+    $d = str_replace('-', '', $d1);
+    return [200, json_encode(['reports' => [$x([$d], [10, 8, 5, 6, 300, 1.5]), $x([$d, 'Organic Search'], [7, 6, 5, 1]), $x([$d, 'google / organic'], [7, 6, 5, 1]), $x([$d, '/città/?q=1'], [3, 2, 2, 1]), $x([$d, 'generate_lead'], [2, 1.5])]])];
+};
+$g4 = new TpsSeoGa4(new TpsSeoGsc(['client_email' => 'a@b.iam.gserviceaccount.com', 'private_key' => $pem, 'token_uri' => 'https://oauth2.googleapis.com/token'], '123456789', $g4fake, TpsSeoGa4::SCOPE), '123456789', $g4fake);
+$g4->sync($db, $d1, $d1); $g4->sync($db, $d1, $d1);
+ok($rep->ga4Totals($d1, $d1)['sessions'] === 10 && $rep->ga4Totals($d1, $d1)['key_events'] === 1.5 && $rep->ga4LastDay() === $d1, 'GA4 su MySQL: totali');
+ok($rep->ga4Top('l', $d1, $d1)[0]['key'] === '/città/' && $rep->ga4Leads($d1, $d1)['generate_lead'] === 2 && count($rep->ga4Events($d1, $d1)) === 1, 'GA4 su MySQL: pagine, contatti, eventi');
 $db->put('sources', ['day' => $today, 'channel' => 'Email', 'source' => 'newsletter · natale'], ['views' => 3]);
 ok($rep->campaigns($today, $today)[0]['source'] === 'newsletter · natale', 'campagne UTM');
 for ($i = 0; $i < 205; $i++) $db->logRun('log', true, 'x', gmdate('Y-m-d H:i:s'));

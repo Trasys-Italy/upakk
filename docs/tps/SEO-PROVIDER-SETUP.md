@@ -145,6 +145,27 @@ Da usare **solo se** l'account di servizio non funziona. Caso visto su Trasys il
 
 ---
 
+## 9. Google Analytics 4 (sessioni, canali, contatti) — gratis (dalla 0.7.0)
+
+Due cose separate: **lettura** dei dati nel pannello e **misurazione** sul sito.
+
+Lettura:
+1. Google Cloud Console, stesso progetto di Search Console → *API e servizi* → abilita **Google Analytics Data API**.
+2. GA4 → *Amministrazione → Dettagli proprietà* → copia l'**ID proprietà** (solo numeri; non quello che inizia con `G-`).
+3. Pannello tecnico → SEO Manager → **Google Analytics 4** → scrivi l'ID e scegli:
+   - **OAuth**, con l'account Google che vede la proprietà. Se Search Console è già collegato via OAuth, lascia vuoto il JSON. L'URI di ritorno è lo stesso;
+   - **account di servizio**: prima aggiungi la sua email in GA4 → *Gestione accessi alla proprietà*, ruolo **Visualizzatore**.
+4. Password e Authenticator, poi **Scarica Google Analytics**.
+
+Misurazione (facoltativa, spenta all'inizio):
+1. Aggiorna l'informativa privacy: Google Analytics 4 solo con consenso, dati ricevuti da Google, durata, come ritirare il consenso.
+2. GA4 → *Amministrazione → Stream di dati → Web* → copia l'**ID misurazione** (`G-…`).
+3. SEO Manager → Google Analytics 4 → *Misurazione sul sito* → ID, «Attiva», conferma dell'informativa.
+4. In GA4 → *Amministrazione → Eventi* segna come eventi chiave `generate_lead`, `click_phone`, `click_email`, `click_whatsapp`.
+
+Limiti gratuiti di Google: 200.000 token al giorno per proprietà; il plugin fa una chiamata a notte ([quote](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas)).
+Consenso: [Basic Consent Mode](https://developers.google.com/tag-platform/security/concepts/consent-mode), il tag non si carica prima della scelta.
+
 ## Lista di controllo per un nuovo progetto
 
 | # | Fonte | Dove | Chi | Quando |

@@ -8,8 +8,9 @@ DOCROOT_DIR="$1"; PRIVATE_ENV="$2"; SHA="$3"
 case "$DOCROOT_DIR$PRIVATE_ENV" in *..*|/*) echo "percorsi non validi" >&2; exit 2;; esac
 rm -rf dist/studio release
 test ! -e dist/backend
-# Fuori da backend/ l'unico file PHP è la newsletter (dati fuori dalla cartella pubblica).
-test "$(find dist -name '*.php' | sort)" = "dist/api/newsletter.php
+# Fuori da backend/ gli unici file PHP sono la newsletter (dati fuori dalla cartella pubblica) e lo script del consenso GA4.
+test "$(find dist -name '*.php' | sort)" = "dist/api/ga4.php
+dist/api/newsletter.php
 dist/preview/index.php"
 mkdir -p release/public
 # Modelli delle pagine del Core (se il progetto li costruisce): nel backend protetto, mai nella parte pubblica.
