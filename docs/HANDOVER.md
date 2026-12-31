@@ -8,7 +8,8 @@ Ultimo aggiornamento: 31/12/2026 (Google Analytics 4 nel SEO Manager, segnalazio
 - Il plugin contiene ora anche le differenze nate su Trasys: i siti copiano la cartella del master senza modifiche locali. Nomi e lingue vengono da `backend/site.php` (`brand`, `langs`).
 - **uPakk**: misurazione spenta. Prima di attivarla va aggiornata l'informativa privacy (it, en, pl), che oggi dichiara che non ci sono cookie di analisi.
 - **Da provare dal vivo**: nessun collegamento reale a Google è stato fatto; i test usano un Google simulato.
-- **Prossimo punto di ripartenza**: allineamento di Trasys, collegamento della proprietà da parte del titolare, verifica di `ga4-summary` da parte di Muse; poi Fotovoltaico Pro e gli altri siti TPS.
+- **Prossimo punto di ripartenza**: allineamento di Trasys, collegamento della proprietà da parte del titolare, verifica di `ga4-summary` da parte di Muse; poi gli altri siti TPS.
+- **Fotovoltaico Pro** (`main` @ `b31a6b1`, controllato il 31/12/2026): ha un Core precedente, senza Plugin Runtime, SEO Manager né API di lettura. GA4 arriva solo dopo la migrazione al Core del master e al tema TPS, lavoro a parte. **IperNatura**: nessun repository visibile dall'account.
 
 ## Master editor e segnalazioni — 30/12/2026
 - **Decisione del titolare**: il repository master lo modifica solo il master editor (Claude, progetto UPAKK); gli altri provider lasciano segnalazioni (Issue "Segnalazione") e chiedono a lui l'allineamento dei siti TPS. Social: tutto a Muse, tramite l'iscrizione alla newsletter.
