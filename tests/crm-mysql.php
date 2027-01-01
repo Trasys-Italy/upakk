@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../backend/site-config.php'; // identità del sito (titolare e pagante degli annunci)
 // TPS CRM e TPS Social & Ads su MySQL (CI: servizio mysql:8.4): migrazioni ripetibili, indici unici, lead idempotenti,
 // ON DUPLICATE KEY delle impostazioni e dei collegamenti, ordinamenti dei compiti, anonimizzazione con CASE.
 $p = dirname(__DIR__) . '/tps/plugins';

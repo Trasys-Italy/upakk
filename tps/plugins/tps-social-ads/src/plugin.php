@@ -19,7 +19,7 @@ if (!function_exists('tpsSocAllowedHosts')) { function tpsSocAllowedHosts(): arr
     if (function_exists('webCoreSiteDefinition')) {
         foreach ((array)(webCoreSiteDefinition()['environments'] ?? []) as $env => $def) if (in_array($env, ['production', 'staging'], true) && !empty($def['host'])) $hosts[] = strtolower((string)$def['host']);
     }
-    return $hosts ?: ['www.upakk.com'];
+    return $hosts;
 } }
 
 return static function (TwcPluginApi $tps): void {

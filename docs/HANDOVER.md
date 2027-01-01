@@ -1,6 +1,11 @@
 # Handover UPAKK
 
-Ultimo aggiornamento: 31/12/2026 (Google Analytics 4 nel SEO Manager, segnalazione #183). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
+
+## Attivazione con activation-key.txt e nuovi siti — 01/01/2027
+- **Fatto (branch `claude/project-thread-1tgm2g`, da unire solo con l'ok del titolare)**: rifatta la PR #148 sul master di oggi. Guida: [tps/ATTIVAZIONE.md](tps/ATTIVAZIONE.md). Chiuse senza unirle le PR #4, #5 e #7 (Lead Hunter: da rifare come plugin se servirà, rami conservati).
+- **uPakk**: nessun effetto sull'accesso attuale, l'amministratore esiste già.
+- **Prossimo punto di ripartenza**: ok del titolare; poi Trasys può prendere `activation-key.php` dal master al posto della sua variante (scheda D5). Non provata l'installazione reale di un altro sito su cPanel.
 
 ## Directory comune /blog/ e ruoli — 01/01/2027
 - **Richiesta del titolare**: una directory comune per gli articoli, ruoli definiti e regole comuni, redirect per i motori di ricerca.
