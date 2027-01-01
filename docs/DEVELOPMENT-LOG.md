@@ -1214,3 +1214,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Script dell'avviso cookie: carica `/api/ga4.php`, che risponde vuoto finché la misurazione è spenta. L'endpoint sta in `/api/` perché chi chiama `/backend/` viene contato come squadra ed escluso dalle visite dei log.
 - Test: `PluginTest.php`, `tests/analytics-api.php`, `tests/ga4-tag.php` (nuovo), `tests/seo-manager-mysql.php` (solo in CI), `scripts/test-ga4-consent.mjs` (nuovo, browser). Google è simulato: nessun collegamento reale provato.
 - Prossimo passo: PR di allineamento di Trasys.
+
+## 2027-01-01 — Claude (contenuti programmati) — Ricetta del venerdì: giurgiulena calabrese
+
+- Base `main` @ `e3f236b`, branch `contenuti/2027-01-01-giurgiulena-calabrese`. Richiesta `content-requests/20270101-0800-giurgiulena-calabrese.json`: `save` ricette/giurgiulena-calabrese (published), traduzioni EN e PL, `track` IT (4 parole) ed EN (2 parole).
+- Ingredienti solo da dispensa (sesamo, mandorle, miele, zucchero, scorza d'arancia, cannella, codette); in `da_casa` acqua e foglie d'arancio facoltative. Nessuna scheda della dispensa pertinente: link interni a mostaccioli, crocette di fichi secchi e tradizioni calabresi.
+- Fonti: Gambero Rosso (giurgiulena, Castrovillari e Pollino, ingredienti e procedimento); Wikipedia EN «Giurgiulena» (origine araba del nome, diffusione in Calabria e Sicilia). Non è tra i PAT della Calabria (c'è solo il «pane con la giuggiulena», opuscolo ARSAC): nel testo non si cita alcun riconoscimento.
+- Foto nuova `sesamo` in `src/data/foto.json`: Commons `Sesame-Seeds.jpg` (Shailesh Humbad, pubblico dominio), nome verificato tramite copia di Wikipedia perché Commons non è raggiungibile da questa sessione; `fetch-photos.mjs` ricontrolla la licenza in build.
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
