@@ -18,6 +18,7 @@ $c = $sec->config(); $ready = $sec->ready(); ?>
 
 <h3>1. <?=te('Chiavi e domini')?></h3>
 <p><?=te('Cloudflare → Turnstile → Aggiungi widget, modalità "Managed". Puoi usare lo stesso widget su più domini: aggiungili sia in Cloudflare sia qui (uno per riga). Salvare chiavi nuove spegne le protezioni finché non completi la verifica.')?></p>
+<p><a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer"><?=te('Apri Cloudflare Turnstile')?> ↗</a> · <a href="https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/" target="_blank" rel="noopener noreferrer"><?=te('Guida ufficiale (in inglese)')?> ↗</a></p>
 <?php formStart(); ?>
 <label>Site Key<input name="site_key" required maxlength="80" autocomplete="off" value="<?=e($c['site_key'])?>"></label>
 <label>Secret Key<input name="secret_key" type="password" maxlength="100" autocomplete="off"<?=$ready?' placeholder="'.e(te('salvata: lascia vuoto per non cambiarla')).'"':' required'?>></label>

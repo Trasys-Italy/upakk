@@ -1,5 +1,8 @@
 # Changelog — TPS Security
 
+## 1.0.2 — 2027-01-01
+- Pannello, «1. Chiavi e domini»: link alla pagina Turnstile di Cloudflare, dove si creano le chiavi, e alla guida ufficiale. Nessuna modifica alla verifica.
+
 ## 1.0.1 — 2026-12-02
 - Manifest: `managed_by_core: true`. Con il TPS Plugin Runtime v1 il plugin resta collegato direttamente al Core (guardie su login, recupero password, attivazione; pannello in Sicurezza) e compare nella pagina Plugin come "Integrato nel Core". Nessuna modifica al codice.
 

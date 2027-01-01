@@ -20,7 +20,7 @@ declare(strict_types=1);
  */
 final class TpsSecurity
 {
-    public const VERSION = '1.0.1';
+    public const VERSION = '1.0.2';
     public const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
     public const ORIGIN = 'https://challenges.cloudflare.com';
     /** Servizi proteggibili singolarmente e comportamento se Cloudflare non risponde (allow = lascia passare e registra). */

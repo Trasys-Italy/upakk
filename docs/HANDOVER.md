@@ -2,6 +2,10 @@
 
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## TPS Security 1.0.2: link a Cloudflare — 01/01/2027
+- **Fatto (branch `claude/project-thread-ft25je`, sopra `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: link a Cloudflare Turnstile e alla guida nel riquadro AntiSpam; campi di testo lunghi allineati agli altri nei moduli del pannello (CSS del Core).
+- **Prossimo punto di ripartenza**: unire questa PR (contiene anche Foto 0.2.0), poi quella di `Trasys-Italy/trasys`, che pubblica www.trasys.it.
+
 ## Foto 0.2.0: correzione degli errori e SVG — 01/01/2027
 - **Fatto (branch `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: correttore degli errori foto portato da Trasys nel master (chiude la scheda D4) e misure degli SVG dal `viewBox`. Correzione automatica spenta all'inizio su uPakk.
 - **Prossimo punto di ripartenza**: unire la PR del master, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); dopo, Foto → «Controlla le pagine adesso». Fotovoltaico Pro prende il plugin quando passa al Core del master.

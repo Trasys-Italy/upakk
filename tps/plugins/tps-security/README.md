@@ -1,4 +1,4 @@
-# TPS Security — AntiSpam (v1.0.0)
+# TPS Security — AntiSpam (v1.0.2)
 
 Plugin comune TPS per la protezione anti-robot con **Cloudflare Turnstile in modalità Managed**.
 Sorgente master: `edomea/upakk`, cartella `tps/plugins/tps-security/` — proprietà e controllo dello sviluppo: **uPakk (Developer Master)**.
@@ -57,7 +57,7 @@ Se il plugin crea problemi: cancellare o rinominare `backend/plugins/tps-securit
 
 ## Configurazione
 
-1. Cloudflare → **Turnstile** → *Add widget*: nome, **Widget mode: Managed**, hostname: tutti i domini che useranno le stesse chiavi (es. `www.upakk.com`, `staging.upakk.com` e il dominio di Fotovoltaico Pro).
+1. [Cloudflare → **Turnstile**](https://dash.cloudflare.com/?to=/:account/turnstile) (link anche nel pannello) → *Add widget*: nome, **Widget mode: Managed**, hostname: tutti i domini che useranno le stesse chiavi (es. `www.upakk.com`, `staging.upakk.com` e il dominio di Fotovoltaico Pro).
 2. Pannello → **Sicurezza → TPS Security — AntiSpam** → incollare Site Key e Secret Key, elencare gli stessi domini, salvare (password + TOTP).
 3. Spuntare i servizi da proteggere, completare il controllo Turnstile nel riquadro e salvare: le protezioni si attivano solo se Cloudflare conferma.
 4. Ripetere su ogni ambiente (staging e produzione sono indipendenti).

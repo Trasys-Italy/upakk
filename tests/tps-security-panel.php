@@ -14,6 +14,7 @@ $render=function(?TpsSecurity $tpsSecurity)use($view){ob_start();require __DIR__
 $h=$render(null);if(!str_contains($h,'role="alert"'))throw new RuntimeException('unavailable state');
 $s=TpsSecurity::forInstall($d,['www.upakk.com'],$http);
 $h=$render($s);if(!str_contains($h,'value="tps_security_keys"')||str_contains($h,'value="tps_security_activate"'))throw new RuntimeException('setup state');
+if(!str_contains($h,'href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer"'))throw new RuntimeException('Cloudflare link missing');
 $secret='0x4AAAAAAAB_cdEfGhIjKlMnOpQrStUvWxYz012345';$s->saveKeys('0x4AAAAAAAB_cdEfGhIjKlMn',$secret,['www.upakk.com','www.altro-template.example']);
 $s->activate(['smtp'=>true,'login'=>true],'t1','');
 $h=$render($s);

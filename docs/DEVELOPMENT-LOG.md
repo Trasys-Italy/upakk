@@ -1292,3 +1292,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - **uPakk**: nessun cambiamento alle pagine finché nessuno usa «Correggi errore» o accende la correzione automatica. Nessuna modifica al Core.
 - Prove: PluginTest con nuovi casi SVG; sulle 30 pagine della sitemap di Trasys compilate in locale, 55 correzioni e nessuna segnalazione residua (con la versione precedente ne restavano 11). Non provato sul server.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+
+## 2027-01-01 — Claude (master editor) — TPS Security 1.0.2: link a Cloudflare Turnstile e campi di testo lunghi
+
+- Base: branch `claude/project-thread-84bc0c` @ `941ba10` (Foto 0.2.0), branch `claude/project-thread-ft25je`. Richiesta del titolare: nel riquadro AntiSpam mancava il link a Cloudflare, unico fornitore.
+- Plugin `tps-security` 1.0.2: link alla pagina Turnstile del pannello Cloudflare (indirizzo preso dalla guida ufficiale) e alla guida per creare il widget. Nessuna modifica alla verifica né alle chiavi salvate.
+- Core: `backend/dashboard-v020.css` e `backend/webcore-ui-v100.css`, i `textarea` nei moduli `.profile-forms` hanno lo stesso aspetto degli altri campi (prima «Domini autorizzati» stava accanto all'etichetta). Vale per tutti i moduli del pannello con quella classe.
+- Test: `tests/tps-security-panel.php` controlla il link; resa del riquadro controllata nel browser in locale. Non provato sul server.
+- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
