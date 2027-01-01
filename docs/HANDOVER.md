@@ -213,6 +213,7 @@ Attività residue TPS: confronto commit per commit con `Trasys-it/fotovoltaico-p
 | 25/12/2026 | ricette (venerdì) | susumelle-calabresi | #171 |
 | 27/12/2026 | calabria (luoghi, domenica) | serra-san-bruno-certosa | #176 |
 | 30/12/2026 | calabria (tradizioni, mercoledì) | carnevale-di-castrovillari | #179 |
+| 01/01/2027 | ricette (venerdì) | giurgiulena-calabrese | #186 |
 
 ## Newsletter
 

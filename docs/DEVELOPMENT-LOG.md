@@ -1261,3 +1261,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - PR #179 unita il 01/01/2027 (la CI backend era rossa il 30/12 per il test `tps-social-ads` «spesa del mese contata», estraneo alla richiesta). Workflow «Contenuti - richieste all'editor» (run 53107106055) riuscito: save + EN + PL + 2 `track` (4 parole aggiunte), voce in `content-requests/registro.md`. «Pubblica sito vetrina» (run 53107373493) riuscito, backup su Google Drive verificato, pagine nuove `calabria/`, `en/calabria/`, `pl/kalabria/carnevale-di-castrovillari/`.
 - Verifica HTTP diretta di www.upakk.com non possibile da questa sessione (host non raggiungibile dal proxy): risultano dal log del deploy.
 - Aggiornata la tabella «Contenuti pubblicati in automatico» in `docs/HANDOVER.md`.
+
+## 2027-01-01 — Claude (contenuti programmati) — Giurgiulena calabrese pubblicata (#186)
+
+- PR #186 unita dal titolare (`31e3979`) dopo la correzione della CI su `main`. Il workflow «Contenuti - richieste all'editor» (run 53107106055) ha applicato la richiesta: `save` e le traduzioni EN/PL create, `track` con 4 + 2 parole aggiunte e nessun conflitto (registro in `fef0bd0`).
+- «Pubblica sito vetrina (www.upakk.com)» (run 53107373493) riuscita: backup pre-aggiornamento verificato su Google Drive, pagine IT/EN/PL nella build, controlli HTTP 200 del workflow.
+- La pagina non è stata aperta da questa sessione, perché la sua rete non raggiunge www.upakk.com: va controllata a vista.
+- HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
