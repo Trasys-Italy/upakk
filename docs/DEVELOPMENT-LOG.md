@@ -1283,3 +1283,30 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Nuovo `backend/content/content-body.php`: copertina come prima immagine del testo, rifiuto di immagini inesistenti e segnaposto, collegamenti a sezioni spostate (`moved_sections` in `backend/site.php`), correzione degli articoli pubblicati nel comando `sync` (revisioni annullabili). `mediaUsage` e la migrazione staging → www considerano anche i file citati nel testo.
 - Test: nuovo `tests/content-body.php`; risultati completi nella PR.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+
+## 2027-01-01 — Claude (master editor) — Foto 0.2.0: correzione degli errori nel master e misure degli SVG
+
+- Base `main` @ `87d8acd`, branch `claude/project-thread-84bc0c`. Richiesta del titolare: su www.trasys.it dopo la correzione automatica restavano 11 «Foto senza width e height».
+- Causa: le 11 foto sono SVG con il solo `viewBox` e `getimagesize()` non legge gli SVG. Inoltre il correttore (`src/Fixer.php`) esisteva solo su Fotovoltaico Pro e Trasys (scheda D4), con la stessa versione 0.1.0 del master.
+- Plugin `tps-image-optimizer` 0.2.0: correttore portato nel master, correzione automatica spenta all'inizio; `TpsImgAudit::dimensions()` ricava le misure dal tag `<svg>` o dal `viewBox`, senza interpretare il file come XML.
+- **uPakk**: nessun cambiamento alle pagine finché nessuno usa «Correggi errore» o accende la correzione automatica. Nessuna modifica al Core.
+- Prove: PluginTest con nuovi casi SVG; sulle 30 pagine della sitemap di Trasys compilate in locale, 55 correzioni e nessuna segnalazione residua (con la versione precedente ne restavano 11). Non provato sul server.
+- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+
+## 2027-01-01 — Claude (master editor) — TPS Security 1.1.0: un solo salvataggio, link a Cloudflare, registro chiuso
+
+- Base: branch `claude/project-thread-84bc0c` @ `941ba10` (Foto 0.2.0), branch `claude/project-thread-ft25je`. Richieste del titolare: link a Cloudflare nel riquadro AntiSpam; chiavi e servizi salvati con una sola autenticazione; registro chiuso all'apertura della pagina.
+- Plugin `tps-security` 1.1.0: azione unica `tps_security_save` e `TpsSecurity::save()`. Le protezioni nuove si accendono solo se Cloudflare conferma le chiavi e i domini inviati; se non conferma, quelle già attive restano com'erano. Configurazione salvata: stesso formato.
+- Core: `backend/tps-security-v1.js` (nuovo, mostra il controllo appena c'è la Site Key), CSP con Cloudflare ammesso nella pagina Sicurezza anche senza chiavi, `dashboard-view.php` (registro in `<details>`), `rbac-core.php`, `index.php`, CSS dei moduli (`textarea` e caselle di spunta).
+- Test: `TpsSecurityTest.php` e `tests/tps-security-panel.php` aggiornati; modulo provato nel browser in locale con Cloudflare simulato, a 1100 e 390 px. Non provato sul server né con chiavi vere.
+- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+
+## 2027-01-01 — Claude (master editor) — Newsletter 0.3.0 e tema 0.6.3: iscritti, reinvio della conferma, cancellazione dal sito
+
+- Base: branch `claude/project-thread-ft25je` @ `3f73ba0` (AntiSpam 1.1.0), branch `claude/project-thread-eug3sl`. Richiesta del titolare: vedere iscritti e in attesa, reinviare la conferma, cancellare un iscritto, «Cancellati quando vuoi» nel riquadro con conferma via email.
+- Plugin `tps-newsletter-social` 0.3.0: `tpsNlTechSubscribers()` nel pannello tecnico (password + codice per cancellare), `resendConfirm()` (uno ogni 24 ore, al massimo 3), `requestUnsubscribe()` e `action=unsubscribe_request` (risposta uguale per tutti, email spedita dopo la risposta, antispam `newsletter`). Nuova tabella `service_mails`. Un vecchio link di conferma non riattiva più chi si è cancellato.
+- Tema 0.6.3: `NewsletterForm` con la modalità cancellazione; testi it/en/pl. Adattatore `public/api/newsletter.php`: la richiesta di cancellazione funziona anche con il plugin spento. Le pagine con il modulo cambiano di proposito (etichetta `cambia-html`).
+- Prove: test PHP; percorso completo nel browser in locale sul sito Trasys compilato (iscrizione, conferma, richiesta, link) con posta simulata e indirizzi inventati. Non provato sul server né con Turnstile acceso.
+- CI della PR #196: `identity` rosso al primo giro perché l'etichetta `cambia-html` era stata messa dopo l'apertura. Il controllo legge le etichette presenti all'apertura o al push, e rilanciarlo non le rilegge. Differenze solo nel modulo newsletter; export dell'editor identico.
+- `purgePending()` nel giro orario: elimina gli indirizzi in attesa da oltre 30 giorni e mai confermati (richiesta del titolare, 01/01/2027).
+- Stato: unione e pubblicazione di www.trasys.it approvate dal titolare il 01/01/2027.

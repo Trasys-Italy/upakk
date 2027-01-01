@@ -4,6 +4,8 @@ declare(strict_types=1);
  * TPS Newsletter e Social — API pubblica della newsletter (contratto usato dal modulo del tema TPS, NewsletterForm.astro).
  *
  * POST action=subscribe    email, consent=1, lang, source, website (trappola), cf-turnstile-response
+ * POST action=unsubscribe_request  email, lang, website (trappola), cf-turnstile-response -> stessa risposta per chiunque;
+ *                          se l'indirizzo è iscritto parte un'email con il link action=unsubscribe
  * GET  action=confirm&t=   -> redirect alla pagina newsletter con ?stato=confermata|scaduto
  * GET|POST action=unsubscribe&t= (POST = one-click RFC 8058) -> ?stato=cancellata
  * POST action=send         (header X-Newsletter-Token) JSON {subject, html, text?, offset?, test?, test_to?, test_lang?}
@@ -20,7 +22,7 @@ if (!class_exists('TpsNewsletter', false)) require_once __DIR__ . '/Newsletter.p
 /**
  * @param array{method:string,get:array,post:array,token:?string,body:string,ip:string} $req
  * @param array{site_key?:callable():?string, verify?:callable(string,string):bool} $antispam
- * @return array{code:int,json?:array,location?:string,cache?:string}
+ * @return array{code:int,json?:array,location?:string,cache?:string,after?:callable} after = lavoro da fare dopo aver risposto
  */
 function tpsNewsletterHandle(TpsNewsletter $nl, array $req, array $antispam = []): array
 {
@@ -36,6 +38,11 @@ function tpsNewsletterHandle(TpsNewsletter $nl, array $req, array $antispam = []
             if (isset($antispam['verify']) && !($antispam['verify'])((string)($req['post']['cf-turnstile-response'] ?? ''), $req['ip'])) return ['code' => 422, 'json' => ['state' => 'antispam']];
             [$code, $state] = $nl->subscribe($req['post'], $req['ip']);
             return ['code' => $code, 'json' => ['state' => $state]];
+        }
+        if ($action === 'unsubscribe_request' && $method === 'POST') {
+            if (empty($req['post']['website']) && isset($antispam['verify']) && !($antispam['verify'])((string)($req['post']['cf-turnstile-response'] ?? ''), $req['ip'])) return ['code' => 422, 'json' => ['state' => 'antispam']];
+            [$code, $state, $after] = $nl->requestUnsubscribe($req['post'], $req['ip']);
+            return ['code' => $code, 'json' => ['state' => $state]] + ($after ? ['after' => $after] : []);
         }
         if ($action === 'confirm') {
             [$lang, $state] = $nl->confirm((string)($req['get']['t'] ?? ''));
@@ -106,6 +113,17 @@ function tpsNewsletterEmit(array $r): never
         exit;
     }
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode($r['json'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $body = (string)json_encode($r['json'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (!isset($r['after'])) { echo $body; exit; }
+    // Prima la risposta, poi il lavoro: chi chiede non può misurare se l'indirizzo era iscritto.
+    ignore_user_abort(true);
+    header('Content-Length: ' . strlen($body));
+    header('Connection: close');
+    while (ob_get_level() > 0) ob_end_clean();
+    echo $body;
+    flush();
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    try { ($r['after'])(); } catch (Throwable $e) { error_log('newsletter: ' . get_class($e) . ' dopo la risposta'); }
     exit;
 }

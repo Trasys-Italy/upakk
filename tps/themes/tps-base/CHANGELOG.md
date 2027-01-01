@@ -1,5 +1,8 @@
 # Changelog — Tema base TPS
 
+## 0.6.3 — 2027-01-01
+**Cancellazione dalla newsletter nello stesso riquadro dell'iscrizione.** `NewsletterForm` mostra «Cancellati quando vuoi» e un pulsante che passa il modulo alla cancellazione: stesso campo email e stessa verifica anti-spam, invia `action=unsubscribe_request` (plugin `tps-newsletter-social` ≥ 0.3.0). Compare solo se il progetto ha i testi `newsletter.unsubscribe` (note, open, back, submit, text) e `newsletter.states.cancellazione`. Cambia l'HTML delle pagine con il modulo.
+
 ## 0.6.2 — 2026-12-21
 **Favicon conforme a Google generata dal master SVG.** Il layout dichiarava `favicon.ico` 48x48 ma il file nei progetti conteneva solo 32x32, la SVG non è supportata da Google per la favicon in Search e mancava una PNG >48x48: Search Console mostrava l'icona generica. Ora `Base.astro` dichiara ico multi-dimensione (16/32/48), `favicon-96.png` 96x96, 32x32, SVG per i browser e apple-touch-icon 180x180 con `sizes`; l'integrazione genera i file binari a fine build da `public/favicon.svg` (`lib/favicon.mjs`, sharp di Astro), senza versionarli. I progetti devono avere `public/favicon.svg` quadrata come unico master.
 

@@ -1,5 +1,13 @@
 # Changelog — TPS Newsletter e Social
 
+## 0.3.0 — 01/01/2027
+- Pannello tecnico: elenco degli iscritti (tutti, confermati, in attesa, cancellati) con ricerca e cancellazione dalla riga (password + codice). Sostituisce il modulo «Cancellazione su richiesta».
+- **Invia di nuovo la conferma** a chi è in attesa, nel pannello tecnico e nella dashboard operativa: una volta ogni 24 ore, al massimo 3 volte per richiesta. Il consenso registrato non cambia e il link vale altri `confirm_days` giorni.
+- **Cancellazione dal sito** (`action=unsubscribe_request`): indirizzo, email con il link, conferma. Risposta identica che l'indirizzo sia iscritto o no; l'email parte dopo la risposta. Antispam come l'iscrizione, 5 richieste l'ora per impronta IP, 3 email al giorno per indirizzo. Testi predefiniti it/en/pl, modificabili con `texts[lingua]['unsub_mail']`.
+- Il vecchio link di conferma non riattiva più un indirizzo cancellato.
+- **Iscrizioni mai confermate eliminate dopo 30 giorni** (`pending_days`) dal giro orario; i giorni ripartono con un reinvio. Confermati, cancellati ed ex iscritti non si toccano.
+- Nuova tabella `service_mails` (si crea da sola).
+
 ## 0.2.3 — 01/01/2027
 - Testi del pannello senza riferimenti al sito di origine.
 

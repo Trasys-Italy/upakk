@@ -1,5 +1,12 @@
 # Changelog — TPS Security
 
+## 1.1.0 — 2027-01-01
+- Pannello: chiavi, domini e servizi in un solo modulo, con un solo salvataggio e una sola conferma password + Authenticator. Il controllo Turnstile compare appena si scrive la Site Key (`backend/tps-security-v1.js`, nel Core).
+- `TpsSecurity::save()`: le protezioni nuove si accendono solo se Cloudflare conferma le chiavi e i domini inviati. Se non conferma, le protezioni già attive restano com'erano; se non ce n'erano, si salvano chiavi e domini a protezioni spente.
+- Cambiare i domini con protezioni attive richiede ora la verifica: prima si poteva togliere per errore il dominio del pannello.
+- Azione unica `tps_security_save`, al posto di `tps_security_keys`, `tps_security_activate` e `tps_security_disable` (per spegnere tutto si tolgono le spunte). Configurazione già salvata invariata.
+- Link alla pagina Turnstile di Cloudflare e alla guida ufficiale.
+
 ## 1.0.1 — 2026-12-02
 - Manifest: `managed_by_core: true`. Con il TPS Plugin Runtime v1 il plugin resta collegato direttamente al Core (guardie su login, recupero password, attivazione; pannello in Sicurezza) e compare nella pagina Plugin come "Integrato nel Core". Nessuna modifica al codice.
 
