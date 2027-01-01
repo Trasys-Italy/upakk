@@ -1230,3 +1230,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - `tests/content-editor.php`: l'anno 2026 era scritto nel test e dal 01/01/2027 il job `backend` falliva su ogni PR (anche la #186).
 - Prove: build vetrina identica alla base (194 file); staging con i soli indirizzi EN e PL del blog cambiati; `pages-identity.mjs` e test PHP senza database verdi. I test MySQL girano in CI.
 - Prossimo passo: ok del titolare, unione della PR #187, poi della PR #42 di `Trasys-Italy/trasys`.
+
+## 2026-12-22 — Claude (chat Skills e SEO) — Incidente: richiesta del lotto 1 SEO finita con «There is no active transaction»
+
+- Base: `main` @ `2d8be0e`, branch `fix/track-transazione`.
+- Cosa è successo: il workflow «Contenuti - richieste all'editor» (run 51004463994) ha applicato `20261221-2300-seo-recupero-lotto1.json` con il SEO Manager appena aggiornato. Al primo `track` il servizio ha costruito il SEO Manager, che ha creato la tabella `server_errors` (schema 4, arrivato con 0.6.2, #164). Su MySQL il CREATE TABLE fa un commit implicito: le operazioni 0–12 (observe e 3 `seo`) sono state salvate, le successive sono andate in autocommit e il commit finale è fallito. Il file è rimasto in `content-requests/`, nessuna pubblicazione partita, nessun export scritto.
+- Correzione (Core + plugin): `content-run.php` risolve i servizi dei plugin prima della transazione; il SEO Manager 0.6.4 → **0.6.5** non esegue DDL dentro una transazione aperta; `TpsContentStore::tx()` segnala in chiaro una transazione chiusa da un commit implicito invece di «There is no active transaction».
+- Test: nuovi casi in PluginTest del SEO Manager (nessuno schema creato in transazione, track funzionante) e in `tests/content-cli.php`; `scripts/test-php.sh` verde.
+- Contenuto: la richiesta del lotto 1 va riapplicata **senza le `observe`** (già salvate): `seo` è idempotente e `track` segnala «già seguite» per quanto già scritto. PR separata.
