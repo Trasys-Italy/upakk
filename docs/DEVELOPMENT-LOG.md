@@ -1224,4 +1224,4 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Plugin `tps-newsletter-social` 0.2.2: `moved`, per non inviare di nuovo gli articoli di una sezione spostata.
 - `tests/content-editor.php`: l'anno 2026 era scritto nel test e dal 01/01/2027 il job `backend` falliva su ogni PR (anche la #186).
 - Prove: build vetrina identica alla base (194 file); staging con i soli indirizzi EN e PL del blog cambiati; `pages-identity.mjs` e test PHP senza database verdi. I test MySQL girano in CI.
-- Prossimo passo: ok del titolare, unione, PR di allineamento di Trasys.
+- Prossimo passo: ok del titolare, unione della PR #187, poi della PR #42 di `Trasys-Italy/trasys`.

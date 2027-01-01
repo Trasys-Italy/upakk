@@ -37,7 +37,7 @@
 ## 4. Regole per tutti
 
 - Fatti verificati su fonti lette davvero. Niente persone, citazioni, recensioni o dati inventati.
-- Foto con licenza verificata, autore e testo alternativo.
+- Foto con licenza verificata, autore e testo alternativo. La copertina si carica insieme alla bozza (campo `cover`): un percorso a un file che non esiste sul sito va online come immagine rotta.
 - Un argomento, una pagina: niente doppioni.
 - Muse non modifica i repository e non tocca contenuti pubblicati o bozze altrui. Claude non modifica una bozza di Muse in attesa di approvazione.
 - Ogni modifica comune nasce nel master e poi arriva ai siti, mai il contrario.
