@@ -1,5 +1,8 @@
 # Changelog — TPS Security
 
+## 1.2.0 — 2027-01-01
+- `antispam_services` in `backend/site.php` elenca i moduli collegati in quel sito. Nel pannello gli altri servizi non si possono accendere: prima risultavano «protetti» anche senza un modulo che facesse il controllo. Senza elenco non cambia nulla.
+
 ## 1.1.0 — 2027-01-01
 - Pannello: chiavi, domini e servizi in un solo modulo, con un solo salvataggio e una sola conferma password + Authenticator. Il controllo Turnstile compare appena si scrive la Site Key (`backend/tps-security-v1.js`, nel Core).
 - `TpsSecurity::save()`: le protezioni nuove si accendono solo se Cloudflare conferma le chiavi e i domini inviati. Se non conferma, le protezioni già attive restano com'erano; se non ce n'erano, si salvano chiavi e domini a protezioni spente.

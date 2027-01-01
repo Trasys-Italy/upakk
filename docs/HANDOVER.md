@@ -10,6 +10,10 @@ Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa 
 - **Fatto (branch `claude/project-thread-ft25je`, sopra `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: chiavi, domini e servizi AntiSpam in un solo modulo con una sola conferma; link a Cloudflare Turnstile; «Registro sicurezza» chiuso all'apertura. Le chiavi già salvate restano valide.
 - **Prossimo punto di ripartenza**: unire questa PR (contiene anche Foto 0.2.0), poi quella di `Trasys-Italy/trasys`, che pubblica www.trasys.it; provare dal vivo un salvataggio con chiavi vere.
 
+## TPS Security 1.2.0: solo moduli collegati — 01/01/2027
+- **Fatto (branch `claude/project-thread-ft25je`, da unire solo con l'ok del titolare)**: `antispam_services` in `backend/site.php`; il pannello non lascia accendere servizi senza un modulo. Su uPakk restano login, recupero password, attivazione e newsletter.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` che collega il modulo contatti.
+
 ## Foto 0.2.0: correzione degli errori e SVG — 01/01/2027
 - **Fatto (branch `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: correttore degli errori foto portato da Trasys nel master (chiude la scheda D4) e misure degli SVG dal `viewBox`. Correzione automatica spenta all'inizio su uPakk.
 - **Prossimo punto di ripartenza**: unire la PR del master, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); dopo, Foto → «Controlla le pagine adesso». Fotovoltaico Pro prende il plugin quando passa al Core del master.

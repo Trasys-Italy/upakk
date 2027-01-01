@@ -20,6 +20,11 @@ $s->activate(['smtp'=>true,'login'=>true],'t1','');
 $h=$render($s);
 foreach(['value="tps_security_save"','data-sitekey="0x4AAAAAAAB_cdEfGhIjKlMn"','www.altro-template.example','name="service_smtp" value="1" checked','Recupero password'] as $t)if(!str_contains($h,$t))throw new RuntimeException('ready state lacks '.$t);
 if(str_contains($h,$secret))throw new RuntimeException('secret in page');
+if(!function_exists('webCoreSiteDefinition')){function webCoreSiteDefinition():array{return ['antispam_services'=>['login','newsletter']];}}
+$h=$render($s);if(!str_contains($h,'name="service_smtp" value="1" disabled')||!str_contains($h,'name="service_login" value="1" checked'))throw new RuntimeException('unconnected services must be disabled');
+require_once __DIR__.'/../tps/plugins/tps-security/src/admin.php';
+tpsSecurityAdminHandle($s,'tps_security_save',['site_key'=>'0x4AAAAAAAB_cdEfGhIjKlMn','domains'=>"www.upakk.com\nwww.altro-template.example",'service_login'=>'1','service_smtp'=>'1'],'');
+if(!$s->enabled('login')||$s->enabled('smtp'))throw new RuntimeException('unconnected services must not be enabled');
 foreach(['tps_security_save'] as $a)if(backendActionPermission($a)!=='security.manage')throw new RuntimeException('permission '.$a);
 if(roleAllows('operational_admin','security.manage'))throw new RuntimeException('operational admin must not manage security');
 foreach(glob($d.'/{,.}*',GLOB_BRACE) as $f)if(is_file($f))unlink($f);rmdir($d);

@@ -1301,6 +1301,12 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Test: `TpsSecurityTest.php` e `tests/tps-security-panel.php` aggiornati; modulo provato nel browser in locale con Cloudflare simulato, a 1100 e 390 px. Non provato sul server né con chiavi vere.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
 
+## 2027-01-01 — Claude (master editor) — TPS Security 1.2.0: solo moduli collegati
+
+- Base `main` @ `d044968`, branch `claude/project-thread-ft25je`. «Form di contatto» e «Invii email da moduli» si potevano accendere anche dove nessun modulo fa il controllo, e il pannello li dava per protetti.
+- Core: `antispam_services` facoltativo in `backend/site.php`, controllato in `backend/site-config.php`. Plugin: `TpsSecurity::connected()`, usato da pannello e salvataggio. Senza elenco vale il comportamento di prima.
+- Test: `tests/tps-security-panel.php`. Stato: PR aperta, non unita.
+
 ## 2027-01-01 — Claude (master editor) — Newsletter 0.3.0 e tema 0.6.3: iscritti, reinvio della conferma, cancellazione dal sito
 
 - Base: branch `claude/project-thread-ft25je` @ `3f73ba0` (AntiSpam 1.1.0), branch `claude/project-thread-eug3sl`. Richiesta del titolare: vedere iscritti e in attesa, reinviare la conferma, cancellare un iscritto, «Cancellati quando vuoi» nel riquadro con conferma via email.

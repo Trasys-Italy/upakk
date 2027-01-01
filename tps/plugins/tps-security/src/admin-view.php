@@ -7,12 +7,12 @@ $sec = $tpsSecurity ?? null;
 <section class="panel profile-forms" id="tps-security"><h2>TPS Security — AntiSpam <small>v<?=e(TpsSecurity::VERSION)?></small></h2>
 <?php if (isset($_SESSION['tps_security_notice'])): ?><p role="status"><?=e($_SESSION['tps_security_notice'])?></p><?php unset($_SESSION['tps_security_notice']); endif; ?>
 <?php if (!$sec): ?><p role="alert"><?=te('Modulo non disponibile: controlla la cartella privata dell\'installazione.')?></p></section><?php return; endif;
-$c = $sec->config(); $ready = $sec->ready(); ?>
+$c = $sec->config(); $ready = $sec->ready(); $connected = TpsSecurity::connected(); ?>
 <p><?=te('Cloudflare Turnstile in modalità Managed: blocca i robot senza enigmi per le persone. Ogni servizio si attiva separatamente; i token sono verificati sul server e accettati una sola volta.')?></p>
 <dl class="health">
 <div><dt><?=te('Chiavi')?></dt><dd class="<?=$ready?'ok':''?>"><?=$ready?e(te('Salvate').' · site key '.substr($c['site_key'],0,10).'…'):te('Non configurate')?></dd></div>
 <div><dt><?=te('Domini autorizzati')?></dt><dd><?=e(implode(', ', $sec->domains()))?></dd></div>
-<?php $on = array_map(fn($n) => te(TpsSecurity::SERVICES[$n]['label']), array_values(array_filter(array_keys(TpsSecurity::SERVICES), fn($n) => $sec->enabled($n)))); ?><div><dt><?=te('Servizi protetti')?></dt><dd class="<?=$on?'ok':''?>"><?=$on?implode(', ', $on):te('Nessuno')?></dd></div>
+<?php $on = array_map(fn($n) => te(TpsSecurity::SERVICES[$n]['label']), array_values(array_filter($connected, fn($n) => $sec->enabled($n)))); ?><div><dt><?=te('Servizi protetti')?></dt><dd class="<?=$on?'ok':''?>"><?=$on?implode(', ', $on):te('Nessuno')?></dd></div>
 <?php if ($c['verified_at'] !== ''): ?><div><dt><?=te('Ultima verifica')?></dt><dd><?=e($c['verified_at'])?> UTC</dd></div><?php endif; ?>
 </dl>
 
@@ -25,8 +25,8 @@ $c = $sec->config(); $ready = $sec->ready(); ?>
 <label><?=te('Domini autorizzati (vuoto = solo questo sito)')?><textarea name="domains" rows="3" maxlength="2000"><?=e(implode("\n", $c['domains']))?></textarea></label>
 <h3>2. <?=te('Servizi protetti')?></h3>
 <p><?=te('Togli tutte le spunte e salva per spegnere le protezioni.')?></p>
-<?php foreach (TpsSecurity::SERVICES as $name => $meta): ?>
-<label class="staff-check"><input type="checkbox" name="service_<?=e($name)?>" value="1"<?=$sec->enabled($name)?' checked':''?>> <?=te($meta['label'])?></label>
+<?php foreach (TpsSecurity::SERVICES as $name => $meta): $has = in_array($name, $connected, true); ?>
+<label class="staff-check"><input type="checkbox" name="service_<?=e($name)?>" value="1"<?=$has?($sec->enabled($name)?' checked':''):' disabled'?>> <?=te($meta['label'])?><?php if (!$has): ?> <small>(<?=te('nessun modulo collegato in questo sito')?>)</small><?php endif; ?></label>
 <?php endforeach; ?>
 <h3>3. <?=te('Controllo e salvataggio')?></h3>
 <p><?=te('Il controllo Cloudflare prova le chiavi scritte qui sopra. Le protezioni si accendono solo se riesce, così un errore non chiude fuori nessuno.')?></p>
