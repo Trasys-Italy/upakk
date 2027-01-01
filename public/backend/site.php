@@ -4,7 +4,9 @@
 // fuori dal webroot (vedi docs/configurazione.md).
 return [
  'project' => 'UPAKK',
- 'brand' => 'uPakk', // nome mostrato nei testi del pannello SEO (facoltativo, altrimenti project)
+ // Marchio come si scrive nei testi (pannello, email, backup) e ragione sociale di chi paga (es. annunci): facoltativi.
+ 'brand' => 'uPakk',
+ 'legal_name' => 'Aloisio Elettronica e Tlc sas',
  'langs' => 'it,en,pl', // lingue pubblicate (facoltativo): hreflang attesi dal controllo di salute del SEO Manager
  'slug' => 'upakk',
  'owner' => 'uPakk – Aloisio sas',

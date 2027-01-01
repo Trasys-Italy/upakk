@@ -14,6 +14,7 @@ declare(strict_types=1);
  * "IBX-<pointid>"). IndaBox non trasporta i pacchi: il pacco va spedito all'indirizzo del punto con un corriere, poi si
  * "segnala" a IndaBox (submitOrder), che restituisce il codice di ritiro (U…).
  */
+require_once __DIR__.'/site.php';
 
 /** Tabella delle segnalazioni del plugin (= $tps->table('indabox')). */
 const TPS_SHIP_T_INDABOX = 'twc_p_tps_shipping_indabox';
@@ -127,7 +128,7 @@ function indaboxCall(array $cred, array $settings, string $script, array $msg): 
  $ch = curl_init(indaboxBase($settings).'/'.$script.'.php');
  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 10,
   CURLOPT_POSTFIELDS => http_build_query(['id_merchant' => $cred['merchant_id'], 'msg' => $json, 'token' => indaboxToken($cred, $json)]),
-  CURLOPT_HTTPHEADER => ['Accept: application/json'], CURLOPT_USERAGENT => 'uPakk-indabox/1.0 (+https://upakk.com)']);
+  CURLOPT_HTTPHEADER => ['Accept: application/json'], CURLOPT_USERAGENT => tpsShipUserAgent('indabox')]);
  $body = curl_exec($ch);
  $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
  curl_close($ch);
