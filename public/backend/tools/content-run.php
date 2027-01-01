@@ -61,7 +61,11 @@ try {
         try {
             $rt = new TwcRuntime($dir, dirname(__DIR__) . '/plugins', $pdo, (string)webCoreSiteDefinition()['version']);
             foreach ($rt->boot() as $pid => $why) echo "plugin $pid: $why\n";
-            $services = static fn(string $name): mixed => $rt->resolve($name);
+            // Servizi risolti PRIMA della transazione della richiesta: la loro inizializzazione può eseguire CREATE/ALTER,
+            // che su MySQL chiudono la transazione con un commit implicito (incidente del 22/12/2026, lotto 1 SEO).
+            $resolved = [];
+            foreach (['seo.keywords'] as $name) { try { $resolved[$name] = $rt->resolve($name); } catch (Throwable $e) { echo "servizio $name non disponibile (" . get_class($e) . ")\n"; } }
+            $services = static fn(string $name): mixed => $resolved[$name] ?? null;
         } catch (Throwable $e) { echo 'plugin non disponibili (' . get_class($e) . "): le operazioni track saranno saltate\n"; }
     }
     $lines = TpsContentCli::run($pdo, $dir, __DIR__ . '/../content-schemas', (string)($argv[1] ?? ''), $services);
