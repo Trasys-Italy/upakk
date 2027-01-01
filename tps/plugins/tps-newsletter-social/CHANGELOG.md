@@ -1,5 +1,8 @@
 # Changelog — TPS Newsletter e Social
 
+## 0.2.2 — 01/01/2027
+- Invio automatico: impostazione `moved` (es. `{"guide": "blog"}`) per una sezione che cambia directory. Gli articoli già noti prendono il nuovo indirizzo senza generare email e le email già programmate partono lo stesso.
+
 ## 0.2.1 — 08/12/2026
 - Testata delle email con il **logo** del sito (configurazione `logo`: URL https di un PNG, `logo_width`), collegato alla home. Senza logo resta il nome del marchio in testo. Vale per conferma iscrizione, email automatiche, invii dal pannello e archivio online.
 

@@ -24,6 +24,11 @@ Riferimento versionato: [`docs/tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md`](docs/t
 - Protezioni e limiti: [`docs/tps/MASTER-EDITOR.md`](docs/tps/MASTER-EDITOR.md) (controllo "Master editor" sulle PR, regola di `main`).
 - All'inizio di ogni intervento il master editor legge le segnalazioni aperte.
 
+## 0-ter. Ruoli e directory comune degli articoli
+
+- Chi fa cosa (Antonio, Claude, Muse) e le regole comuni a tutti i siti TPS stanno in un solo documento: [`docs/tps/RUOLI-E-REGOLE.md`](docs/tps/RUOLI-E-REGOLE.md).
+- Gli articoli di ogni sito stanno in **`/blog/<slug>/`**. Nessun'altra directory per gli articoli; gli indirizzi cambiati hanno un redirect 301 permanente.
+
 ## 1. Regole TPS (vincolanti)
 
 - **Un solo TPS Core**: la copia in `backend/` (derivata da Fotovoltaico Pro, "Trasys Web Core") non si sviluppa come variante permanente. Le correzioni comuni risalgono alla sorgente ufficiale e tornano con una release identificabile.

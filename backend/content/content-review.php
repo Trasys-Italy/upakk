@@ -22,6 +22,8 @@ require_once dirname(__DIR__) . '/smtp-core.php';
 
 final class TpsContentReview
 {
+    /** Directory comune degli articoli, uguale su tutti i siti TPS e in tutte le lingue. */
+    public const BLOG_DIR = 'blog';
     public const STATUSES = ['pending', 'approved', 'changes_requested'];
     public const DEFAULT_NOTIFY_EMAIL = 'antonio.aloisio@trasys.it';
     public const DEFAULT_MUSE_EMAIL = 'trasys@muse.ai';
@@ -211,7 +213,8 @@ final class TpsContentReview
         $social = is_string($payload['social'] ?? null) ? substr(trim($payload['social']), 0, 1000)
             : (is_string($data['social'] ?? null) ? $data['social'] : null);
         $score = isset($payload['score']) && is_numeric($payload['score']) ? max(0, min(100, (int)$payload['score'])) : null;
-        $publicPath = is_string($payload['public_path'] ?? null) && str_starts_with($payload['public_path'], '/')
+        // Gli articoli stanno sempre nella directory comune: un public_path diverso nel deposito non conta.
+        $publicPath = $type !== 'blog' && is_string($payload['public_path'] ?? null) && str_starts_with($payload['public_path'], '/')
             ? substr($payload['public_path'], 0, 255) : self::defaultPublicPath($type, $slug);
 
         $this->store->save($type, $slug, $data, $body, 'claude', 'draft', null, 'save');
@@ -273,9 +276,13 @@ final class TpsContentReview
         } finally { @unlink($tmp); }
     }
 
+    /**
+     * Indirizzo pubblico in italiano: articoli in /blog/<slug>/ su tutti i siti TPS (docs/tps/RUOLI-E-REGOLE.md),
+     * pagine libere in /<slug>/, gli altri tipi nella sezione con il loro nome (/ricette/<slug>/, /calabria/<slug>/…).
+     */
     public static function defaultPublicPath(string $type, string $slug): string
     {
-        return $type === 'blog' ? '/guide/' . $slug . '/' : '/' . $slug . '/';
+        return $type === 'pages' ? '/' . $slug . '/' : '/' . ($type === 'blog' ? self::BLOG_DIR : $type) . '/' . $slug . '/';
     }
 
     // ------------------------------------------------------------ lettura decisioni

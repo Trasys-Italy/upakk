@@ -10,8 +10,8 @@ const LANGS = ['it', 'en', 'pl'];
 // Percorsi come in src/i18n/config.ts (solo lingue attive).
 const SEG = {
   it: { ricette: 'ricette', calabria: 'calabria', blog: 'blog', newsletter: 'newsletter' },
-  en: { ricette: 'recipes', calabria: 'calabria', blog: 'stories', newsletter: 'newsletter' },
-  pl: { ricette: 'przepisy', calabria: 'kalabria', blog: 'historie', newsletter: 'newsletter' }
+  en: { ricette: 'recipes', calabria: 'calabria', blog: 'blog', newsletter: 'newsletter' },
+  pl: { ricette: 'przepisy', calabria: 'kalabria', blog: 'blog', newsletter: 'newsletter' }
 };
 const url = (lang, kind, id) => `${SITE}/${lang === 'it' ? '' : lang + '/'}${SEG[lang][kind]}/${id}/`;
 const T = {
