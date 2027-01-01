@@ -161,7 +161,7 @@ Misurazione (facoltativa, spenta all'inizio):
 1. Aggiorna l'informativa privacy: Google Analytics 4 solo con consenso, dati ricevuti da Google, durata, come ritirare il consenso.
 2. GA4 → *Amministrazione → Stream di dati → Web* → copia l'**ID misurazione** (`G-…`).
 3. SEO Manager → Google Analytics 4 → *Misurazione sul sito* → ID, «Attiva», conferma dell'informativa.
-4. In GA4 → *Amministrazione → Eventi* segna come eventi chiave `generate_lead`, `click_phone`, `click_email`, `click_whatsapp`.
+4. In GA4 → *Amministrazione → Eventi* segna come eventi chiave `generate_lead`, `click_phone`, `click_email`, `click_whatsapp`. L'iscrizione alla newsletter arriva come `newsletter_signup` (0.8.1): conta le richieste, prima della conferma via email.
 
 Limiti gratuiti di Google: 200.000 token al giorno per proprietà; il plugin fa una chiamata a notte ([quote](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas)).
 Consenso: [Basic Consent Mode](https://developers.google.com/tag-platform/security/concepts/consent-mode), il tag non si carica prima della scelta.

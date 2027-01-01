@@ -68,6 +68,10 @@
     "lead": "An email when we publish something new. Unsubscribe with one click.",
     "boxTitle": "Get the news",
     "boxText": "A couple of times a month at most.",
+    "article": {
+      "title": "Would you like our blog in your inbox?",
+      "text": "Leave us your address and get new articles as soon as they are out. Unsubscribe at any time, with one click."
+    },
     "email": "Your email",
     "submit": "Subscribe",
     "consent": "I agree to receive the newsletter. I have read the privacy policy.",

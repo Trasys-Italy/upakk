@@ -882,7 +882,7 @@
       {
         "h": "Cookie",
         "p": [
-          "Il sito usa solo strumenti tecnici necessari, compresa la memorizzazione della chiusura dell'avviso cookie. Caratteri e foto sono ospitati sul nostro server: la navigazione non contatta siti di terzi. Non ci sono cookie di analisi o pubblicitari; se li introdurremo, chiederemo prima il tuo consenso."
+          "Il sito usa solo strumenti tecnici necessari, compresa la memorizzazione nel browser della chiusura dell'avviso cookie e, se confermi l'iscrizione alla newsletter, del fatto che sei già iscritto (senza il tuo indirizzo), per non riproporti il modulo a fine articolo. Caratteri e foto sono ospitati sul nostro server: la navigazione non contatta siti di terzi. Non ci sono cookie di analisi o pubblicitari; se li introdurremo, chiederemo prima il tuo consenso."
         ]
       },
       {
@@ -972,6 +972,10 @@
     "lead": "Una mail quando pubblichiamo qualcosa di nuovo: ricette, tradizioni, storie dalla Calabria. Niente pubblicità di terzi, cancellazione con un clic.",
     "boxTitle": "Ricevi le novità dalla Calabria",
     "boxText": "Nuove ricette, tradizioni e storie, al massimo un paio di volte al mese.",
+    "article": {
+      "title": "Vuoi ricevere il nostro blog nella tua email?",
+      "text": "Lasciaci il tuo indirizzo: ricevi le nuove ricette e storie appena escono. Puoi cancellarti quando vuoi, con un clic."
+    },
     "email": "La tua email",
     "submit": "Iscriviti",
     "consent": "Acconsento a ricevere la newsletter di uPakk.com. Ho letto l'informativa privacy.",

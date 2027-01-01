@@ -69,6 +69,10 @@
     "lead": "Una mail quando pubblichiamo qualcosa di nuovo. Cancellazione con un clic.",
     "boxTitle": "Ricevi le novità",
     "boxText": "Al massimo un paio di volte al mese.",
+    "article": {
+      "title": "Vuoi ricevere il nostro blog nella tua email?",
+      "text": "Lasciaci il tuo indirizzo: ricevi i nuovi articoli appena escono. Puoi cancellarti quando vuoi, con un clic."
+    },
     "email": "La tua email",
     "submit": "Iscriviti",
     "consent": "Acconsento a ricevere la newsletter. Ho letto l'informativa privacy.",

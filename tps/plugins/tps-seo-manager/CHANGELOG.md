@@ -1,5 +1,9 @@
 # Changelog — TPS SEO Manager
 
+## 0.8.1 — 01/01/2027 (segnalazione #199)
+
+- Google Analytics 4: evento `newsletter_signup` quando un visitatore invia l'iscrizione alla newsletter, con il punto del sito (`form_name`) e mai l'indirizzo. Solo con il consenso. Conta le richieste, prima della conferma via email, e non entra nei contatti. Richiede il tema 0.6.4.
+
 ## 0.8.0 — 01/01/2027 (segnalazione #197)
 
 - **SEO → Panoramica: riquadri Google Analytics 4** con sessioni, utenti, canale principale, contatti (moduli, telefono, email, WhatsApp) e ultimo aggiornamento. Stessi numeri della scheda Analytics → Google Analytics, con il collegamento al dettaglio. Se GA4 non è collegato, non ha ancora dati o non ha visite con consenso nel periodo, il riquadro lo dice.

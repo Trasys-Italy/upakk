@@ -1325,3 +1325,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Test: `PluginTest.php` con GA4 scollegato, senza dati, con dati e in errore; articolo spostato dopo il controllo della salute, anche con errore di Google. Google è simulato.
 - `psiUrls()`: sezioni e pagine da misurare prese dalla sitemap del sito; prima erano quelle di uPakk anche su Trasys.
 - I link interni a `/aree-servite/` sono contenuti di Trasys e stanno nel suo repository. Stato: PR aperta, non unita.
+
+## 2027-01-01 — Claude (master editor) — Riquadro newsletter a fine articolo (segnalazione #199)
+
+- Base: branch `claude/project-thread-xj3vbk` @ `8cbe35d` (SEO Manager 0.8.0, PR #198), branch `claude/project-thread-xnxq0q`, PR #201. Classificazione: tema base + plugin esistente.
+- Tema 0.6.4: `components/NewsletterBox`, inserito in `views/Post` dopo l'articolo; testi `newsletter.article` it/en/pl; `localStorage` `tps_newsletter` scritto alla conferma e tolto alla cancellazione, dichiarato nell'informativa. SEO Manager 0.8.1: evento `newsletter_signup` (richieste inviate, fuori dai contatti).
+- Scelte non chieste esplicitamente: su uPakk il testo dice «nuove ricette e storie» al posto di «nuove guide»; gli articoli di `/calabria/` tengono il riquadro che avevano.
+- Prove: build staging, SEO, marchio, test PHP, `pages-identity`, `test-ga4-consent`, `test-cookie`; percorso completo nel browser su Trasys compilato con posta simulata, a 1280 e 390 px. Non provato sul server né con Turnstile acceso.
+- Stato: PR aperta, non unita.

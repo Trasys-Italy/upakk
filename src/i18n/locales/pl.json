@@ -590,7 +590,7 @@
       "privacyVetrina.sections.5.h": "3d531ed54c6c",
       "privacyVetrina.sections.5.p": "ab5be0076d87",
       "privacyVetrina.sections.6.h": "1e78060fba54",
-      "privacyVetrina.sections.6.p": "fb0666d80956",
+      "privacyVetrina.sections.6.p": "cd08633a9d7c",
       "privacyVetrina.sections.7.h": "9676ca14f574",
       "privacyVetrina.sections.7.p": "acc615436164",
       "portal.title": "f689c7a2fdbe",
@@ -655,6 +655,8 @@
       "newsletter.lead": "6387364c0171",
       "newsletter.boxTitle": "675e0be7c8db",
       "newsletter.boxText": "399dca5501cb",
+      "newsletter.article.title": "7e276dc7a9ff",
+      "newsletter.article.text": "4f6fad56bbde",
       "newsletter.email": "4e9a1ed0ae0a",
       "newsletter.submit": "551f7a422091",
       "newsletter.consent": "f12c7f74961c",
@@ -1647,7 +1649,7 @@
       {
         "h": "Pliki cookie",
         "p": [
-          "Strona używa wyłącznie niezbędnych narzędzi technicznych, w tym zapamiętania zamknięcia informacji o cookies. Czcionki i zdjęcia są przechowywane na naszym serwerze: przeglądanie nie łączy się ze stronami zewnętrznymi. Nie ma plików cookie analitycznych ani reklamowych; jeśli je wprowadzimy, najpierw poprosimy o Twoją zgodę."
+          "Strona używa wyłącznie niezbędnych narzędzi technicznych, w tym zapamiętania w przeglądarce zamknięcia informacji o cookies oraz, jeśli potwierdzisz zapis do newslettera, faktu, że jesteś już zapisany (bez Twojego adresu), aby nie pokazywać ponownie formularza na końcu artykułów. Czcionki i zdjęcia są przechowywane na naszym serwerze: przeglądanie nie łączy się ze stronami zewnętrznymi. Nie ma plików cookie analitycznych ani reklamowych; jeśli je wprowadzimy, najpierw poprosimy o Twoją zgodę."
         ]
       },
       {
@@ -1737,6 +1739,10 @@
     "lead": "E-mail, gdy publikujemy coś nowego: przepisy, tradycje, historie z Kalabrii. Bez reklam firm trzecich, wypisanie jednym kliknięciem.",
     "boxTitle": "Otrzymuj nowości z Kalabrii",
     "boxText": "Nowe przepisy, tradycje i historie, najwyżej kilka razy w miesiącu.",
+    "article": {
+      "title": "Chcesz otrzymywać nasz blog e-mailem?",
+      "text": "Zostaw nam swój adres: nowe przepisy i historie otrzymasz zaraz po publikacji. Możesz się wypisać w każdej chwili, jednym kliknięciem."
+    },
     "email": "Twój e-mail",
     "submit": "Zapisz się",
     "consent": "Wyrażam zgodę na otrzymywanie newslettera uPakk.com. Przeczytałem politykę prywatności.",
