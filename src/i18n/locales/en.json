@@ -590,7 +590,7 @@
       "privacyVetrina.sections.5.h": "3d531ed54c6c",
       "privacyVetrina.sections.5.p": "ab5be0076d87",
       "privacyVetrina.sections.6.h": "1e78060fba54",
-      "privacyVetrina.sections.6.p": "fb0666d80956",
+      "privacyVetrina.sections.6.p": "cd08633a9d7c",
       "privacyVetrina.sections.7.h": "9676ca14f574",
       "privacyVetrina.sections.7.p": "acc615436164",
       "portal.title": "f689c7a2fdbe",
@@ -655,6 +655,8 @@
       "newsletter.lead": "6387364c0171",
       "newsletter.boxTitle": "675e0be7c8db",
       "newsletter.boxText": "399dca5501cb",
+      "newsletter.article.title": "7e276dc7a9ff",
+      "newsletter.article.text": "4f6fad56bbde",
       "newsletter.email": "4e9a1ed0ae0a",
       "newsletter.submit": "551f7a422091",
       "newsletter.consent": "f12c7f74961c",
@@ -1647,7 +1649,7 @@
       {
         "h": "Cookies",
         "p": [
-          "The site only uses strictly necessary technical tools, including remembering that you closed the cookie notice. Fonts and photos are hosted on our own server: browsing does not contact third-party sites. There are no analytics or advertising cookies; if we introduce them, we will ask for your consent first."
+          "The site only uses strictly necessary technical tools, including remembering in your browser that you closed the cookie notice and, if you confirm your newsletter subscription, that you are already subscribed (without your address), so that we do not show you the form again at the end of articles. Fonts and photos are hosted on our own server: browsing does not contact third-party sites. There are no analytics or advertising cookies; if we introduce them, we will ask for your consent first."
         ]
       },
       {
@@ -1737,6 +1739,10 @@
     "lead": "An email when we publish something new: recipes, traditions, stories from Calabria. No third-party advertising, one-click unsubscribe.",
     "boxTitle": "Get the news from Calabria",
     "boxText": "New recipes, traditions and stories, a couple of times a month at most.",
+    "article": {
+      "title": "Would you like our blog in your inbox?",
+      "text": "Leave us your address and get new recipes and stories as soon as they are out. Unsubscribe at any time, with one click."
+    },
     "email": "Your email",
     "submit": "Subscribe",
     "consent": "I agree to receive the uPakk.com newsletter. I have read the privacy policy.",

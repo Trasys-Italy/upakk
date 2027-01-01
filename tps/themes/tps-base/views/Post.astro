@@ -10,6 +10,7 @@ import type { PostView } from '../lib/content';
 import Blocks from '../components/Blocks.astro';
 import Scripts from '../components/Scripts.astro';
 import ZoneBody from '../components/ZoneBody.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
 /** model/path: solo per i modelli del generatore del Core (lib/model.ts, docs/tps/EDITOR-FASE2.md). */
 interface Props { lang: Lang; post: PostView; model?: boolean; path?: string }
 const { lang, post, model = false, path } = Astro.props;
@@ -28,5 +29,6 @@ const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: pos
     {post.machine && dict(lang).chrome.machineNote && <p class="up-badge up-badge-info" lang={lang}>{dict(lang).chrome.machineNote}</p>}
     <div data-tps-md="body"><Content /></div><div data-tps-blocks="blocks">{(model || post.blocks.length > 0) && <Blocks blocks={post.blocks} lang={lang} model={model} />}</div>{(model || post.scripts.length > 0) && <Scripts list={post.scripts} model={model} />}
   </article>
+  <NewsletterBox lang={lang} source="articolo-blog" />
 </Base>
 <style>.prose { max-width: calc(720px + 2 * var(--gutter)); } .prose :global(h2) { font-size: var(--h3); margin-top: 2rem; } .meta { color: var(--ink-muted); font-size: var(--text-sm); }</style>

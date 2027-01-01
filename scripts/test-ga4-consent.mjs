@@ -76,9 +76,10 @@ try {
     await page.evaluate(() => {
       for (const h of ['tel:+390000', 'mailto:a@example.test', 'https://wa.me/390000', '#altro']) { const a = document.createElement('a'); a.href = h; a.addEventListener('click', (e) => e.preventDefault()); document.body.append(a); a.click(); }
       document.dispatchEvent(new CustomEvent('tps:lead', { detail: { form: 'contatti' } }));
+      document.dispatchEvent(new CustomEvent('tps:newsletter', { detail: { form: 'articolo-blog' } }));
     });
     l = await layer();
-    assert.deepEqual(l.filter((x) => x[0] === 'event').map((x) => x[1]), ['click_phone', 'click_email', 'click_whatsapp', 'generate_lead']);
+    assert.deepEqual(l.filter((x) => x[0] === 'event').map((x) => x[1]), ['click_phone', 'click_email', 'click_whatsapp', 'generate_lead', 'newsletter_signup']);
     assert.ok(!JSON.stringify(l).includes('example.test') && !JSON.stringify(l).includes('390000'), 'nessun dato personale negli eventi');
     // riaprire e chiudere non cambia la scelta; ritirare il consenso cancella i cookie
     await page.locator('[data-cookie-reopen]').click();

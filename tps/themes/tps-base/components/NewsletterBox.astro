@@ -1,0 +1,25 @@
+---
+// Riquadro d'iscrizione alla newsletter in fondo a ogni articolo di /blog/ (views/Post.astro): parte della pagina, mai un popup.
+// Testi: newsletter.article { title, text } del progetto, altrimenti boxTitle e boxText. Nasce nascosto come ogni modulo
+// (NewsletterForm) e resta nascosto a chi ha già confermato l'iscrizione da questo browser (data-nl-once).
+import NewsletterForm from './NewsletterForm.astro';
+import { i18n } from '@project/i18n/config';
+interface Props { lang: string; source: string }
+const { lang, source } = Astro.props;
+const t = (i18n as any).dict(lang).newsletter;
+const title = t.article?.title ?? t.boxTitle;
+const text = t.article?.text ?? t.boxText;
+---
+<section class="wrap nl-article" aria-labelledby="nl-article-h" data-nl-box data-nl-once hidden>
+  <div class="nl-article-in">
+    <h2 id="nl-article-h">{title}</h2>
+    <p>{text}</p>
+    <NewsletterForm lang={lang} source={source} compact />
+  </div>
+</section>
+<style>
+  .nl-article { max-width: calc(720px + 2 * var(--gutter)); padding-bottom: var(--space-16); }
+  .nl-article-in { padding: clamp(20px, 4vw, 36px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--kraft-soft); }
+  .nl-article h2 { margin: 0 0 var(--space-2); font-size: var(--h3); line-height: 1.2; }
+  .nl-article p { margin: 0 0 var(--space-4); }
+</style>

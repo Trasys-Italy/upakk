@@ -1,5 +1,8 @@
 # Changelog — Tema base TPS
 
+## 0.6.4 — 2027-01-01
+**Riquadro newsletter in fondo a ogni articolo di `/blog/`** (segnalazione #199). Nuovo `components/NewsletterBox`, inserito da `views/Post` dopo il testo: vale per tutti gli articoli, anche per quelli generati dal Core. Fa parte della pagina, non è un popup. Testi facoltativi del progetto `newsletter.article` (title, text), altrimenti `boxTitle` e `boxText`. Non compare con il plugin spento né a chi ha confermato l'iscrizione da quel browser (`localStorage` `tps_newsletter`, senza indirizzo: il progetto lo dichiara nell'informativa). `NewsletterForm` segnala ogni iscrizione inviata con l'evento `tps:newsletter` (solo il punto del sito). Cambia l'HTML delle pagine con il modulo e degli articoli.
+
 ## 0.6.3 — 2027-01-01
 **Cancellazione dalla newsletter nello stesso riquadro dell'iscrizione.** `NewsletterForm` mostra «Cancellati quando vuoi» e un pulsante che passa il modulo alla cancellazione: stesso campo email e stessa verifica anti-spam, invia `action=unsubscribe_request` (plugin `tps-newsletter-social` ≥ 0.3.0). Compare solo se il progetto ha i testi `newsletter.unsubscribe` (note, open, back, submit, text) e `newsletter.states.cancellazione`. Cambia l'HTML delle pagine con il modulo.
 

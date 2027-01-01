@@ -23,6 +23,11 @@ const t = dict(lang).newsletter;
   const box = document.querySelector<HTMLElement>('[data-state-box]');
   const states = JSON.parse(document.querySelector('[data-page-states]')?.textContent || '{}');
   if (k && box && states[k]) { box.textContent = states[k]; box.hidden = false; }
+  // Chi conferma non rivede il riquadro a fine articolo su questo browser; chi si cancella sì. Nessun indirizzo salvato.
+  try {
+    if (k === 'confermata') localStorage.setItem('tps_newsletter', '1');
+    if (k === 'cancellata') localStorage.removeItem('tps_newsletter');
+  } catch { /* memoria del browser non disponibile */ }
 </script>
 <style>
   .nlp { max-width: 760px; }

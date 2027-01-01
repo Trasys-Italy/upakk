@@ -74,7 +74,10 @@ const [before, after] = at >= 0 ? [t.consent.slice(0, at), t.consent.slice(at + 
     .then((r) => (r.ok ? r.json() : { enabled: false }))
     .then((j) => {
       if (j?.enabled !== true) return;
-      for (const el of document.querySelectorAll<HTMLElement>('form[data-newsletter], [data-nl-box]')) el.hidden = false;
+      // data-nl-once: non si ripropone a chi ha confermato l'iscrizione da questo browser (memoria scritta da views/Newsletter.astro).
+      let done = false;
+      try { done = localStorage.getItem('tps_newsletter') === '1'; } catch { /* memoria del browser non disponibile */ }
+      for (const el of document.querySelectorAll<HTMLElement>('form[data-newsletter], [data-nl-box]')) el.hidden = done && el.hasAttribute('data-nl-once');
     })
     .catch(() => { /* servizio non raggiungibile: resta nascosto */ });
   for (const f of document.querySelectorAll<HTMLFormElement>('form[data-newsletter]')) {
@@ -115,6 +118,7 @@ const [before, after] = at >= 0 ? [t.consent.slice(0, at), t.consent.slice(at + 
       if (!email.validity.valid) return show('email');
       if (!leaving() && !consent.checked) return show('consenso');
       const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      const joining = !leaving();
       btn.disabled = true; show('sending');
       try {
         // getAttribute: con il campo nascosto name="action" la proprietà f.action restituisce il campo, non l'indirizzo.
@@ -122,6 +126,8 @@ const [before, after] = at >= 0 ? [t.consent.slice(0, at), t.consent.slice(at + 
         const j = await r.json().catch(() => ({}));
         show(j.state ?? (r.ok ? (leaving() ? 'cancellazione' : 'inviata') : 'errore'));
         if (r.ok) f.reset();
+        // Misura: solo il punto del sito, mai l'indirizzo. Lo script del consenso (SEO Manager ≥ 0.8.1) lo passa a GA4 se accettato.
+        if (r.ok && joining) document.dispatchEvent(new CustomEvent('tps:newsletter', { detail: { form: f.querySelector<HTMLInputElement>('input[name=source]')!.value } }));
         if (widget) (window as unknown as { turnstile: TS }).turnstile.reset(widget);
       } catch { show('errore'); }
       btn.disabled = false;

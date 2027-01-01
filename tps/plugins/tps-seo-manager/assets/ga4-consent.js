@@ -107,6 +107,8 @@
   });
   // Un modulo inviato con successo lo segnala con: document.dispatchEvent(new CustomEvent('tps:lead', { detail: { form: 'contatti' } }))
   document.addEventListener('tps:lead', (e) => send('generate_lead', { form_name: String((e.detail && e.detail.form) || 'contatti').slice(0, 40) }));
+  // Iscrizione alla newsletter inviata (tema ≥ 0.6.4), prima della conferma via email. Non è un contatto: resta fuori da GA4_LEADS.
+  document.addEventListener('tps:newsletter', (e) => send('newsletter_signup', { form_name: String((e.detail && e.detail.form) || 'sito').slice(0, 40) }));
 
   if (choice === 'yes') start();
   else if (choice === null) box.hidden = false;
