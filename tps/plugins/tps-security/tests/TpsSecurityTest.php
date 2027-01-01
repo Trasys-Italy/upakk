@@ -88,14 +88,31 @@ $s->saveKeys('0x4BBBBBBBB_cdEfGhIjKlMn', $SECRET, []);
 ok(!$s->enabled('login') && $s->config()['verified_at'] === '', 'chiavi nuove: protezioni spente');
 ok($s->domains() === ['www.upakk.com'], 'domini vuoti = host dell\'installazione');
 
-// 7. azioni del pannello
+// 7. salvataggio unico dal pannello
 $cf['action'] = null;
-$msg = tpsSecurityAdminHandle($s, 'tps_security_activate', ['service_newsletter' => '1', 'cf-turnstile-response' => $tok()], '1.2.3.4');
-ok(str_contains($msg, 'riuscita') && $s->enabled('newsletter') && !$s->enabled('login'), 'attivazione dal pannello');
-ok(str_contains(tpsSecurityAdminHandle($s, 'tps_security_activate', ['service_login' => '1'], ''), 'Completa') && $s->enabled('newsletter'), 'senza token nulla cambia');
-tpsSecurityAdminHandle($s, 'tps_security_disable', [], '');
-ok(!$s->enabled('newsletter'), 'disattiva tutto');
-throws(fn() => tpsSecurityAdminHandle($s, 'altro', [], ''), 'azione sconosciuta');
+$one = install(); $u = TpsSecurity::forInstall($one, ['www.upakk.com'], $http);
+$post = fn(array $x = []) => $x + ['site_key' => $SITE, 'secret_key' => $SECRET, 'domains' => "www.upakk.com\nwww.altro-template.example"];
+$go = function (array $p) use (&$u) { return tpsSecurityAdminHandle($u, 'tps_security_save', $p, '1.2.3.4'); };
+$good = fn(string $m) => !str_contains($m, 'non '); // stessa regola del registro del Core
+$calls = $cf['calls'];
+ok($good($go($post())) && $u->ready() && !$u->enabled('login') && $cf['calls'] === $calls, 'solo chiavi: salvate senza verifica');
+ok(!$good($go($post(['service_login' => '1']))) && !$u->enabled('login') && $u->ready(), 'senza token le protezioni restano spente');
+ok(!$good($go($post(['service_login' => '1', 'cf-turnstile-response' => 'bad-9']))) && !$u->enabled('login'), 'token non valido');
+unlink($one . '/tps-security.enc'); $u = TpsSecurity::forInstall($one, ['www.upakk.com'], $http);
+ok($good($go($post(['service_login' => '1', 'service_smtp' => '1', 'cf-turnstile-response' => $tok()]))) && $u->enabled('login') && $u->enabled('smtp') && !$u->enabled('contact'), 'chiavi nuove e servizi in un solo salvataggio');
+$same = ['secret_key' => '', 'service_login' => '1'];
+ok($good($go($post($same))) && $u->enabled('login') && !$u->enabled('smtp') && $u->config()['secret'] === $SECRET, 'togliere un servizio non richiede il controllo e conserva la Secret Key');
+$before = $u->config();
+ok(!$good($go($post(['site_key' => '0x4BBBBBBBB_cdEfGhIjKlMn', 'service_login' => '1']))) && $u->config() === $before, 'chiavi nuove non verificate: protezioni e chiavi di prima');
+ok(TpsSecurity::forInstall($one, [], $http)->config() === $before, 'niente di scritto su disco');
+ok(!$good($go(['domains' => 'www.altro-template.example', 'cf-turnstile-response' => $tok()] + $post($same))) && $u->enabled('login') && $u->domains() === ['www.upakk.com', 'www.altro-template.example'], 'togliere il dominio del pannello è rifiutato');
+$cf['down'] = true;
+ok(!$good($go($post($same + ['service_contact' => '1', 'cf-turnstile-response' => $tok()]))) && $u->enabled('login') && !$u->enabled('contact'), 'Cloudflare giù: nulla cambia');
+$cf['down'] = false;
+ok($good($go($post(['secret_key' => '']))) && !$u->enabled('login') && $u->ready(), 'senza spunte tutto spento, chiavi conservate');
+throws(fn() => $go($post(['site_key' => 'abc'])), 'site key non valida');
+throws(fn() => tpsSecurityAdminHandle($u, 'altro', [], ''), 'azione sconosciuta');
+cleanup($one);
 
 // 8. ambienti indipendenti (staging / produzione)
 $stage = install();

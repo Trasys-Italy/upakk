@@ -20,7 +20,7 @@ declare(strict_types=1);
  */
 final class TpsSecurity
 {
-    public const VERSION = '1.0.2';
+    public const VERSION = '1.1.0';
     public const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
     public const ORIGIN = 'https://challenges.cloudflare.com';
     /** Servizi proteggibili singolarmente e comportamento se Cloudflare non risponde (allow = lascia passare e registra). */
@@ -96,6 +96,48 @@ final class TpsSecurity
     {
         $d = $this->config()['domains'];
         return $d ? $d : $this->hosts;
+    }
+
+    /**
+     * Salvataggio unico del pannello: chiavi, domini e servizi.
+     * Le protezioni nuove si accendono solo se il token di prova è valido con le chiavi e i domini inviati, così un errore
+     * non può chiudere fuori nessuno. Se la verifica non riesce: con protezioni attive non cambia nulla, altrimenti
+     * restano salvati chiavi e domini, a protezioni spente.
+     * @param string|null $secret null = mantieni quella salvata
+     * @param array<string,bool> $services
+     * @return TpsSecurityResult reason "ok" = verificato; "disabled" = salvato senza bisogno di verifica; altrimenti errore
+     */
+    public function save(string $siteKey, ?string $secret, array $domains, array $services, string $testToken, string $ip): TpsSecurityResult
+    {
+        $old = $this->config();
+        $secret ??= $old['secret'];
+        if (!self::validSiteKey($siteKey) || !self::validSecret($secret)) throw new InvalidArgumentException('chiavi Turnstile non valide');
+        $new = $old;
+        $new['site_key'] = $siteKey;
+        $new['secret'] = $secret;
+        $new['domains'] = self::normalizeDomains($domains);
+        $new['services'] = [];
+        foreach (self::SERVICES as $name => $_) $new['services'][$name] = !empty($services[$name]);
+        $sameKeys = $siteKey === $old['site_key'] && $secret === $old['secret'];
+        if (!$sameKeys) $new['verified_at'] = '';
+        $wanted = array_filter($new['services']);
+        $active = array_filter($old['services']);
+        // Niente da provare: nessun servizio scelto, oppure solo servizi già attivi con le stesse chiavi e gli stessi domini.
+        if (!$wanted || ($sameKeys && $new['domains'] === $old['domains'] && !array_diff_key($wanted, $active))) {
+            $this->write($new);
+            return new TpsSecurityResult(true, 'disabled');
+        }
+        $this->config = $new; // la verifica usa le chiavi e i domini inviati, non ancora scritti
+        try { $r = $this->siteverify($testToken, $ip, 'tps_security_test'); } finally { $this->config = $old; }
+        if ($r->allowed) {
+            $new['verified_at'] = gmdate('Y-m-d H:i');
+            $this->write($new);
+        } elseif (!$active) {
+            $new['services'] = [];
+            $new['verified_at'] = '';
+            $this->write($new);
+        }
+        return $r;
     }
 
     /**

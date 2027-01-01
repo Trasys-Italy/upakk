@@ -9,7 +9,7 @@ function tpsSecuritySrc(): ?string {
 }
 // Se la cartella del plugin è stata rimossa (FTP / cPanel) il pannello continua a funzionare, senza protezione anti-spam.
 if (tpsSecuritySrc() !== null) { require_once tpsSecuritySrc().'/TpsSecurity.php'; require_once tpsSecuritySrc().'/admin.php'; }
-else { if (!defined('TPS_SECURITY_ACTIONS')) define('TPS_SECURITY_ACTIONS', ['tps_security_keys', 'tps_security_activate', 'tps_security_disable']); error_log('TPS Security non installato: protezione anti-spam assente'); }
+else { if (!defined('TPS_SECURITY_ACTIONS')) define('TPS_SECURITY_ACTIONS', ['tps_security_save']); error_log('TPS Security non installato: protezione anti-spam assente'); }
 /** Servizio protetto per ciascuna azione dei moduli pubblici del Core. */
 const TPS_SECURITY_CORE_ACTIONS = [
  'login' => 'login',
@@ -27,9 +27,10 @@ function tpsSecurity(): ?TpsSecurity {
 }
 /** Widget per il servizio collegato all'azione (stringa vuota se non protetto). */
 function tpsSecurityWidgetFor(string $service): string { $s = tpsSecurity(); return $s ? $s->widget($service) : ''; }
-/** CSP del pannello: Cloudflare ammesso solo quando le chiavi sono configurate. */
+/** CSP del pannello: Cloudflare ammesso quando le chiavi sono configurate e nella pagina Sicurezza, dove si provano chiavi nuove. */
 function tpsSecurityCsp(): string {
- $cf = (tpsSecurity()?->ready() ?? false) ? ' https://challenges.cloudflare.com' : '';
+ $sec = tpsSecurity();
+ $cf = $sec && ($sec->ready() || ($_GET['section'] ?? null) === 'security') ? ' https://challenges.cloudflare.com' : '';
  return "default-src 'none'; style-src 'self'; script-src 'self'$cf; img-src 'self'; frame-src".($cf !== '' ? $cf : " 'none'")."; connect-src 'self'$cf; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 }
 /** Verifica Turnstile per un POST del Core. @return TpsSecurityResult|null null = azione non protetta */

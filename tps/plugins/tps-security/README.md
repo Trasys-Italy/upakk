@@ -1,4 +1,4 @@
-# TPS Security — AntiSpam (v1.0.2)
+# TPS Security — AntiSpam (v1.1.0)
 
 Plugin comune TPS per la protezione anti-robot con **Cloudflare Turnstile in modalità Managed**.
 Sorgente master: `edomea/upakk`, cartella `tps/plugins/tps-security/` — proprietà e controllo dello sviluppo: **uPakk (Developer Master)**.
@@ -19,7 +19,7 @@ Primo adottante esterno: **Fotovoltaico Pro** (invio SMTP delle proposte commerc
 | Controllo del modulo di provenienza | l'`action` del token deve coincidere con il servizio (un token del login non vale per l'SMTP) |
 | API interna comune | classe `TpsSecurity` (sotto) usabile dal Core e da tutti i plugin |
 | Servizi | `login`, `password_recovery`, `registration`, `contact`, `smtp`, `newsletter`, attivabili **singolarmente** |
-| Nessun blocco per errore di configurazione | le protezioni si salvano solo dopo una verifica Turnstile riuscita fatta nel pannello con le chiavi e i domini salvati; chiavi nuove = protezioni spente finché non si verifica di nuovo |
+| Nessun blocco per errore di configurazione | le protezioni si accendono solo dopo una verifica Turnstile riuscita con le chiavi e i domini che si stanno salvando; se non riesce, le protezioni già attive restano com'erano |
 | Cloudflare irraggiungibile | `login` e `password_recovery`: consentiti e registrati (password + TOTP restano obbligatori); `registration`, `contact`, `smtp`, `newsletter`: bloccati |
 | Nessuna credenziale nel repository | chiavi solo nel pannello → archivio privato cifrato; i test usano chiavi finte e le chiavi di prova pubbliche di Cloudflare |
 | Nessun costo | Turnstile è gratuito; nessun servizio a pagamento |
@@ -46,10 +46,10 @@ TpsSecurity::cspSources();               // origini da aggiungere alla CSP dove 
 1. Copiare `tps/plugins/tps-security/` nel backend come `backend/plugins/tps-security/` (in uPakk lo fanno i workflow *Deploy staging* e *Pubblica sito vetrina*; test e documentazione esclusi). Il file `.htaccess` del plugin impedisce l'accesso diretto dal web.
 2. Includere il collegamento al Core (in uPakk: `backend/security/tps-security.php`), che:
    - carica la libreria;
-   - imposta la CSP del pannello con `challenges.cloudflare.com` solo se le chiavi sono configurate;
+   - imposta la CSP del pannello con `challenges.cloudflare.com` se le chiavi sono configurate e sempre nella pagina Sicurezza;
    - verifica i POST delle azioni pubbliche prima di elaborarle (`tpsSecurityGuardPost`): `login` → login; `reset_begin`, `master_begin`, `staff_recovery_verify` → recupero password; `token`, `activation_verify` → registrazione/attivazione;
    - inserisce il widget nei moduli corrispondenti (`tpsSecurityWidgetFor`).
-3. Aggiungere le azioni `tps_security_keys`, `tps_security_activate`, `tps_security_disable` all'elenco delle azioni del pannello con permesso `security.manage` e ri-autenticazione (password + TOTP), e includere `src/admin-view.php` nella sezione Sicurezza.
+3. Aggiungere l'azione `tps_security_save` all'elenco delle azioni del pannello con permesso `security.manage` e ri-autenticazione (password + TOTP), includere `src/admin-view.php` nella sezione Sicurezza e pubblicare `backend/tps-security-v1.js`.
 4. Quando il TPS Plugin Runtime sarà disponibile, `src/plugin.php` registrerà sezione, azioni e servizio in automatico.
 
 ## Rimozione d'emergenza
@@ -58,8 +58,8 @@ Se il plugin crea problemi: cancellare o rinominare `backend/plugins/tps-securit
 ## Configurazione
 
 1. [Cloudflare → **Turnstile**](https://dash.cloudflare.com/?to=/:account/turnstile) (link anche nel pannello) → *Add widget*: nome, **Widget mode: Managed**, hostname: tutti i domini che useranno le stesse chiavi (es. `www.upakk.com`, `staging.upakk.com` e il dominio di Fotovoltaico Pro).
-2. Pannello → **Sicurezza → TPS Security — AntiSpam** → incollare Site Key e Secret Key, elencare gli stessi domini, salvare (password + TOTP).
-3. Spuntare i servizi da proteggere, completare il controllo Turnstile nel riquadro e salvare: le protezioni si attivano solo se Cloudflare conferma.
+2. Pannello → **Sicurezza → TPS Security — AntiSpam** → incollare Site Key e Secret Key, elencare gli stessi domini e spuntare i servizi da proteggere.
+3. Attendere che il controllo Turnstile nel riquadro sia completo e salvare una volta sola (password + TOTP): le protezioni si attivano solo se Cloudflare conferma.
 4. Ripetere su ogni ambiente (staging e produzione sono indipendenti).
 
 ## Integrazione: Fotovoltaico Pro — invio delle proposte FCC via SMTP senza login

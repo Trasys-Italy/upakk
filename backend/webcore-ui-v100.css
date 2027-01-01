@@ -28,3 +28,6 @@ body.dash[data-theme=dark]{--bg:#101723;--panel:#192333;--text:#e8eef8;--muted:#
 @media(max-width:720px){.dash .layout{grid-template-columns:minmax(0,1fr)}.dash .top{position:static;padding:12px}.dash .panel{padding:16px}.dash .identity-chip{display:none}.dash .heading{margin-bottom:16px}.dash .audit-scroll td,.dash .audit-scroll th{padding:12px 9px}}
 .table-wrap{overflow-x:auto}.table-wrap table{border-collapse:collapse;width:100%;font-size:.9rem}.table-wrap th,.table-wrap td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid currentColor;vertical-align:top}.table-wrap th{font-weight:700}
 .field-rules{display:block;margin-top:4px;font-size:13px;line-height:1.45;font-weight:400;color:#465c62}
+
+.panel-details>summary{cursor:pointer}.panel-details>summary h2{display:inline;margin:0}.panel-details>summary:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.dash .profile-forms label.staff-check{display:flex;align-items:center;gap:10px;margin:14px 0}.dash .profile-forms .staff-check input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;padding:0;accent-color:var(--primary)}

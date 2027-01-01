@@ -1293,10 +1293,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Prove: PluginTest con nuovi casi SVG; sulle 30 pagine della sitemap di Trasys compilate in locale, 55 correzioni e nessuna segnalazione residua (con la versione precedente ne restavano 11). Non provato sul server.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
 
-## 2027-01-01 — Claude (master editor) — TPS Security 1.0.2: link a Cloudflare Turnstile e campi di testo lunghi
+## 2027-01-01 — Claude (master editor) — TPS Security 1.1.0: un solo salvataggio, link a Cloudflare, registro chiuso
 
-- Base: branch `claude/project-thread-84bc0c` @ `941ba10` (Foto 0.2.0), branch `claude/project-thread-ft25je`. Richiesta del titolare: nel riquadro AntiSpam mancava il link a Cloudflare, unico fornitore.
-- Plugin `tps-security` 1.0.2: link alla pagina Turnstile del pannello Cloudflare (indirizzo preso dalla guida ufficiale) e alla guida per creare il widget. Nessuna modifica alla verifica né alle chiavi salvate.
-- Core: `backend/dashboard-v020.css` e `backend/webcore-ui-v100.css`, i `textarea` nei moduli `.profile-forms` hanno lo stesso aspetto degli altri campi (prima «Domini autorizzati» stava accanto all'etichetta). Vale per tutti i moduli del pannello con quella classe.
-- Test: `tests/tps-security-panel.php` controlla il link; resa del riquadro controllata nel browser in locale. Non provato sul server.
+- Base: branch `claude/project-thread-84bc0c` @ `941ba10` (Foto 0.2.0), branch `claude/project-thread-ft25je`. Richieste del titolare: link a Cloudflare nel riquadro AntiSpam; chiavi e servizi salvati con una sola autenticazione; registro chiuso all'apertura della pagina.
+- Plugin `tps-security` 1.1.0: azione unica `tps_security_save` e `TpsSecurity::save()`. Le protezioni nuove si accendono solo se Cloudflare conferma le chiavi e i domini inviati; se non conferma, quelle già attive restano com'erano. Configurazione salvata: stesso formato.
+- Core: `backend/tps-security-v1.js` (nuovo, mostra il controllo appena c'è la Site Key), CSP con Cloudflare ammesso nella pagina Sicurezza anche senza chiavi, `dashboard-view.php` (registro in `<details>`), `rbac-core.php`, `index.php`, CSS dei moduli (`textarea` e caselle di spunta).
+- Test: `TpsSecurityTest.php` e `tests/tps-security-panel.php` aggiornati; modulo provato nel browser in locale con Cloudflare simulato, a 1100 e 390 px. Non provato sul server né con chiavi vere.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
