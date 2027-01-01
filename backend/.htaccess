@@ -1,4 +1,4 @@
-# Stessa versione PHP dello staging (cPanel EA-PHP 8.4) anche sotto www.upakk.com/backend/.
+# Stessa versione PHP dello staging (cPanel EA-PHP 8.4) anche sul sito di produzione.
 <IfModule mime_module>
   AddHandler application/x-httpd-ea-php84 .php .php8 .phtml
 </IfModule>

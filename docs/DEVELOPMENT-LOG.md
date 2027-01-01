@@ -1256,15 +1256,24 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
 - CI della PR #186: `frontend` e `master-editor` verdi; la foto `sesamo` supera il controllo della licenza in build (compare in /crediti-foto/). `identity` segnala solo le pagine dei crediti foto (modifica voluta, etichetta `cambia-html`). **`backend` rosso non per questa PR**: `tests/content-editor.php:146` aspetta `/media/2026/` scritto fisso e dal 01/01/2027 fallisce anche su `main` @ `e3f236b`. Correggerlo è una modifica di codice, fuori dal mandato dei contenuti programmati: PR lasciata aperta e non unita, in attesa della correzione del test su `main`.
 
+## 2027-01-01 — Claude (master editor) — Attivazione con activation-key.txt, nuovi siti senza riferimenti a uPakk (rifà la PR #148)
+
+- Base `main` @ `fef0bd0`, branch `claude/project-thread-1tgm2g`. La PR #148 (17/12) era in conflitto con il master: ripresa qui, senza le parti già superate (SEO Manager e spedizioni, oggi plugin).
+- Core: `backend/activation-key.php` (nuovo), `backend/index.php`, `backend/site-config.php` (`webCoreBrand()`), `backend/site.php` (`legal_name`), `backend/tools/backup-run.php`, `public/.htaccess`, workflow di deploy e installazione.
+- Dalla variante di Trasys: il file pubblico si cancella sempre, anche se non valido o se l'amministratore esiste già; un file di oltre 24 ore non vale.
+- `scripts/check-site-identity.php`: ferma il pacchetto di un altro sito con riferimenti a uPakk. Plugin senza riferimenti fissi: tps-crm 0.4.1, tps-newsletter-social 0.2.3, tps-shipping 0.1.1, tps-social-ads 0.2.1.
+- Test: `tests/activation-key.php`, `tests/site-identity.php`, `tests/activation-mysql.php` (pagina vera con MySQL, in CI).
+
 ## 2027-01-01 — Claude (contenuti programmati) — Carnevale di Castrovillari pubblicato (#179)
 
 - PR #179 unita il 01/01/2027 (la CI backend era rossa il 30/12 per il test `tps-social-ads` «spesa del mese contata», estraneo alla richiesta). Workflow «Contenuti - richieste all'editor» (run 53107106055) riuscito: save + EN + PL + 2 `track` (4 parole aggiunte), voce in `content-requests/registro.md`. «Pubblica sito vetrina» (run 53107373493) riuscito, backup su Google Drive verificato, pagine nuove `calabria/`, `en/calabria/`, `pl/kalabria/carnevale-di-castrovillari/`.
 - Verifica HTTP diretta di www.upakk.com non possibile da questa sessione (host non raggiungibile dal proxy): risultano dal log del deploy.
 - Aggiornata la tabella «Contenuti pubblicati in automatico» in `docs/HANDOVER.md`.
 
-## 2027-01-01 — Claude (master editor) — Copertine degli articoli depositati e immagini inesistenti
+## 2027-01-01 — Claude (contenuti programmati) — Giurgiulena calabrese pubblicata (#186)
 
-- Base `main` @ `51c4f3d`, branch `claude/project-thread-tawhbt`. Causa nel Core: `deposit()` registrava la copertina come blocco dopo il testo e non controllava le immagini citate; inviare di nuovo una bozza con lo stesso id di copertina dava errore.
-- Nuovo `backend/content/content-body.php`: copertina come prima immagine del testo, rifiuto di immagini inesistenti e segnaposto, collegamenti a sezioni spostate (`moved_sections` in `backend/site.php`), correzione degli articoli pubblicati nel comando `sync` (revisioni annullabili). `mediaUsage` e la migrazione staging → www considerano anche i file citati nel testo.
-- Test: nuovo `tests/content-body.php`; risultati completi nella PR.
-- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+- PR #186 unita dal titolare (`31e3979`) dopo la correzione della CI su `main`. Il workflow «Contenuti - richieste all'editor» (run 53107106055) ha applicato la richiesta: `save` e le traduzioni EN/PL create, `track` con 4 + 2 parole aggiunte e nessun conflitto (registro in `fef0bd0`).
+- «Pubblica sito vetrina (www.upakk.com)» (run 53107373493) riuscita: backup pre-aggiornamento verificato su Google Drive, pagine IT/EN/PL nella build, controlli HTTP 200 del workflow.
+- La pagina non è stata aperta da questa sessione, perché la sua rete non raggiunge www.upakk.com: va controllata a vista.
+- HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
+

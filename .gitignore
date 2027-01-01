@@ -161,6 +161,7 @@ config.php
 !config.example.php
 app.key
 *.token
+activation-key.txt
 
 # Bundle QR generato in build (scripts/build-totp-qr.sh)
 backend/totp-qr-v1.js
