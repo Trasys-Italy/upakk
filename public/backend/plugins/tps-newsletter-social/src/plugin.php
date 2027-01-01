@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * TPS Newsletter e Social — entrypoint del TPS Plugin Runtime (pannello del Core).
- * Sezioni: Newsletter (iscritti, invii, cancellazione su richiesta) e Social (regole dei canali, prova del pacchetto in dry-run).
+ * Sezioni: Newsletter (iscritti, reinvio della conferma, cancellazione, invii) e Social (regole dei canali, prova del pacchetto in dry-run).
  * L'API pubblica della newsletter NON passa da qui: la serve l'adattatore del Template, che include src/http.php.
  */
 // Caricati una sola volta anche se un'altra copia del plugin (es. nel repository) è già stata inclusa.
@@ -22,11 +22,7 @@ return static function (TwcPluginApi $tps): void {
         } catch (Throwable $e) {
             return '<h2>Newsletter</h2><p role="alert">Archivio iscritti non leggibile (' . tpsNlEsc(get_class($e)) . ').</p>';
         }
-        $c = $st['counts'];
-        $out = '<h2>Iscritti</h2><dl class="health">'
-            . '<div><dt>Confermati</dt><dd>' . (int)($c['confirmed'] ?? 0) . '</dd></div>'
-            . '<div><dt>In attesa di conferma</dt><dd>' . (int)($c['pending'] ?? 0) . '</dd></div>'
-            . '<div><dt>Cancellati</dt><dd>' . (int)($c['unsubscribed'] ?? 0) . '</dd></div></dl>';
+        $out = tpsNlTechSubscribers($nl, $st['counts'], $_GET);
         $langs = [];
         foreach ($st['confirmed_by_lang'] as $l => $n) $langs[] = tpsNlEsc(strtoupper((string)$l)) . ' ' . (int)$n;
         $out .= '<p>Confermati per lingua: ' . ($langs ? implode(' · ', $langs) : '—') . '</p>';
@@ -36,15 +32,15 @@ return static function (TwcPluginApi $tps): void {
         if (!$rows) $out .= '<tr><td colspan="4">Nessun invio registrato.</td></tr>';
         $out .= '</tbody></table></div>';
         $out .= '<p>Gli invii partono dal workflow GitHub <strong>Newsletter - invia le novità</strong> (prima PROVA, poi INVIA).</p>';
-        $out .= '<h2>Cancellazione su richiesta</h2><p>Per chi chiede la cancellazione per email o di persona. L\'indirizzo resta come "cancellato" (prova della revoca) e non riceve più nulla.</p>'
-            . tpsNlForm('newsletter_unsubscribe', '<label>Email da cancellare <input type="email" name="email" required maxlength="254"></label>', 'Cancella dalla newsletter', true);
         return $out;
     });
     $tps->action('newsletter_unsubscribe', 'newsletter.manage', static function (array $post) use ($tps): string {
-        $email = (string)($post['email'] ?? '');
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return 'Indirizzo non valido.';
-        return tpsNlPanel($tps)->unsubscribeEmail($email) ? 'Indirizzo cancellato dalla newsletter.' : 'Indirizzo non presente tra gli iscritti attivi.';
+        $nl = tpsNlPanel($tps);
+        $s = $nl->subscriber((int)($post['id'] ?? 0));
+        if (!$s) return 'Iscritto non trovato.';
+        return $nl->unsubscribeEmail((string)$s['email']) ? 'Indirizzo cancellato dalla newsletter.' : 'Indirizzo già cancellato.';
     }, reauth: true);
+    $tps->action('newsletter_resend', 'newsletter.manage', static fn(array $post): string => tpsNlResend(tpsNlPanel($tps), (int)($post['id'] ?? 0)), reauth: false);
 
     // ---------------------------------------------------------------- Social
     $tps->section('social', 'Social', 'social.manage', static function () use ($tps): string {
@@ -84,7 +80,7 @@ return static function (TwcPluginApi $tps): void {
 
     // ---------------------------------------------------------------- Dashboard operativa (0.2.0)
     $tps->opSection('newsletter', 'Newsletter', static fn(array $q, array $user): string => tpsNlOpRender($tps, $q, $user));
-    foreach (['p_nl_save', 'p_nl_test', 'p_nl_now', 'p_nl_stop', 'p_nl_delete', 'p_nl_unsub', 'p_nl_tick'] as $act) {
+    foreach (['p_nl_save', 'p_nl_test', 'p_nl_now', 'p_nl_stop', 'p_nl_delete', 'p_nl_unsub', 'p_nl_resend', 'p_nl_tick'] as $act) {
         $tps->opAction($act, ['newsletter.manage'], static fn(array $post, array $files, array $user): array => tpsNlOpAction($tps, $act, $post, $user));
     }
     // Ogni ora: nuovi contenuti → email programmate; coda di invio a blocchi (limite orario dell'hosting).

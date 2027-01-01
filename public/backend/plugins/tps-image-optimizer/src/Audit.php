@@ -209,6 +209,30 @@ final class TpsImgAudit
         return $this->sizeCache[$url] = $f ? [(int)($info[0] ?? 0), (int)($info[1] ?? 0), (int)filesize($f)] : null;
     }
 
+    /**
+     * Misure di un file immagine. getimagesize() non legge gli SVG: si usano width/height del tag <svg> (numeri o px),
+     * altrimenti il viewBox. Il file non viene interpretato come XML (nessuna entità esterna). @return ?array{int,int}
+     */
+    public static function dimensions(string $file): ?array
+    {
+        $info = @getimagesize($file);
+        if ($info && $info[0] > 0 && $info[1] > 0) return [(int)$info[0], (int)$info[1]];
+        if (!preg_match('/\.svg$/i', $file)) return null;
+        $head = (string)preg_replace('/<!--.*?-->/s', '', (string)@file_get_contents($file, false, null, 0, 65536));
+        if (!preg_match('/<svg\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $head, $m)) return null;
+        $attr = static fn(string $n): string => preg_match('/\s' . $n . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $m[0], $a) ? trim($a[1] !== '' ? $a[1] : ($a[2] ?? '')) : '';
+        $px = static fn(string $v): float => preg_match('/^(\d+(?:\.\d+)?)(?:px)?$/i', $v, $a) ? (float)$a[1] : 0.0;
+        [$w, $h] = [$px($attr('width')), $px($attr('height'))];
+        $box = preg_split('/[\s,]+/', $attr('viewBox')) ?: [];
+        [$bw, $bh] = count($box) === 4 ? [$px($box[2]), $px($box[3])] : [0.0, 0.0];
+        if ($bw > 0 && $bh > 0) {
+            if ($w > 0 && $h <= 0) $h = $w * $bh / $bw;
+            elseif ($h > 0 && $w <= 0) $w = $h * $bw / $bh;
+            elseif ($w <= 0) [$w, $h] = [$bw, $bh];
+        }
+        return $w > 0 && $h > 0 ? [max(1, (int)round($w)), max(1, (int)round($h))] : null;
+    }
+
     /** L'indirizzo è di questo sito (relativo alla radice o con il nostro host)? */
     private function isOwn(string $url): bool
     {
