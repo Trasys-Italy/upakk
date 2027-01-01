@@ -1263,3 +1263,9 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Dalla variante di Trasys: il file pubblico si cancella sempre, anche se non valido o se l'amministratore esiste già; un file di oltre 24 ore non vale.
 - `scripts/check-site-identity.php`: ferma il pacchetto di un altro sito con riferimenti a uPakk. Plugin senza riferimenti fissi: tps-crm 0.4.1, tps-newsletter-social 0.2.3, tps-shipping 0.1.1, tps-social-ads 0.2.1.
 - Test: `tests/activation-key.php`, `tests/site-identity.php`, `tests/activation-mysql.php` (pagina vera con MySQL, in CI).
+
+## 2027-01-01 — Claude (contenuti programmati) — Carnevale di Castrovillari pubblicato (#179)
+
+- PR #179 unita il 01/01/2027 (la CI backend era rossa il 30/12 per il test `tps-social-ads` «spesa del mese contata», estraneo alla richiesta). Workflow «Contenuti - richieste all'editor» (run 53107106055) riuscito: save + EN + PL + 2 `track` (4 parole aggiunte), voce in `content-requests/registro.md`. «Pubblica sito vetrina» (run 53107373493) riuscito, backup su Google Drive verificato, pagine nuove `calabria/`, `en/calabria/`, `pl/kalabria/carnevale-di-castrovillari/`.
+- Verifica HTTP diretta di www.upakk.com non possibile da questa sessione (host non raggiungibile dal proxy): risultano dal log del deploy.
+- Aggiornata la tabella «Contenuti pubblicati in automatico» in `docs/HANDOVER.md`.
