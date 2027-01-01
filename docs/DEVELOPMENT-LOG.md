@@ -1277,3 +1277,9 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - La pagina non è stata aperta da questa sessione, perché la sua rete non raggiunge www.upakk.com: va controllata a vista.
 - HANDOVER: riga nella tabella «Contenuti pubblicati in automatico».
 
+## 2027-01-01 — Claude (master editor) — Copertine degli articoli depositati e immagini inesistenti
+
+- Base `main` @ `51c4f3d`, branch `claude/project-thread-tawhbt`. Causa nel Core: `deposit()` registrava la copertina come blocco dopo il testo e non controllava le immagini citate; inviare di nuovo una bozza con lo stesso id di copertina dava errore.
+- Nuovo `backend/content/content-body.php`: copertina come prima immagine del testo, rifiuto di immagini inesistenti e segnaposto, collegamenti a sezioni spostate (`moved_sections` in `backend/site.php`), correzione degli articoli pubblicati nel comando `sync` (revisioni annullabili). `mediaUsage` e la migrazione staging → www considerano anche i file citati nel testo.
+- Test: nuovo `tests/content-body.php`; risultati completi nella PR.
+- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
