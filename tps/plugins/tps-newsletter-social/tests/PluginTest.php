@@ -94,6 +94,9 @@ $nlp = new TpsNewsletter($shimCfg, fn() => true);
 plok($nlp->campaign($cid)['status'] === 'sent', 'inviata a tutti i confermati (mail() di prova)');
 plok(str_contains($op(['tab' => 'email']), 'Auguri') && str_contains($op(['tab' => 'email']), 'Inviata'), 'compare nell\'archivio del pannello');
 plok($act('p_nl_unsub', ['email' => 'uno@b.it', 'back' => 'tab=iscritti'])['query'] === 'tab=iscritti' && $nlp->stats()['counts']['unsubscribed'] >= 1, 'cancellazione dalla dashboard');
+$nl->subscribe(['email' => 'scaduto@b.it', 'consent' => '1'], '192.0.2.44'); $nl->db()->exec("UPDATE subscribers SET updated_at='2020-01-01T00:00:00Z' WHERE email='scaduto@b.it'");
+$act('p_nl_tick', []);
+plok((int)$nl->db()->query("SELECT COUNT(*) FROM subscribers WHERE email='scaduto@b.it'")->fetchColumn() === 0, 'il giro automatico elimina le iscrizioni mai confermate');
 // controllo automatico: senza sitemap non fa nulla; con sitemap primo avvio senza email
 plok(str_contains($act('p_nl_tick', [])['notice'], 'sitemap assente'), 'tick senza sitemap');
 @mkdir($home . '/docroot/ricette/a', 0700, true);

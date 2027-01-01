@@ -71,10 +71,11 @@ function tpsNlAuto(TwcPluginApi $tps): ?TpsNewsletterAuto
     return new TpsNewsletterAuto(tpsNlPanel($tps), $site['auto']);
 }
 
-/** Un giro automatico: nuovi contenuti + coda di invio. Usato dal cron orario e dal pulsante del pannello. */
+/** Un giro automatico: iscrizioni mai confermate scadute, nuovi contenuti, coda di invio. Usato dal cron orario e dal pulsante del pannello. */
 function tpsNlTick(TwcPluginApi $tps, ?int $limit = null): array
 {
     $nl = tpsNlPanel($tps);
+    $nl->purgePending();
     $auto = tpsNlAuto($tps);
     $a = $auto ? $auto->run() : ['seeded' => 0, 'new' => [], 'stopped' => [], 'skipped' => 'non configurato'];
     $q = $nl->processQueue($limit);
@@ -150,5 +151,5 @@ function tpsNlTechSubscribers(TpsNewsletter $nl, array $counts, array $q): strin
         . '<form class="user-toolbar" method="get" action="./"><input type="hidden" name="section" value="' . $sec . '">' . ($status !== '' ? '<input type="hidden" name="stato" value="' . tpsNlEsc($status) . '">' : '')
         . '<input type="search" name="cerca" maxlength="100" value="' . tpsNlEsc($find) . '" placeholder="Cerca un indirizzo" aria-label="Cerca un indirizzo"></form>'
         . '<div class="audit-scroll nl-list"><table><thead><tr><th>Email</th><th>Stato</th><th>Lingua</th><th>Iscrizione</th><th>Conferma o cancellazione</th><th>Azioni</th></tr></thead><tbody>' . $rows . '</tbody></table></div>' . $pager
-        . '<p>La conferma si può inviare di nuovo una volta ogni 24 ore, al massimo ' . TpsNewsletter::RESEND_MAX . ' volte. Gli indirizzi sono dati personali: non copiarli fuori dal pannello.</p>';
+        . '<p>La conferma si può inviare di nuovo una volta ogni 24 ore, al massimo ' . TpsNewsletter::RESEND_MAX . ' volte. Chi non conferma entro ' . (int)$nl->cfg['pending_days'] . ' giorni viene eliminato. Gli indirizzi sono dati personali: non copiarli fuori dal pannello.</p>';
 }

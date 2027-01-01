@@ -133,6 +133,17 @@ $ig = (int)$nl->db()->query("SELECT id FROM subscribers WHERE email='guasto@b.it
 $ko = new TpsNewsletter($cfg, fn() => false, fn() => $now);
 nlok(str_contains($ko->resendConfirm($ig), 'server di posta') && $nl->resendConfirm($ig) === '', 'invio non riuscito: non conta nel limite');
 
+// 8d. iscrizioni mai confermate: eliminate dopo 30 giorni; confermati, cancellati ed ex iscritti restano
+$sub(['email' => 'vecchio@b.it', 'consent' => '1'], '192.0.2.91'); $sub(['email' => 'sollecitato@b.it', 'consent' => '1'], '192.0.2.92');
+$sub(['email' => 'via@b.it', 'consent' => '1'], '192.0.2.93'); // già confermato in passato, poi cancellato, ora di nuovo in attesa
+$keep = $nl->db()->query("SELECT email FROM subscribers WHERE status<>'pending' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+$has = fn(string $e): bool => (bool)$nl->db()->query("SELECT COUNT(*) FROM subscribers WHERE email='$e'")->fetchColumn();
+$now += 29 * 86400; $nl->purgePending(); nlok($has('vecchio@b.it'), 'prima dei 30 giorni resta');
+nlok($nl->resendConfirm((int)$nl->db()->query("SELECT id FROM subscribers WHERE email='sollecitato@b.it'")->fetchColumn()) === '', 'reinvio al 29° giorno');
+$now += 2 * 86400; nlok($nl->purgePending() >= 1 && !$has('vecchio@b.it'), 'eliminato dopo 30 giorni');
+nlok($has('sollecitato@b.it') && $has('via@b.it'), 'i 30 giorni ripartono dal reinvio; un ex iscritto non si elimina');
+nlok($nl->db()->query("SELECT email FROM subscribers WHERE status<>'pending' ORDER BY id")->fetchAll(PDO::FETCH_COLUMN) === $keep && count($keep) > 2, 'confermati e cancellati intatti');
+
 // 9. antispam: site key; azione sconosciuta
 nlok(tpsNewsletterHandle($nl, $req('GET', ['action' => 'antispam']))['json'] === ['site_key' => null], 'antispam spento');
 nlok(tpsNewsletterHandle($nl, $req('GET', ['action' => 'antispam']), ['site_key' => fn() => 'sk'])['json']['site_key'] === 'sk', 'antispam acceso');

@@ -1308,4 +1308,5 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Tema 0.6.3: `NewsletterForm` con la modalità cancellazione; testi it/en/pl. Adattatore `public/api/newsletter.php`: la richiesta di cancellazione funziona anche con il plugin spento. Le pagine con il modulo cambiano di proposito (etichetta `cambia-html`).
 - Prove: test PHP; percorso completo nel browser in locale sul sito Trasys compilato (iscrizione, conferma, richiesta, link) con posta simulata e indirizzi inventati. Non provato sul server né con Turnstile acceso.
 - CI della PR #196: `identity` rosso al primo giro perché l'etichetta `cambia-html` era stata messa dopo l'apertura. Il controllo legge le etichette presenti all'apertura o al push, e rilanciarlo non le rilegge. Differenze solo nel modulo newsletter; export dell'editor identico.
-- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+- `purgePending()` nel giro orario: elimina gli indirizzi in attesa da oltre 30 giorni e mai confermati (richiesta del titolare, 01/01/2027).
+- Stato: unione e pubblicazione di www.trasys.it approvate dal titolare il 01/01/2027.

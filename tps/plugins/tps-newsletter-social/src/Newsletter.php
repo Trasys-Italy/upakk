@@ -46,7 +46,7 @@ final class TpsNewsletter
 
     /**
      * @param array<string,mixed> $cfg dir, base, from, from_name, consent_version, langs, pages, texts[lang], batch?,
-     *        endpoint?, max_attempts?, confirm_days?, brand?, accent?, logo? (URL https di un PNG), logo_width?
+     *        endpoint?, max_attempts?, confirm_days?, pending_days? (giorni prima di eliminare un'iscrizione mai confermata), brand?, accent?, logo? (URL https di un PNG), logo_width?
      * @param callable|null $mailer fn(string $to, string $subject, string $html, string $text, ?string $unsubUrl): bool
      */
     public function __construct(array $cfg, ?callable $mailer = null, ?callable $clock = null)
@@ -55,7 +55,7 @@ final class TpsNewsletter
             if (empty($cfg[$k])) throw new InvalidArgumentException('newsletter: configurazione mancante ' . $k);
         }
         if (!str_starts_with((string)$cfg['base'], 'https://') && !str_starts_with((string)$cfg['base'], 'http://localhost')) throw new InvalidArgumentException('newsletter: base deve essere https');
-        $this->cfg = $cfg + ['from_name' => 'Newsletter', 'batch' => 40, 'per_run' => 100, 'endpoint' => '/api/newsletter.php', 'max_attempts' => 5, 'confirm_days' => 7, 'brand' => (string)($cfg['from_name'] ?? 'Newsletter'), 'accent' => '#b3261e', 'env' => '', 'ui' => []];
+        $this->cfg = $cfg + ['from_name' => 'Newsletter', 'batch' => 40, 'per_run' => 100, 'endpoint' => '/api/newsletter.php', 'max_attempts' => 5, 'confirm_days' => 7, 'pending_days' => 30, 'brand' => (string)($cfg['from_name'] ?? 'Newsletter'), 'accent' => '#b3261e', 'env' => '', 'ui' => []];
         $this->mailer = $mailer ?? [$this, 'phpMail'];
         $this->clock = $clock ?? 'time';
     }
@@ -289,6 +289,23 @@ final class TpsNewsletter
     {
         $q = $this->db()->prepare('SELECT * FROM subscribers WHERE id=?'); $q->execute([$id]);
         return $q->fetch() ?: null;
+    }
+
+    /**
+     * Elimina gli indirizzi in attesa da oltre pending_days giorni (dall'iscrizione o dall'ultimo reinvio). Solo chi non ha
+     * mai confermato: confermati, cancellati (prova della revoca) e chi era già stato iscritto non si toccano.
+     * @return int indirizzi eliminati
+     */
+    public function purgePending(): int
+    {
+        $pdo = $this->db();
+        $limit = gmdate('Y-m-d\TH:i:s\Z', $this->time() - max(1, (int)$this->cfg['pending_days']) * 86400);
+        $q = $pdo->prepare('DELETE FROM subscribers WHERE status=\'pending\' AND confirmed_at IS NULL AND updated_at<?');
+        $q->execute([$limit]);
+        $n = $q->rowCount();
+        // SQLite può riusare l'id di una riga eliminata: i limiti di invio non devono passare a un altro indirizzo.
+        if ($n > 0) $pdo->exec('DELETE FROM service_mails WHERE subscriber_id NOT IN (SELECT id FROM subscribers)');
+        return $n;
     }
 
     // ------------------------------------------------------------ statistiche e invio
