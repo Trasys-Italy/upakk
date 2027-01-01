@@ -267,7 +267,7 @@ final class TpsSeoUi
     /** Testata colorata della sezione. */
     public static function header(string $title, string $subtitle, string $nav): string
     {
-        return self::defs() . '<section class="seo-banner"><div><p class="seo-banner-kicker">uPakk · ' . self::e(date('Y')) . '</p><h2>' . self::e($title) . '</h2><p>' . $subtitle . '</p></div>' . $nav . '</section>';
+        return self::defs() . '<section class="seo-banner"><div><p class="seo-banner-kicker">' . self::e(tpsSeoSiteName()) . ' · ' . self::e(date('Y')) . '</p><h2>' . self::e($title) . '</h2><p>' . $subtitle . '</p></div>' . $nav . '</section>';
     }
 
     /** Sfumature per aree e tendenze (una volta per pagina). */

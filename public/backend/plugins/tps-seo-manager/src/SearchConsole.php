@@ -15,7 +15,7 @@ final class TpsSeoGsc
      * @param array{client_email:string,private_key:string,token_uri?:string} $key
      * @param callable(string,string,array,string):array{0:int,1:string} $http (metodo, url, intestazioni, corpo) → [stato, corpo]
      */
-    public function __construct(private readonly array $key, private readonly string $property, private readonly mixed $http) {}
+    public function __construct(private readonly array $key, private readonly string $property, private readonly mixed $http, private readonly string $scope = self::SCOPE) {}
 
     /** Valida il JSON della chiave dell'account di servizio. @return array{client_email:string,private_key:string,token_uri:string} */
     public static function parseKey(string $json): array
@@ -35,7 +35,7 @@ final class TpsSeoGsc
     public function assertion(int $now): string
     {
         $h = self::b64(json_encode(['alg' => 'RS256', 'typ' => 'JWT']));
-        $c = self::b64(json_encode(['iss' => $this->key['client_email'], 'scope' => self::SCOPE, 'aud' => $this->key['token_uri'] ?? 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600]));
+        $c = self::b64(json_encode(['iss' => $this->key['client_email'], 'scope' => $this->scope, 'aud' => $this->key['token_uri'] ?? 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600]));
         if (!openssl_sign("$h.$c", $sig, $this->key['private_key'], OPENSSL_ALGO_SHA256)) throw new RuntimeException('firma non riuscita');
         return "$h.$c." . self::b64($sig);
     }
@@ -53,19 +53,19 @@ final class TpsSeoGsc
         return ['client_id' => $w['client_id'], 'client_secret' => $w['client_secret']];
     }
 
-    public static function oauthStart(array $client, string $redirect, string $property, int $now): array
+    public static function oauthStart(array $client, string $redirect, string $property, int $now, string $scope = self::SCOPE): array
     {
         $state = self::b64(random_bytes(32));
         $verifier = self::b64(random_bytes(32));
         $url = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
-            'client_id' => $client['client_id'], 'redirect_uri' => $redirect, 'response_type' => 'code', 'scope' => self::SCOPE,
+            'client_id' => $client['client_id'], 'redirect_uri' => $redirect, 'response_type' => 'code', 'scope' => $scope,
             'access_type' => 'offline', 'prompt' => 'consent', 'include_granted_scopes' => 'false', 'state' => $state,
             'code_challenge' => self::b64(hash('sha256', $verifier, true)), 'code_challenge_method' => 'S256'
         ], '', '&', PHP_QUERY_RFC3986);
         return ['state' => $state, 'verifier' => $verifier, 'property' => $property, 'redirect' => $redirect, 'expires' => $now + 600, 'url' => $url];
     }
 
-    public static function oauthExchange(array $client, array $pending, string $state, string $code, int $now, callable $http): array
+    public static function oauthExchange(array $client, array $pending, string $state, string $code, int $now, callable $http, string $scope = self::SCOPE): array
     {
         if (($pending['expires'] ?? 0) < $now || !is_string($pending['state'] ?? null) || !hash_equals($pending['state'], $state)
             || $code === '' || strlen($code) > 4096) throw new RuntimeException('Sessione OAuth non valida o scaduta. Ripeti il collegamento.');
@@ -74,7 +74,7 @@ final class TpsSeoGsc
                 'client_secret' => $client['client_secret'], 'redirect_uri' => $pending['redirect'], 'code_verifier' => $pending['verifier']]));
         $j = json_decode($raw, true);
         if ($status !== 200 || !is_string($j['refresh_token'] ?? null) || $j['refresh_token'] === ''
-            || !is_string($j['access_token'] ?? null) || !in_array(self::SCOPE, explode(' ', (string)($j['scope'] ?? '')), true))
+            || !is_string($j['access_token'] ?? null) || !in_array($scope, explode(' ', (string)($j['scope'] ?? '')), true))
             throw new RuntimeException('Google non ha restituito un consenso offline in sola lettura (HTTP ' . $status . '). Ripeti il consenso.');
         return $client + ['type' => 'oauth_user', 'refresh_token' => $j['refresh_token'], 'property' => $pending['property']];
     }
@@ -87,7 +87,8 @@ final class TpsSeoGsc
         return $j['permissionLevel'];
     }
 
-    private function accessToken(): string
+    /** Token di accesso per l'ambito richiesto (usato anche da Google Analytics 4, src/Ga4.php). */
+    public function accessToken(): string
     {
         if ($this->token !== null) return $this->token;
         if (($this->key['type'] ?? '') === 'oauth_user') {

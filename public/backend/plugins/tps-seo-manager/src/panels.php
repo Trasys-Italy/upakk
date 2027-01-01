@@ -2,6 +2,9 @@
 declare(strict_types=1);
 // TPS SEO Manager — sezioni del pannello: Analytics e SEO (operativo), SEO Manager (tecnico).
 
+/** Nome del progetto (backend/site.php), per i testi del pannello. */
+if (!function_exists('tpsSeoSiteName')) { function tpsSeoSiteName(): string { try { return function_exists('webCoreSiteDefinition') ? (string)(webCoreSiteDefinition()['brand'] ?? webCoreSiteDefinition()['project'] ?? 'il sito') : 'il sito'; } catch (Throwable) { return 'il sito'; } } }
+
 const TPS_SEO_PERIODS = [7, 28, 90, 365];
 const TPS_SEO_CHANNELS = ['Ricerca' => 'c-search', 'Diretto' => 'c-direct', 'Social' => 'c-social', 'AI' => 'c-ai', 'Siti esterni' => 'c-ref', 'Email' => 'c-mail', 'Campagne' => 'c-camp'];
 const TPS_SEO_LANGS = ['it' => 'Italiano', 'en' => 'Inglese', 'pl' => 'Polacco', 'es' => 'Spagnolo', 'fr' => 'Francese', 'de' => 'Tedesco'];
@@ -24,7 +27,7 @@ function tpsSeoLastRun(TpsSeoReport $r, string $job): string
 
 // ====================================================================== ANALYTICS (traffico)
 
-const TPS_SEO_ANALYTICS_TABS = ['traffico' => 'Visite', 'accessi' => 'Accessi totali (log)'];
+const TPS_SEO_ANALYTICS_TABS = ['traffico' => 'Visite', 'ga4' => 'Google Analytics', 'accessi' => 'Accessi totali (log)'];
 
 /**
  * Sezione Analytics. $section = indirizzo della sezione nel pannello che la mostra
@@ -39,6 +42,7 @@ function tpsSeoAnalytics(TpsSeoManager $m, array $q, string $section = 'analytic
     $u = 'TpsSeoUi';
     $tab = isset(TPS_SEO_ANALYTICS_TABS[$q['tab'] ?? '']) ? (string)$q['tab'] : 'traffico';
     $nav = TpsSeoUi::nav($section, TPS_SEO_ANALYTICS_TABS, $tab, $days, TPS_SEO_PERIODS);
+    if ($tab === 'ga4') return TpsSeoUi::css() . '<div class="seo">' . TpsSeoUi::header('Google Analytics 4', 'Dati letti da Google: comprendono solo chi ha accettato i cookie statistici, quindi sono meno delle visite dei log. Aggiornato: ' . tpsSeoLastRun($r, 'ga4') . '.', $nav) . tpsSeoGa4Report($m, $r, $p) . '</div>';
     if ($tab === 'accessi') return TpsSeoUi::css() . '<div class="seo">' . TpsSeoUi::header('Accessi totali al sito', 'Tutte le richieste registrate nel log del server: persone, file delle pagine, bot e pannello. Aggiornato: ' . tpsSeoLastRun($r, 'log') . '.', $nav) . tpsSeoAccessi($r, $p) . '</div>';
     $h = TpsSeoUi::css() . '<div class="seo">' . TpsSeoUi::header('Traffico del sito', 'Visite reali dai log del server: niente cookie, nessun dato personale. Aggiornato: ' . tpsSeoLastRun($r, 'log') . '.', $nav);
     $now = $r->trafficTotals($p['from'], $p['to']); $prev = $r->trafficTotals($p['pfrom'], $p['pto']);
@@ -138,6 +142,34 @@ function tpsSeoAnalytics(TpsSeoManager $m, array $q, string $section = 'analytic
 }
 
 /** Byte in forma leggibile (kB, MB, GB). */
+/** Scheda "Google Analytics": dati GA4 già raccolti nel database. */
+function tpsSeoGa4Report(TpsSeoManager $m, TpsSeoReport $r, array $p): string
+{
+    $last = $r->ga4LastDay();
+    if ($last === null) return '<section class="panel"><p class="empty">' . ($m->ga4() === null
+        ? 'Google Analytics 4 non è collegato. Si collega dal pannello tecnico → SEO Manager → Google Analytics 4.'
+        : 'Google Analytics 4 è collegato, ma non ci sono ancora dati. Arrivano ogni notte: Google impiega 24-48 ore a elaborare le visite.') . '</p></section>';
+    $now = $r->ga4Totals($p['from'], $p['to']); $prev = $r->ga4Totals($p['pfrom'], $p['pto']);
+    $leads = $r->ga4Leads($p['from'], $p['to']); $leadsPrev = array_sum($r->ga4Leads($p['pfrom'], $p['pto']));
+    $daily = $r->ga4Daily($p['from'], $p['to']);
+    $series = fn(string $k) => array_map(fn($d) => (float)($daily[$d][$k] ?? 0), TpsSeoReport::days($p['from'], $p['to']));
+    $h = '<div class="seo-tiles">'
+        . TpsSeoUi::tile('Sessioni', TpsSeoUi::n($now['sessions']), TpsSeoUi::delta($now['sessions'], $prev['sessions']), $series('sessions'))
+        . TpsSeoUi::tile('Utenti', TpsSeoUi::n($now['users']), TpsSeoUi::delta($now['users'], $prev['users']), $series('users'), 'Somma degli utenti di ogni giorno.')
+        . TpsSeoUi::tile('Sessioni con interazione', TpsSeoUi::pct($now['engagement_rate']), '', [], TpsSeoUi::n($now['engagement_seconds_per_session']) . ' secondi di attenzione a sessione')
+        . TpsSeoUi::tile('Contatti', TpsSeoUi::n(array_sum($leads)), TpsSeoUi::delta(array_sum($leads), $leadsPrev), [], 'Moduli inviati e clic su telefono, email e WhatsApp.')
+        . '</div>';
+    $top = fn(array $rows, bool $code = false): array => array_map(fn($x) => [$code ? '<code>' . TpsSeoUi::e($x['key']) . '</code>' : TpsSeoUi::e($x['key']), TpsSeoUi::n($x['sessions']), TpsSeoUi::n($x['users']), TpsSeoUi::pct($x['engagement_rate']), TpsSeoUi::n($x['key_events'])], $rows);
+    $cols = fn(string $c): array => [$c, 'Sessioni', 'Utenti', 'Con interazione', 'Eventi chiave'];
+    $none = 'Nessun dato nel periodo.';
+    return $h
+        . '<section class="panel"><h2>Contatti dal sito</h2>' . TpsSeoUi::table(['Contatto', 'Evento GA4', 'Numero'], array_map(fn($k, $n) => [TpsSeoUi::e(TpsSeoReport::GA4_LEADS[$k]), '<code>' . TpsSeoUi::e($k) . '</code>', TpsSeoUi::n($n)], array_keys($leads), $leads), $none) . '</section>'
+        . '<section class="panel"><h2>Canali</h2>' . TpsSeoUi::table($cols('Canale'), $top($r->ga4Top('c', $p['from'], $p['to'], 20)), $none) . '</section>'
+        . '<section class="panel"><h2>Sorgenti</h2>' . TpsSeoUi::table($cols('Sorgente / mezzo'), $top($r->ga4Top('s', $p['from'], $p['to'], 30)), $none) . '</section>'
+        . '<section class="panel"><h2>Pagine di ingresso</h2>' . TpsSeoUi::table($cols('Pagina'), $top($r->ga4Top('l', $p['from'], $p['to'], 30), true), $none) . '</section>'
+        . '<section class="panel"><h2>Eventi</h2>' . TpsSeoUi::table(['Evento', 'Numero', 'Eventi chiave'], array_map(fn($x) => ['<code>' . TpsSeoUi::e($x['event']) . '</code>', TpsSeoUi::n($x['count']), TpsSeoUi::n($x['key_events'])], $r->ga4Events($p['from'], $p['to'], 30)), $none) . '</section>';
+}
+
 function tpsSeoBytes(int $b): string
 {
     foreach (['GB' => 1 << 30, 'MB' => 1 << 20, 'kB' => 1 << 10] as $u => $d) if ($b >= $d) return TpsSeoUi::n($b / $d, $b >= 10 * $d ? 0 : 1) . ' ' . $u;
@@ -337,8 +369,8 @@ function tpsSeoOtherSources(TpsSeoManager $m, TpsSeoReport $r, array $p): string
             $hits = (int)array_sum(array_map(fn($b) => ($cat[$b['bot']] ?? '') === 'ai' ? (int)$b['hits'] : 0, $r->bots($p['from'], $p['to'])));
             return TpsSeoUi::tile('Arrivi dalle AI', TpsSeoUi::n($views), '', [], TpsSeoUi::n($hits) . ' letture dei crawler AI (ChatGPT, Claude, Perplexity…)', false, false, 'magenta', 'spark');
         })();
-    $h .= isset($bl['summary']['referring_domains']) ? TpsSeoUi::tile('Siti che linkano uPakk', TpsSeoUi::n((int)$bl['summary']['referring_domains']), '', [], TpsSeoUi::n((int)($bl['summary']['backlinks'] ?? 0)) . ' link · rapporto del ' . substr((string)($bl['generated_at'] ?? ''), 0, 10), false, false, 'orange', 'link')
-        : '<section class="panel seo-tile tile-orange"><header>' . TpsSeoUi::icon('link', 'orange') . '<h2>Siti che linkano uPakk</h2></header><p class="seo-muted">Primo rapporto mensile in arrivo.</p></section>';
+    $h .= isset($bl['summary']['referring_domains']) ? TpsSeoUi::tile('Siti che linkano ' . tpsSeoSiteName(), TpsSeoUi::n((int)$bl['summary']['referring_domains']), '', [], TpsSeoUi::n((int)($bl['summary']['backlinks'] ?? 0)) . ' link · rapporto del ' . substr((string)($bl['generated_at'] ?? ''), 0, 10), false, false, 'orange', 'link')
+        : '<section class="panel seo-tile tile-orange"><header>' . TpsSeoUi::icon('link', 'orange') . '<h2>Siti che linkano ' . TpsSeoUi::e(tpsSeoSiteName()) . '</h2></header><p class="seo-muted">Primo rapporto mensile in arrivo.</p></section>';
     return $h . '</div>';
 }
 
@@ -432,7 +464,7 @@ function tpsSeoTabAi(TpsSeoManager $m, TpsSeoReport $r, array $p, string $base, 
         . TpsSeoUi::rankList(array_map(fn($b) => ['label' => $b['bot'], 'value' => (float)$b['hits'], 'max' => (float)$maxB, 'tone' => $tones[$b['bot']] ?? 'blue', 'icon' => 'bot', 'text' => '<strong>' . TpsSeoUi::n((int)$b['hits']) . '</strong> <span class="seo-muted">richieste · ' . TpsSeoUi::n((int)$b['pages']) . ' pagine</span>'], $aiBots))
         . '</section><section class="panel seo-wide"><h2>Visite arrivate dalle AI</h2>'
         . TpsSeoUi::rankList(array_map(fn($x) => ['label' => $x['source'], 'value' => (float)$x['views'], 'max' => (float)max(1, ...array_map(fn($y) => (int)$y['views'], $refs)), 'tone' => 'aqua', 'icon' => 'spark', 'text' => '<strong>' . TpsSeoUi::n((int)$x['views']) . '</strong> <span class="seo-muted">ingressi</span>'], $refs))
-        . '<p class="seo-note">ChatGPT, Perplexity, Gemini, Copilot, Claude: persone che hanno cliccato un link a uPakk dentro una risposta.</p></section></div>';
+        . '<p class="seo-note">ChatGPT, Perplexity, Gemini, Copilot, Claude: persone che hanno cliccato un link a ' . TpsSeoUi::e(tpsSeoSiteName()) . ' dentro una risposta.</p></section></div>';
     // rapporto OpenSEO visibilità AI
     if ($ai) {
         $prompts = (array)($ai['prompts'] ?? []);
@@ -440,21 +472,21 @@ function tpsSeoTabAi(TpsSeoManager $m, TpsSeoReport $r, array $p, string $base, 
         foreach ($prompts as $pr) foreach ((array)($pr['engines'] ?? []) as $e => $v) $engines[$e] = true;
         $engines = array_keys($engines);
         $cell = fn($v) => !is_array($v) ? '<span class="seo-muted">—</span>' : (!empty($v['cited']) ? TpsSeoUi::status('good', 'citato') : (!empty($v['mentioned']) ? TpsSeoUi::status('warning', 'nominato') : '<span class="seo-muted">no</span>'));
-        $h .= '<section class="panel"><h2>Le AI citano uPakk? (rapporto del ' . TpsSeoUi::e(substr((string)($ai['generated_at'] ?? ''), 0, 10)) . ')</h2><p class="seo-note">Domande che un utente farebbe a un assistente AI; "citato" = link a upakk.com nella risposta, "nominato" = marchio senza link. Fonte: OpenSEO, una volta al mese.</p>'
+        $h .= '<section class="panel"><h2>Le AI citano ' . TpsSeoUi::e(tpsSeoSiteName()) . '? (rapporto del ' . TpsSeoUi::e(substr((string)($ai['generated_at'] ?? ''), 0, 10)) . ')</h2><p class="seo-note">Domande che un utente farebbe a un assistente AI; "citato" = link al sito nella risposta, "nominato" = marchio senza link. Fonte: OpenSEO, una volta al mese.</p>'
             . TpsSeoUi::table(array_merge(['Domanda'], array_map('ucfirst', $engines)), array_map(fn($pr) => array_merge([TpsSeoUi::e((string)($pr['prompt'] ?? ''))], array_map(fn($e) => $cell($pr['engines'][$e] ?? null), $engines)), $prompts));
         if (!empty($ai['competitors'])) $h .= '<h3>Chi viene citato al posto nostro</h3>' . TpsSeoUi::table(['Sito', 'Citazioni'], array_map(fn($c) => [TpsSeoUi::e((string)($c['domain'] ?? '')), TpsSeoUi::n((int)($c['mentions'] ?? 0))], array_slice((array)$ai['competitors'], 0, 12)));
         $h .= '</section>';
-    } else $h .= '<section class="panel"><h2>Citazioni nelle risposte delle AI</h2><p>Gratis: <strong>Bing Webmaster Tools → AI Performance</strong> mostra quante volte le pagine di uPakk sono citate nelle risposte di Copilot e di Bing. Il controllo su ChatGPT, Gemini, Perplexity e Claude con OpenSEO è a pagamento (circa 3.500 crediti per 12 domande): si attiva solo su decisione del titolare e compare qui.</p><p><a class="seo-url" href="https://www.bing.com/webmasters/aiperformance?siteUrl=' . TpsSeoUi::e(rawurlencode($m->settings()['bing_site'])) . '" target="_blank" rel="noopener noreferrer">Apri AI Performance su Bing ↗</a></p></section>';
+    } else $h .= '<section class="panel"><h2>Citazioni nelle risposte delle AI</h2><p>Gratis: <strong>Bing Webmaster Tools → AI Performance</strong> mostra quante volte le pagine di ' . TpsSeoUi::e(tpsSeoSiteName()) . ' sono citate nelle risposte di Copilot e di Bing. Il controllo su ChatGPT, Gemini, Perplexity e Claude con OpenSEO è a pagamento (circa 3.500 crediti per 12 domande): si attiva solo su decisione del titolare e compare qui.</p><p><a class="seo-url" href="https://www.bing.com/webmasters/aiperformance?siteUrl=' . TpsSeoUi::e(rawurlencode($m->settings()['bing_site'])) . '" target="_blank" rel="noopener noreferrer">Apri AI Performance su Bing ↗</a></p></section>';
     // rapporto backlink
     if ($bl) {
         $s = (array)($bl['summary'] ?? []);
         $h .= '<div class="seo-cockpit">'
             . TpsSeoUi::tile('Siti che linkano', TpsSeoUi::n((int)($s['referring_domains'] ?? 0)), isset($s['prev_referring_domains']) ? TpsSeoUi::delta((float)$s['referring_domains'], (float)$s['prev_referring_domains']) : '', [], 'domini diversi', false, false, 'orange', 'link')
-            . TpsSeoUi::tile('Link totali', TpsSeoUi::n((int)($s['backlinks'] ?? 0)), '', [], 'verso upakk.com', false, false, 'violet', 'share')
+            . TpsSeoUi::tile('Link totali', TpsSeoUi::n((int)($s['backlinks'] ?? 0)), '', [], 'verso il sito', false, false, 'violet', 'share')
             . TpsSeoUi::tile('Nuovi nel mese', TpsSeoUi::n(count((array)($bl['new'] ?? []))), '', [], '', false, false, 'green', 'spark')
             . TpsSeoUi::tile('Persi nel mese', TpsSeoUi::n(count((array)($bl['lost'] ?? []))), '', [], '', false, false, 'red', 'alert')
             . '</div>';
-        $h .= '<section class="panel"><h2>Siti che linkano uPakk (rapporto del ' . TpsSeoUi::e(substr((string)($bl['generated_at'] ?? ''), 0, 10)) . ')</h2>'
+        $h .= '<section class="panel"><h2>Siti che linkano ' . TpsSeoUi::e(tpsSeoSiteName()) . ' (rapporto del ' . TpsSeoUi::e(substr((string)($bl['generated_at'] ?? ''), 0, 10)) . ')</h2>'
             . TpsSeoUi::table(['Sito', 'Pagina che linka', 'Testo del link', 'Visto dal'], array_map(fn($x) => [TpsSeoUi::e((string)($x['domain'] ?? '')), isset($x['url']) ? '<a class="seo-url" href="' . TpsSeoUi::e((string)$x['url']) . '" target="_blank" rel="noopener noreferrer nofollow">' . TpsSeoUi::e(mb_substr((string)$x['url'], 0, 70)) . '</a>' : '—', TpsSeoUi::e((string)($x['anchor'] ?? '')), TpsSeoUi::e(substr((string)($x['first_seen'] ?? ''), 0, 10))], array_slice((array)($bl['top'] ?? []), 0, 50)), 'Ancora nessun link da altri siti: è il prossimo lavoro (consorzi, Pro Loco, associazioni, stampa locale).')
             . '</section>';
     }
@@ -583,7 +615,7 @@ function tpsSeoTabRegistro(TpsSeoManager $m, TpsSeoReport $r, array $p, string $
     $h .= '<p>Ogni modifica è una revisione annullabile nell\'editor (Post → storico). Misure registrate dall\'autopilot: ' . TpsSeoUi::n($log['observations']) . '.</p>'
         . TpsSeoUi::table(['Data (UTC)', 'Autore', 'Operazione', 'Contenuto', 'Lingua'], array_map(fn($x) => [TpsSeoUi::e(substr((string)$x['created_at'], 0, 16)), TpsSeoUi::e($x['author'] === 'autopilot' ? 'SEO Autopilot' : 'Claude (redazione)'),
             TpsSeoUi::e($act[$x['action']] ?? $x['action']), TpsSeoUi::e(($x['title'] !== '' ? $x['title'] . ' · ' : '') . $x['type'] . '/' . $x['slug']), TpsSeoUi::e(strtoupper((string)$x['lang']))], $log['revisions']), 'Nessuna modifica automatica registrata.') . '</section>';
-    $h .= '<section class="panel"><h2>Raccolta dei dati</h2>' . TpsSeoUi::table(['Quando (UTC)', 'Lavoro', 'Esito', 'Dettaglio'], array_map(fn($x) => [TpsSeoUi::e(substr((string)$x['started_at'], 0, 16)), TpsSeoUi::e(['log' => 'Log del server', 'gsc' => 'Search Console', 'inspect' => 'Indicizzazione', 'health' => 'Salute del sito'][$x['job']] ?? $x['job']),
+    $h .= '<section class="panel"><h2>Raccolta dei dati</h2>' . TpsSeoUi::table(['Quando (UTC)', 'Lavoro', 'Esito', 'Dettaglio'], array_map(fn($x) => [TpsSeoUi::e(substr((string)$x['started_at'], 0, 16)), TpsSeoUi::e(['log' => 'Log del server', 'gsc' => 'Search Console', 'inspect' => 'Indicizzazione', 'health' => 'Salute del sito', 'ga4' => 'Google Analytics 4'][$x['job']] ?? $x['job']),
         (int)$x['ok'] ? '<span class="seo-ok">OK</span>' : '<span class="seo-err">Errore</span>', TpsSeoUi::e($x['message'])], $r->runs(25)), 'Nessun lavoro eseguito.') . '</section>';
     return $h;
 }
@@ -624,6 +656,47 @@ function tpsSeoProvider(string $id, string $name, string $tone, string $state, s
         . '</summary><div class="seo-prov-body">';
     if ($last) $h .= '<p class="seo-last seo-last-' . ($last['ok'] ? 'ok' : 'err') . '" role="status"><strong>Ultimo tentativo</strong> (' . TpsSeoUi::e(substr((string)$last['at'], 11, 5)) . ' UTC): ' . TpsSeoUi::e((string)$last['msg']) . '</p>';
     return $h . $body . '</div></details>';
+}
+
+/** Riquadro "Google Analytics 4": lettura dei dati (OAuth o account di servizio) e, separata, misurazione sul sito. */
+function tpsSeoGa4Provider(TpsSeoManager $m, TpsSeoReport $r, array $s, callable $runs, ?array $last, bool $recent): string
+{
+    $e = TpsSeoUi::e(...);
+    $on = $m->ga4() !== null;
+    $method = $m->ga4Method();
+    $st = $m->readJson('ga4-state.json');
+    $pending = $_SESSION['ga4_oauth_pending'] ?? null;
+    $waiting = is_array($pending) && ($pending['expires'] ?? 0) >= time();
+    $prop = '<label>ID proprietà GA4 (solo numeri) <input name="ga4_property" inputmode="numeric" maxlength="30" required placeholder="123456789" value="' . $e($s['ga4_property']) . '"></label>';
+    $reuse = static fn(bool $has, string $what): string => $has ? '<p class="seo-steps">Lascia vuoto per riusare ' . $what . ' di Search Console.</p>' : '';
+    $hasClient = $m->gscCredential('oauth') !== null; $hasService = $m->gscCredential('service') !== null;
+    $body = '<p class="seo-steps">Sessioni, utenti, canali, pagine di ingresso, eventi e contatti della tua proprietà GA4, in sola lettura. Si scaricano ogni notte e si vedono in Analytics → Google Analytics e nella rotta <code>ga4-summary</code> dell\'API.</p>';
+    if ($on) $body .= '<ul class="seo-steps"><li>Collegamento: ' . ($method === 'oauth' ? 'OAuth 2.0' : 'account di servizio <code>' . $e((string)$method) . '</code>') . ', sola lettura</li>'
+        . '<li>Ultimo aggiornamento: ' . (isset($st['synced_at']) ? $e(substr((string)$st['synced_at'], 0, 16)) . ' UTC' : 'mai') . '</li>'
+        . (isset($st['quota']['tokensPerDay']) ? '<li>Quota Google rimasta oggi: ' . TpsSeoUi::n((int)$st['quota']['tokensPerDay']) . ' (una raccolta al giorno ne usa poche decine)</li>' : '') . '</ul>'
+        . $runs(['ga4' => 'Scarica Google Analytics']);
+    $body .= '<details class="seo-howto"' . (!$on || $waiting ? ' open' : '') . '><summary>' . ($on ? 'Cambia proprietà o collegamento' : 'Come collegarlo') . '</summary>'
+        . '<ol class="seo-steps"><li>Google Cloud Console, stesso progetto usato per Search Console → <em>API e servizi</em> → abilita <strong>Google Analytics Data API</strong>.</li>'
+        . '<li>GA4 → <em>Amministrazione → Dettagli proprietà</em>: copia l\'<strong>ID proprietà</strong> (solo numeri, non quello che inizia con G-).</li>'
+        . '<li>Scegli uno dei due modi qui sotto. Le credenziali restano cifrate nella cartella privata del server: non inviarle in chat.</li></ol>'
+        . '<h3 class="seo-subhead">Con il tuo account Google (OAuth 2.0)</h3><p class="seo-steps">L\'account deve poter leggere la proprietà GA4. URI di ritorno del client: <code>' . $e($m->oauthRedirect()) . '</code>.</p>' . $reuse($hasClient, 'il client OAuth')
+        . tpsSeoTechForm('seo_ga4_oauth_start', $prop . '<label>JSON client OAuth Web <textarea name="oauth_json" rows="4" maxlength="16000"' . ($hasClient ? '' : ' required') . ' autocomplete="off" spellcheck="false"></textarea></label>', 'Prepara collegamento Google', true)
+        . ($waiting ? '<p><a rel="noreferrer" href="' . $e($pending['url']) . '">Autorizza Google Analytics (scade dopo 10 minuti)</a></p>' : '')
+        . '<h3 class="seo-subhead">Con un account di servizio</h3><p class="seo-steps">In GA4 → <em>Amministrazione → Gestione accessi alla proprietà</em> aggiungi l\'email dell\'account di servizio con ruolo <strong>Visualizzatore</strong>.</p>' . $reuse($hasService, 'l\'account di servizio')
+        . tpsSeoTechForm('seo_ga4_key', $prop . '<label>Chiave JSON <textarea name="key" rows="4" maxlength="16000"' . ($hasService ? '' : ' required') . ' autocomplete="off" spellcheck="false"></textarea></label>', 'Verifica e collega', true) . '</details>';
+    if ($method !== null) $body .= '<details class="seo-howto"><summary>Scollega</summary><p>I dati già scaricati restano. Per revocare anche il consenso remoto usa le impostazioni del tuo account Google.</p>' . tpsSeoTechForm('seo_ga4_remove', '', 'Scollega Google Analytics 4', true) . '</details>';
+    $tag = $s['ga4_tag_on'] && $s['ga4_tag_id'] !== '';
+    $body .= '<details class="seo-howto"' . ($on && !$tag ? ' open' : '') . '><summary>Misurazione sul sito: ' . ($tag ? 'attiva (' . $e($s['ga4_tag_id']) . ')' : 'spenta') . '</summary>'
+        . '<p class="seo-steps">Fa comparire la richiesta di consenso e, solo dopo "Accetta", carica Google Analytics (Basic Consent Mode: prima della scelta non parte nulla verso Google). Funziona solo in produzione; la modifica arriva ai visitatori entro 10 minuti.</p>'
+        . '<p class="seo-steps">Contatti misurati: ' . implode(', ', array_map(fn($k, $l) => $e($l) . ' (<code>' . $e($k) . '</code>)', array_keys(TpsSeoReport::GA4_LEADS), TpsSeoReport::GA4_LEADS)) . '. In GA4 → <em>Amministrazione → Eventi</em> segnali come eventi chiave.</p>'
+        . '<p class="seo-steps">Se Google Analytics è già installato sul sito in altro modo, toglilo prima: le visite verrebbero contate due volte.</p>'
+        . tpsSeoTechForm('seo_ga4_tag', '<label>ID misurazione <input name="ga4_tag_id" maxlength="20" placeholder="G-XXXXXXXXXX" value="' . $e($s['ga4_tag_id']) . '"></label>'
+            . '<label>Stato <select name="state"><option value="on"' . ($tag ? ' selected' : '') . '>Attiva</option><option value="off"' . ($tag ? '' : ' selected') . '>Spenta</option></select></label>'
+            . '<label><input type="checkbox" name="privacy" value="yes"> L\'informativa privacy pubblicata descrive Google Analytics 4 (obbligatorio per attivare)</label>', 'Salva misurazione', true) . '</details>';
+    $lastDay = $r->ga4LastDay();
+    return tpsSeoProvider('ga4', 'Google Analytics 4', $on ? 'ok' : 'warn', $on ? 'collegato' : 'non collegato',
+        ($on ? 'proprietà ' . $e($s['ga4_property']) . ' · dati fino al ' . $e($lastDay ?? '—') : 'sessioni, canali e contatti') . ' · misurazione sul sito ' . ($tag ? 'attiva' : 'spenta'),
+        $body, $waiting || $recent, $last);
 }
 
 /** Carica TpsAnalyticsApi dal Core: in produzione backend/analytics-api-core.php, nel repository backend/ alla radice. */
@@ -681,15 +754,21 @@ function tpsSeoTechnical(TpsSeoManager $m): string
     $key = $m->gscKey();
     $oauthResult = '';
     if (isset($_GET['gsc_oauth_state'])) {
-        $pending = $_SESSION['gsc_oauth_pending'] ?? null;
+        // Il ritorno da Google è unico: lo "state" dice se si stava collegando Search Console o Analytics 4.
         $returnedState = $_GET['gsc_oauth_state'];
-        if (is_array($pending) && is_string($returnedState) && hash_equals($pending['state'], $returnedState)) {
-            unset($_SESSION['gsc_oauth_pending']);
+        $code = is_string($_GET['gsc_oauth_code'] ?? null) ? $_GET['gsc_oauth_code'] : '';
+        $oauthResult = 'Sessione OAuth non valida o scaduta. Ripeti il collegamento.';
+        foreach (['gsc_oauth_pending', 'ga4_oauth_pending'] as $slot) {
+            $pending = $_SESSION[$slot] ?? null;
+            if (!is_array($pending) || !is_string($returnedState) || !hash_equals($pending['state'], $returnedState)) continue;
+            unset($_SESSION[$slot]);
             try {
-                $permission = $m->gscOAuthFinish($pending, $returnedState, is_string($_GET['gsc_oauth_code'] ?? null) ? $_GET['gsc_oauth_code'] : '');
-                $oauthResult = 'Search Console collegato via OAuth (' . $permission . '). Scarica i dati per verificare la sincronizzazione.';
+                $oauthResult = $slot === 'gsc_oauth_pending'
+                    ? 'Search Console collegato via OAuth (' . $m->gscOAuthFinish($pending, $returnedState, $code) . '). Scarica i dati per verificare la sincronizzazione.'
+                    : 'Google Analytics 4 collegato via OAuth alla proprietà ' . $m->ga4OAuthFinish($pending, $returnedState, $code) . ' (sola lettura). Premi "Scarica Google Analytics" per i primi dati.';
             } catch (Throwable $e) { $oauthResult = 'Collegamento non riuscito: ' . $e->getMessage(); }
-        } else { $oauthResult = 'Sessione OAuth non valida o scaduta. Ripeti il collegamento.'; }
+            break;
+        }
     }
     $oauth = $m->gscOAuth();
     $pending = $_SESSION['gsc_oauth_pending'] ?? null;
@@ -792,7 +871,7 @@ function tpsSeoTechnical(TpsSeoManager $m): string
         . ($oauth ? tpsSeoTechForm('seo_gsc_oauth_remove', '', 'Scollega OAuth dal sito', true) . '<p>Per revocare anche il consenso remoto usa le impostazioni del tuo account Google.</p>' : '') . '</details>'
         . '<details class="seo-howto"' . ($key ? '' : ' open') . '><summary>' . ($key ? 'Sostituisci la chiave' : 'Come collegarlo') . '</summary>'
         . '<ol class="seo-steps"><li>Google Cloud Console → crea (o scegli) un progetto → <em>API e servizi</em> → abilita <strong>Google Search Console API</strong>.</li>'
-        . '<li><em>IAM e amministrazione → Account di servizio</em> → crea un account (es. <code>upakk-seo</code>), nessun ruolo → <em>Chiavi → Aggiungi chiave → JSON</em>: si scarica un file.</li>'
+        . '<li><em>IAM e amministrazione → Account di servizio</em> → crea un account (es. <code>' . TpsSeoUi::e(preg_replace('/[^a-z0-9]+/', '-', strtolower(tpsSeoSiteName()))) . '-seo</code>), nessun ruolo → <em>Chiavi → Aggiungi chiave → JSON</em>: si scarica un file.</li>'
         . '<li>Search Console → proprietà <code>' . TpsSeoUi::e($s['property']) . '</code> → <em>Impostazioni → Utenti e autorizzazioni → Aggiungi utente</em>: l\'email dell\'account di servizio con permesso <strong>Limitato</strong>.</li>'
         . '<li>Incolla qui sotto il contenuto del file JSON. Viene cifrato e conservato nella cartella privata, fuori dal sito.</li></ol>'
         . tpsSeoTechForm('seo_gsc_key', '<label>Chiave JSON dell\'account di servizio <textarea name="key" rows="6" maxlength="20000" required spellcheck="false" autocomplete="off"></textarea></label><label>Proprietà <input name="property" value="' . TpsSeoUi::e($s['property']) . '" maxlength="200"></label>', 'Verifica e collega', true)
@@ -800,6 +879,8 @@ function tpsSeoTechnical(TpsSeoManager $m): string
         . $set('gsc', '<label>Pagine da controllare in Search Console al giorno <input type="number" name="inspect_per_day" min="0" max="500" value="' . (int)$s['inspect_per_day'] . '"></label>')
         . ($key ? tpsSeoTechForm('seo_gsc_remove', '', 'Scollega Search Console', true) : ''),
         !$connected || is_array($pending) || $oauthResult !== '' || $recent($last('gsc')), $last('gsc'));
+
+    $h .= tpsSeoGa4Provider($m, $r, $s, $runs, $last('ga4'), $recent($last('ga4')));
 
     // Bing
     $bing = $m->secret('bing') !== null;
@@ -855,11 +936,12 @@ function tpsSeoTechnical(TpsSeoManager $m): string
 /** Esegue l'azione e ne ricorda l'esito nel riquadro della fonte (visibile anche dopo il ricaricamento della pagina). */
 function tpsSeoTechAction(TpsSeoManager $m, string $action, array $post): string
 {
-    $jobProv = ['log' => 'log', 'gsc' => 'gsc', 'inspect' => 'gsc', 'health' => 'health', 'bing' => 'bing', 'indexnow' => 'indexnow', 'psi' => 'psi'];
+    $jobProv = ['log' => 'log', 'gsc' => 'gsc', 'inspect' => 'gsc', 'health' => 'health', 'bing' => 'bing', 'indexnow' => 'indexnow', 'psi' => 'psi', 'ga4' => 'ga4'];
     $prov = match ($action) {
         'seo_run' => $jobProv[(string)($post['job'] ?? '')] ?? null,
         'seo_secret', 'seo_secret_remove' => in_array($post['name'] ?? '', ['bing', 'psi'], true) ? (string)$post['name'] : null,
         'seo_gsc_key', 'seo_gsc_remove', 'seo_gsc_oauth_start', 'seo_gsc_oauth_remove' => 'gsc',
+        'seo_ga4_oauth_start', 'seo_ga4_key', 'seo_ga4_remove', 'seo_ga4_tag' => 'ga4',
         'seo_settings' => isset($jobProv[(string)($post['prov'] ?? '')]) ? (string)$post['prov'] : null,
         default => null,
     };
@@ -876,9 +958,31 @@ function tpsSeoTechDo(TpsSeoManager $m, string $action, array $post): string
     switch ($action) {
         case 'seo_run':
             $job = (string)($post['job'] ?? '');
-            if (!in_array($job, ['log', 'gsc', 'inspect', 'health', 'bing', 'indexnow', 'psi'], true)) return 'Lavoro non valido.';
+            if (!in_array($job, ['log', 'gsc', 'inspect', 'health', 'bing', 'indexnow', 'psi', 'ga4'], true)) return 'Lavoro non valido.';
             @set_time_limit(60);
             try { return 'Fatto. ' . $m->job($job, microtime(true) + TpsSeoManager::MANUAL_SECONDS); } catch (Throwable $e) { return 'Non riuscito: ' . mb_substr($e->getMessage(), 0, 300); }
+        case 'seo_ga4_oauth_start':
+            try {
+                $_SESSION['ga4_oauth_pending'] = $m->ga4OAuthStart((string)($post['ga4_property'] ?? ''), (string)($post['oauth_json'] ?? ''));
+                return 'Preparato. Apri il riquadro Google Analytics 4 e seleziona Autorizza Google Analytics entro 10 minuti.';
+            } catch (Throwable $e) { return 'Collegamento non riuscito: ' . mb_substr($e->getMessage(), 0, 300); }
+        case 'seo_ga4_key':
+            try { return 'Google Analytics 4 collegato alla proprietà ' . $m->ga4ServiceAccount((string)($post['ga4_property'] ?? ''), (string)($post['key'] ?? '')) . '. I dati arrivano con "Scarica Google Analytics" o di notte.'; }
+            catch (Throwable $e) { return 'Collegamento non riuscito: ' . mb_substr($e->getMessage(), 0, 300); }
+        case 'seo_ga4_remove':
+            unset($_SESSION['ga4_oauth_pending']);
+            $m->ga4Disconnect();
+            return 'Google Analytics 4 scollegato. I dati già scaricati restano; la misurazione sul sito si spegne a parte.';
+        case 'seo_ga4_tag':
+            $on = ($post['state'] ?? '') === 'on';
+            if ($on && ($post['privacy'] ?? '') !== 'yes') return 'Non salvate: conferma che l\'informativa privacy pubblicata descrive Google Analytics 4.';
+            try {
+                $id = TpsSeoGa4::tagId((string)($post['ga4_tag_id'] ?? ''));
+                if ($on && $id === '') return 'Non salvate: scrivi l\'ID misurazione (G-…).';
+                $m->saveSettings(['ga4_tag_id' => $id, 'ga4_tag_on' => $on]);
+                $m->db->logRun('ga4', true, $on ? 'Misurazione GA4 sul sito attivata (' . $id . ')' : 'Misurazione GA4 sul sito spenta', $m->now());
+                return $on ? 'Misurazione attivata: entro 10 minuti il sito chiede il consenso e misura solo chi accetta.' : 'Misurazione spenta: entro 10 minuti il sito non carica più Google Analytics.';
+            } catch (Throwable $e) { return 'Non salvate: ' . $e->getMessage(); }
         case 'seo_gsc_oauth_start':
             try {
                 $_SESSION['gsc_oauth_pending'] = $m->gscOAuthStart((string)($post['oauth_json'] ?? ''));
@@ -961,7 +1065,7 @@ function tpsSeoTechDo(TpsSeoManager $m, string $action, array $post): string
                 return 'Chiavi API revocate. L\'endpoint risponde 503 not_configured finché non generi una nuova chiave.';
             } catch (Throwable $e) { return 'Non riuscita: ' . mb_substr($e->getMessage(), 0, 300); }
         case 'seo_settings':
-            try { $m->saveSettings(array_intersect_key($post, TpsSeoManager::DEFAULTS)); return 'Impostazioni salvate.'; }
+            try { $m->saveSettings(array_filter(array_intersect_key($post, TpsSeoManager::DEFAULTS), fn($k) => !str_starts_with($k, 'ga4_'), ARRAY_FILTER_USE_KEY)); /* GA4: solo con password e Authenticator */ return 'Impostazioni salvate.'; }
             catch (Throwable $e) { return 'Non salvate: ' . $e->getMessage(); }
     }
     return 'Azione sconosciuta.';
