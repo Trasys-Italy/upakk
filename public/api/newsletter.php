@@ -95,7 +95,7 @@ function upakkNewsletterReply(int $code, array $json): never {
 $nlAction = $_POST['action'] ?? $_GET['action'] ?? '';
 $nlOn = upakkNewsletterEnabled();
 if ($nlAction === 'status') upakkNewsletterReply(200, ['enabled' => $nlOn]);
-if (!$nlOn && $nlAction !== 'unsubscribe') upakkNewsletterReply(503, ['state' => 'disattivo', 'enabled' => false]);
+if (!$nlOn && !in_array($nlAction, ['unsubscribe', 'unsubscribe_request'], true)) upakkNewsletterReply(503, ['state' => 'disattivo', 'enabled' => false]);
 
 $plugin = null;
 foreach ([dirname(__DIR__) . '/backend/plugins/tps-newsletter-social/src', dirname(__DIR__, 2) . '/tps/plugins/tps-newsletter-social/src'] as $d) {
