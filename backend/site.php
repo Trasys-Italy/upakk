@@ -8,6 +8,8 @@ return [
  'brand' => 'uPakk',
  'legal_name' => 'Aloisio Elettronica e Tlc sas',
  'langs' => 'it,en,pl', // lingue pubblicate (facoltativo): hreflang attesi dal controllo di salute del SEO Manager
+ // Moduli di questo sito collegati all'AntiSpam (facoltativo, senza = tutti): gli altri servizi non si possono accendere dal pannello.
+ 'antispam_services' => ['login', 'password_recovery', 'registration', 'newsletter'],
  'slug' => 'upakk',
  'owner' => 'uPakk – Aloisio sas',
  'domain' => 'upakk.com',

@@ -14,7 +14,7 @@ function tpsSecurityAdminHandle(TpsSecurity $sec, string $act, array $post, stri
     $secret = trim((string)($post['secret_key'] ?? ''));
     $domains = preg_split('/[\s,;]+/', (string)($post['domains'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $wanted = [];
-    foreach (TpsSecurity::SERVICES as $name => $_) $wanted[$name] = ($post['service_' . $name] ?? '') === '1';
+    foreach (TpsSecurity::connected() as $name) $wanted[$name] = ($post['service_' . $name] ?? '') === '1';
     $hadActive = (bool)array_filter($sec->config()['services']);
     $r = $sec->save(trim((string)($post['site_key'] ?? '')), $secret === '' ? null : $secret, $domains, $wanted, (string)($post['cf-turnstile-response'] ?? ''), $ip);
     if ($r->allowed) {

@@ -20,7 +20,7 @@ declare(strict_types=1);
  */
 final class TpsSecurity
 {
-    public const VERSION = '1.1.0';
+    public const VERSION = '1.2.0';
     public const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
     public const ORIGIN = 'https://challenges.cloudflare.com';
     /** Servizi proteggibili singolarmente e comportamento se Cloudflare non risponde (allow = lascia passare e registra). */
@@ -89,6 +89,17 @@ final class TpsSecurity
     {
         self::assertService($service);
         return $this->ready() && !empty($this->config()['services'][$service]);
+    }
+
+    /**
+     * Servizi che hanno davvero un modulo collegato in questo sito (`antispam_services` in backend/site.php; senza = tutti).
+     * @return string[]
+     */
+    public static function connected(): array
+    {
+        $all = array_keys(self::SERVICES);
+        $site = function_exists('webCoreSiteDefinition') ? (webCoreSiteDefinition()['antispam_services'] ?? null) : null;
+        return is_array($site) ? array_values(array_intersect($all, $site)) : $all;
     }
 
     /** Domini accettati come hostname del token: elenco configurato, altrimenti gli host dell'installazione. */

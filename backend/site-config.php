@@ -18,6 +18,7 @@ function webCoreValidateSite(mixed $s): array {
  foreach (['brand','legal_name'] as $k) if (isset($s[$k]) && (!is_string($s[$k]) || $s[$k] === '' || preg_match('/[\x00-\x1F<>]/', $s[$k]))) throw new RuntimeException('site '.$k);
  if (!preg_match('/^[a-z0-9-]{2,40}$/D', $s['slug']) || !preg_match('/^[A-Za-z0-9]{2,12}$/D', $s['session_prefix'])
   || !preg_match('/^[a-z0-9_.-]{2,64}$/D', $s['private_dir']) || str_contains($s['private_dir'], '..')) throw new RuntimeException('site format');
+ if (isset($s['antispam_services']) && (!is_array($s['antispam_services']) || array_filter($s['antispam_services'], fn($x) => !is_string($x) || !preg_match('/^[a-z_]{2,30}$/D', $x)))) throw new RuntimeException('site antispam_services');
  if (!is_array($s['environments'] ?? null) || $s['environments'] === []) throw new RuntimeException('site environments');
  foreach ($s['environments'] as $name => $env) {
   if (!in_array($name, ['staging','production'], true) || !is_array($env) || !is_string($env['host'] ?? null)
