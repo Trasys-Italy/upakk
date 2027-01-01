@@ -1,0 +1,16 @@
+/* Elenco iscritti nel pannello: comandi per riga e ricerca. */
+.nl-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.nl-actions form{margin:0}
+.dash .nl-actions button,.dash .audit-scroll td .nl-actions a{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--line);border-radius:9px;padding:6px 12px;background:var(--panel);color:var(--text);font-size:14px;font-weight:600;text-decoration:none}
+.dash .nl-actions button:hover,.dash .audit-scroll td .nl-actions a:hover{background:var(--hover);text-decoration:none}
+.nl-actions span{color:var(--muted);font-size:13px}
+.nl-confirm{max-width:560px}
+.nl-confirm .nl-back{display:inline-block;padding:10px 0}
+@media(max-width:720px){
+.dash .nl-tabs{flex-wrap:nowrap;overflow-x:auto}.dash .nl-tabs a{white-space:nowrap;padding:8px 12px;margin-bottom:0}
+.nl-list thead{display:none}.nl-list table,.nl-list tbody,.nl-list tr,.nl-list td{display:block}
+.nl-list tr{padding:12px 0;border-bottom:1px solid var(--line)}
+.dash .nl-list td{border:0;padding:2px 0;white-space:normal;overflow-wrap:anywhere}
+.nl-list td:first-child{font-weight:650}.nl-list td[data-k]::before{content:attr(data-k) ": ";color:var(--muted)}
+.nl-list .nl-actions{flex-wrap:wrap;margin-top:8px}.dash .nl-actions button,.dash .audit-scroll td .nl-actions a{min-height:44px}
+}

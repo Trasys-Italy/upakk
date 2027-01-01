@@ -21,10 +21,13 @@ body.dash[data-theme=dark]{--bg:#101723;--panel:#192333;--text:#e8eef8;--muted:#
 .dash .audit-scroll td,.dash .audit-scroll th{padding:14px 12px}.dash .audit-scroll tbody tr:hover{background:var(--hover)}
 .dash .audit-scroll td a{color:var(--primary);font-weight:650;text-decoration:none}.dash .audit-scroll td a:hover{text-decoration:underline}
 .dash .profile-forms button,.dash dialog button{background:var(--primary);color:var(--primary-text);border:0;border-radius:9px;padding:12px 18px;font-weight:650;margin:5px 0}
-.dash .profile-forms input{border-radius:9px;padding:12px}.dash .profile-forms input:focus-visible,.dash button:focus-visible,.dash a:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.dash .profile-forms input,.dash .profile-forms textarea{border-radius:9px;padding:12px}.dash .profile-forms textarea{resize:vertical}.dash .profile-forms input:focus-visible,.dash .profile-forms textarea:focus-visible,.dash button:focus-visible,.dash a:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
 .dash dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;max-width:min(460px,90vw);box-shadow:0 20px 70px #0005}.dash dialog::backdrop{background:#0008}.dash dialog form{text-align:right}
 .user-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 20px}.user-toolbar input{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 14px;font:inherit;max-width:100%;width:320px}.user-toolbar input:focus-visible{outline:3px solid var(--primary)}
 .role-catalog summary{font-weight:650;cursor:pointer}.role-catalog summary:focus-visible{outline:3px solid var(--primary)}.identity-chip{font-size:12px;color:var(--muted);display:grid;line-height:1.3;padding:0 8px}.identity-chip strong{color:var(--text);font-size:14px}
 @media(max-width:720px){.dash .layout{grid-template-columns:minmax(0,1fr)}.dash .top{position:static;padding:12px}.dash .panel{padding:16px}.dash .identity-chip{display:none}.dash .heading{margin-bottom:16px}.dash .audit-scroll td,.dash .audit-scroll th{padding:12px 9px}}
 .table-wrap{overflow-x:auto}.table-wrap table{border-collapse:collapse;width:100%;font-size:.9rem}.table-wrap th,.table-wrap td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid currentColor;vertical-align:top}.table-wrap th{font-weight:700}
 .field-rules{display:block;margin-top:4px;font-size:13px;line-height:1.45;font-weight:400;color:#465c62}
+
+.panel-details>summary{cursor:pointer}.panel-details>summary h2{display:inline;margin:0}.panel-details>summary:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.dash .profile-forms label.staff-check{display:flex;align-items:center;gap:10px;margin:14px 0}.dash .profile-forms .staff-check input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;padding:0;accent-color:var(--primary)}

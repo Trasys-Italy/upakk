@@ -1,14 +1,14 @@
 # TPS Newsletter e Social (`tps-newsletter-social`)
 
 Plugin comune TPS per la **newsletter con doppio consenso** e l'**integrazione con i canali social** (Instagram, Facebook, TikTok, WhatsApp).
-Versione 0.2.0 (05/12/2026; 0.1.0 del 03/12/2026), API `twc-plugin-api-1`. Sorgente master: `edomea/upakk` → `tps/plugins/tps-newsletter-social/`.
+Versione 0.3.0 (01/01/2027; 0.1.0 del 03/12/2026), API `twc-plugin-api-1`. Sorgente master: `edomea/upakk` → `tps/plugins/tps-newsletter-social/`.
 
 ## Cosa contiene
 
 | File | Ruolo |
 |---|---|
 | `src/Newsletter.php` | Classe `TpsNewsletter`: iscrizione "pending", email di conferma, conferma (scade dopo 7 giorni), cancellazione (link e one-click RFC 8058), limite di 5 tentativi l'ora per impronta IP, invio a blocchi con `List-Unsubscribe`, statistiche, storico invii. SQLite in cartella privata; IP mai in chiaro (impronta con sale locale). |
-| `src/http.php` | API pubblica `tpsNewsletterHandle()` (funzione pura, testata) e `tpsNewsletterEmit()`. Contratto del modulo del tema: `subscribe`, `confirm`, `unsubscribe`, `send`, `health`/`stats`, `antispam`. |
+| `src/http.php` | API pubblica `tpsNewsletterHandle()` (funzione pura, testata) e `tpsNewsletterEmit()`. Contratto del modulo del tema: `subscribe`, `confirm`, `unsubscribe`, `unsubscribe_request`, `send`, `health`/`stats`, `antispam`. |
 | `src/Social.php` | Connettore social: validazione del pacchetto `upakk.social-package/1` del Social Studio, impronta di revisione, chiavi idempotenti, piano di richieste **in dry-run** (nessuna rete, nessun token). |
 | `channels.json` | Regole dei canali condivise con il Social Studio (Astro): limiti tecnici e consigliati, formati, parole vietate. |
 | `src/plugin.php`, `src/panel.php` | Entrypoint del TPS Plugin Runtime: sezioni *Newsletter* e *Social* del pannello, azioni, servizio `newsletter.stats`. |
@@ -24,7 +24,7 @@ Versione 0.2.0 (05/12/2026; 0.1.0 del 03/12/2026), API `twc-plugin-api-1`. Sorge
 
 ## Pannello tecnico (dopo *Attiva* nella pagina Plugin)
 
-- **Newsletter** (`newsletter.manage`): confermati / in attesa / cancellati, confermati per lingua, ultimi invii (prove comprese), **cancellazione su richiesta** di un indirizzo (password + TOTP). Nessun indirizzo viene elencato.
+- **Newsletter** (`newsletter.manage`): confermati / in attesa / cancellati, confermati per lingua, ultimi invii (prove comprese), **cancellazione** di un iscritto (password + TOTP). Dalla 0.3.0 elenca gli indirizzi, con ricerca, reinvio della conferma e cancellazione dalla riga.
 - **Social** (`social.manage`): regole dei canali e **verifica in dry-run** di un pacchetto esportato dal Social Studio, con le richieste che verrebbero inviate.
 - Servizio `newsletter.stats` per altri plugin (es. dashboard SEO): solo conteggi.
 

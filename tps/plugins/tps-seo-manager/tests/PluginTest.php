@@ -381,12 +381,17 @@ sok(!str_contains((string)file_get_contents($priv . '/plugin-data/tps-seo-manage
 $msg = $m->job('bing');
 sok(str_contains($msg, '1 giorni') && $rep->bingTotals($lastDay, $lastDay)['clicks'] === 2 && $rep->bingTop('q', $lastDay, $lastDay)[0]['key'] === 'nduja calabrese', 'Bing: ' . $msg);
 sok(str_contains(tpsSeoTechAction($m, 'seo_secret', ['name' => 'psi', 'value' => 'PSIKEY0123456789abcdef']), '93/100'), 'PageSpeed collegato con la misura della home');
+// pagine da misurare: dalla sitemap del sito, sezioni comprese
+$B = 'https://www.example.test';
+file_put_contents($site . '/sitemap.xml', '<urlset>' . implode('', array_map(fn($x) => "<url><loc>$B$x</loc></url>", ['/', '/en/', '/en/blog/', '/blog/', '/blog/a/', '/blog/b/', '/contatti/', '/ricette/fileja/'])) . '</urlset>');
+sok($m->psiUrls() === ["$B/", "$B/blog/", "$B/ricette/fileja/"], 'velocità: sezioni della sitemap e pagine viste, nessun indirizzo inesistente: ' . json_encode($m->psiUrls()));
 $msg = $m->job('psi');
 $psi = $rep->psiLatest();
 $psiD = $rep->psiLatest('desktop');
 sok(count($psiD) === count($psi) && (int)$psiD[0]['perf'] === 99, 'PageSpeed anche da desktop');
-sok(str_contains($msg, 'misure (mobile e desktop)') && count($psi) >= 4 && (int)$psi[0]['perf'] === 93 && abs((float)$psi[0]['f_cls'] - 0.03) < 1e-9 && TpsSeoPsi::grade('lcp', 1900.5) === 'good', 'PageSpeed: ' . $msg);
+sok(str_contains($msg, 'misure (mobile e desktop)') && count($psi) === 3 && (int)$psi[0]['perf'] === 93 && abs((float)$psi[0]['f_cls'] - 0.03) < 1e-9 && TpsSeoPsi::grade('lcp', 1900.5) === 'good', 'PageSpeed: ' . $msg);
 sok(str_contains($m->job('psi', microtime(true) + 20), '2 misure'), 'dal pannello solo la home, mobile e desktop');
+file_put_contents($site . '/sitemap.xml', $map0);
 sok(str_contains($m->job('indexnow'), 'non configurato'), 'IndexNow senza chiave');
 $m->saveSettings(['indexnow_key' => 'testkey12345']);
 try { $m->job('indexnow'); sok(false, 'IndexNow senza file'); } catch (RuntimeException $e) { sok(str_contains($e->getMessage(), 'testkey12345.txt'), 'file della chiave richiesto'); }

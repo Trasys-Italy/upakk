@@ -119,11 +119,14 @@ function tpsImgPanel(TpsImgOptimizer $o): string
     $body = '<p>Ogni notte si leggono le pagine pubblicate (sitemap) e si controllano le foto come fa PageSpeed: misure dichiarate, prima foto grande caricata subito, foto lontane caricate dopo, testo alternativo, peso (limite ' . (int)$s['max_kb'] . ' KB) e misura rispetto allo spazio sulla pagina.</p>';
     foreach (TpsImgAudit::LABELS as $code => [$label, $sev]) {
         if (empty($counts[$code])) continue;
-        $ex = array_map(fn($x) => ['<code>' . tpsImgE((string)$x['page']) . '</code>', '<code>' . tpsImgE((string)$x['img']) . '</code>', tpsImgE((string)$x['detail'])], (array)($audit['issues'][$code] ?? []));
+        $ex = array_map(fn($x) => ['<code>' . tpsImgE((string)$x['page']) . '</code>', '<code>' . tpsImgE((string)$x['img']) . '</code>', tpsImgE((string)$x['detail']),
+            tpsImgForm('img_fix', '<input type="hidden" name="code" value="' . tpsImgE($code) . '"><input type="hidden" name="page" value="' . tpsImgE((string)$x['page']) . '"><input type="hidden" name="img" value="' . tpsImgE((string)$x['img']) . '">', 'Correggi errore')],
+            (array)($audit['issues'][$code] ?? []));
         $body .= '<details class="img-issue img-issue-' . $sev . '"><summary><strong>' . (int)$counts[$code] . '</strong> · ' . tpsImgE($label) . '</summary>'
-            . tpsImgTable(['Pagina', 'Foto', 'Dettaglio'], $ex, '') . '</details>';
+            . tpsImgTable(['Pagina', 'Foto', 'Dettaglio', 'Azione'], $ex, '') . '</details>';
     }
-    $body .= '<div class="img-buttons">' . $run('audit', 'Controlla le pagine adesso') . '</div>';
+    $body .= '<p class="img-muted">Correzione automatica secondo i parametri Google: <strong>' . (!empty($s['auto_fix']) ? 'attiva' : 'disattivata') . '</strong> — a ogni controllo applica alt descrittivo, width/height, priorità alla prima foto grande, lazy loading per le altre e varianti WebP ridimensionate/compresse, senza toccare gli originali. Ogni errore residuo ha il pulsante «Correggi errore». Si attiva e si disattiva nelle Impostazioni.</p>'
+        . '<div class="img-buttons">' . $run('audit', 'Controlla le pagine adesso') . '</div>';
     $h .= tpsImgBox('regole', 'Regole Google nelle pagine', $tone, !$audit ? 'mai controllate' : ($errs ? $errs . ' errori' : ($counts ? array_sum($counts) . ' segnalazioni' : 'tutto in regola')),
         $audit ? tpsImgE(($audit['pages'] ?? 0) . ' pagine, ' . ($audit['images'] ?? 0) . ' foto · ' . substr((string)($audit['checked_at'] ?? ''), 0, 16) . ' UTC' . (!empty($audit['partial']) ? ' · parziale' : '')) : '',
         $body, $errs > 0 || $last('audit') !== null, $last('audit'));
@@ -135,6 +138,7 @@ function tpsImgPanel(TpsImgOptimizer $o): string
             $in('Larghezze delle varianti in px', 'widths', (string)$s['widths'], ' maxlength="60"')
             . $in('Qualità WebP (40–95)', 'webp_q', (string)$s['webp_q'], ' type="number" min="40" max="95"')
             . $in('Qualità AVIF (20–90)', 'avif_q', (string)$s['avif_q'], ' type="number" min="20" max="90"')
+            . '<label class="img-check"><input type="hidden" name="auto_fix" value="0"><input type="checkbox" name="auto_fix" value="1"' . (!empty($s['auto_fix']) ? ' checked' : '') . '> Correzione automatica degli errori foto secondo i parametri Google</label>'
             . '<label class="img-check"><input type="hidden" name="avif" value="0"><input type="checkbox" name="avif" value="1"' . ($s['avif'] ? ' checked' : '') . '> Crea anche AVIF (se il server lo sa scrivere)</label>'
             . $in('Peso massimo di una foto scaricata da un telefono (KB)', 'max_kb', (string)$s['max_kb'], ' type="number" min="50" max="2000"')
             . $in('Secondi di lavoro per ogni giro del cron', 'batch_seconds', (string)$s['batch_seconds'], ' type="number" min="20" max="600"')
@@ -162,6 +166,11 @@ function tpsImgAction(TpsImgOptimizer $o, string $action, array $post): string
         @set_time_limit(60);
         try { $msg = 'Fatto. ' . $o->job($job, microtime(true) + TpsImgOptimizer::MANUAL_SECONDS); $ok = true; }
         catch (Throwable $e) { $msg = 'Non riuscito: ' . mb_substr($e->getMessage(), 0, 300); $ok = false; }
+    } elseif ($action === 'img_fix') {
+        $box = 'audit';
+        try { $r = $o->fixOne((string)($post['code'] ?? ''), (string)($post['page'] ?? ''), (string)($post['img'] ?? ''));
+            $msg = ($r['ok'] ? 'Corretto. ' : 'Non corretto: ') . $r['msg']; $ok = $r['ok']; }
+        catch (Throwable $e) { $msg = 'Non corretto: ' . mb_substr($e->getMessage(), 0, 300); $ok = false; }
     } elseif ($action === 'img_settings') {
         try { $o->saveSettings(array_intersect_key($post, TpsImgOptimizer::DEFAULTS)); $msg = 'Impostazioni salvate.'; $ok = true; }
         catch (Throwable $e) { $msg = 'Non salvate: ' . $e->getMessage(); $ok = false; }

@@ -39,6 +39,7 @@ try {
     ok(($call('GET', ['action' => 'stats'])['state'] ?? '') === 'disattivo', 'statistiche e invii bloccati');
     ok(($call('GET', ['action' => 'antispam'])['state'] ?? '') === 'disattivo', 'antispam non caricato');
     ok(($call('GET', ['action' => 'unsubscribe', 't' => 'x'])['state'] ?? '') !== 'disattivo', 'cancellazione sempre possibile');
+    ok(($call('POST', ['action' => 'unsubscribe_request', 'email' => 'non-valida'])['state'] ?? '') === 'email', 'richiesta di cancellazione sempre possibile');
     ok($call('GET', ['action' => 'status'], 'evil.example') === ['enabled' => false], 'host sconosciuto = spento');
 
     // Acceso: il servizio risponde

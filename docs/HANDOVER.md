@@ -5,7 +5,19 @@ Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa 
 ## SEO Manager 0.8.0: GA4 in Panoramica e indicizzazione dalla sitemap — 01/01/2027
 - **Richiesta del titolare** (segnalazione #197), da propagare a tutti i siti TPS.
 - **Fatto (branch `claude/project-thread-xj3vbk`, da unire solo con l'ok del titolare)**: riquadri Google Analytics 4 in SEO → Panoramica; il controllo dell'indicizzazione legge la sitemap pubblicata e toglie subito gli indirizzi vecchi.
-- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (che pubblica www.trasys.it). Da correggere a parte: `psiUrls()` ha le sezioni di uPakk scritte fisse (`/ricette/`, `/dispensa/`, `/calabria/`), quindi la velocità sugli altri siti si misura su pagine inesistenti.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (che pubblica www.trasys.it). Anche la misura della velocità sceglie le pagine dalla sitemap, non più dalle sezioni di uPakk.
+
+## Newsletter 0.3.0: elenco iscritti, reinvio, cancellazione dal sito — 01/01/2027
+- **Fatto (PR #196, Trasys PR #47; branch `claude/project-thread-eug3sl`, approvata dal titolare il 01/01/2027)**: plugin `tps-newsletter-social` 0.3.0 (elenco degli iscritti nel pannello tecnico, reinvio della conferma, cancellazione dalla riga, cancellazione dal sito con conferma via email) e tema 0.6.3 («Cancellati quando vuoi» nel riquadro). Il link di cancellazione era già in tutte le newsletter.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); provare dal vivo una cancellazione con un indirizzo proprio. Le iscrizioni mai confermate si eliminano da sole dopo 30 giorni.
+
+## TPS Security 1.1.0: un solo salvataggio, link a Cloudflare, registro chiuso — 01/01/2027
+- **Fatto (branch `claude/project-thread-ft25je`, sopra `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: chiavi, domini e servizi AntiSpam in un solo modulo con una sola conferma; link a Cloudflare Turnstile; «Registro sicurezza» chiuso all'apertura. Le chiavi già salvate restano valide.
+- **Prossimo punto di ripartenza**: unire questa PR (contiene anche Foto 0.2.0), poi quella di `Trasys-Italy/trasys`, che pubblica www.trasys.it; provare dal vivo un salvataggio con chiavi vere.
+
+## Foto 0.2.0: correzione degli errori e SVG — 01/01/2027
+- **Fatto (branch `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: correttore degli errori foto portato da Trasys nel master (chiude la scheda D4) e misure degli SVG dal `viewBox`. Correzione automatica spenta all'inizio su uPakk.
+- **Prossimo punto di ripartenza**: unire la PR del master, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); dopo, Foto → «Controlla le pagine adesso». Fotovoltaico Pro prende il plugin quando passa al Core del master.
 
 ## Attivazione con activation-key.txt e nuovi siti — 01/01/2027
 - **Fatto (branch `claude/project-thread-1tgm2g`, da unire solo con l'ok del titolare)**: rifatta la PR #148 sul master di oggi. Guida: [tps/ATTIVAZIONE.md](tps/ATTIVAZIONE.md). Chiuse senza unirle le PR #4, #5 e #7 (Lead Hunter: da rifare come plugin se servirà, rami conservati).

@@ -14,7 +14,7 @@ declare(strict_types=1);
  */
 final class TpsImgOptimizer
 {
-    public const DEFAULTS = ['widths' => '480,800,1200,1600', 'webp_q' => 75, 'avif_q' => 50, 'avif' => 1, 'max_kb' => 200, 'batch_seconds' => 120, 'host' => '', 'docroot' => ''];
+    public const DEFAULTS = ['widths' => '480,800,1200,1600', 'webp_q' => 75, 'avif_q' => 50, 'avif' => 1, 'max_kb' => 200, 'batch_seconds' => 120, 'host' => '', 'docroot' => '', 'auto_fix' => 0]; // auto_fix riscrive le pagine pubblicate: si accende solo dal pannello
     /** Dal pannello al massimo 20 secondi (la sessione resta bloccata): il resto lo fa il cron. */
     public const MANUAL_SECONDS = 20;
     /** Subito dopo un caricamento (servizio images.optimize). */
@@ -56,6 +56,7 @@ final class TpsImgOptimizer
             $clean[$k] = $v;
         }
         if (array_key_exists('avif', $in)) $clean['avif'] = (int)!empty($in['avif']);
+        if (array_key_exists('auto_fix', $in)) $clean['auto_fix'] = (int)!empty($in['auto_fix']);
         if (isset($in['host'])) { $h = strtolower(trim((string)$in['host'])); if ($h !== '' && !preg_match('/^[a-z0-9.-]{3,190}$/D', $h)) throw new InvalidArgumentException('Host non valido.'); $clean['host'] = $h; }
         $this->writeJson('settings.json', array_replace($this->readJson('settings.json'), $clean));
     }
@@ -295,11 +296,49 @@ final class TpsImgOptimizer
     private function jobAudit(?float $deadline = null): string
     {
         $s = $this->settings();
-        $a = (new TpsImgAudit($s['docroot'], $s['host'], (int)$s['max_kb']))->run($this->now(), $deadline);
+        $audit = new TpsImgAudit($s['docroot'], $s['host'], (int)$s['max_kb']);
+        $a = $audit->run($this->now(), $deadline);
+        $fixed = 0;
+        // Correzione automatica, se accesa nelle Impostazioni (parametri Google): applica le correzioni sicure
+        // e ricontrolla, così il pannello mostra solo gli errori residui veri.
+        if (!empty($s['auto_fix']) && $a['counts']) {
+            $r = (new TpsImgFixer($s['docroot'], $s['host'], (int)$s['webp_q']))->fixAll($a);
+            $fixed = $r['fixed'];
+            if ($fixed) {
+                $this->logFixes($r['notes']);
+                $a = $audit->run($this->now(), $deadline);
+            }
+        }
         $this->writeJson('audit.json', $a);
         $err = 0;
         foreach ($a['counts'] as $code => $c) if ((TpsImgAudit::LABELS[$code][1] ?? '') === 'error') $err += $c;
-        return sprintf('Regole Google: %d pagine, %d foto, %d errori, %d segnalazioni%s', $a['pages'], $a['images'], $err, array_sum($a['counts']) - $err, $a['partial'] ? ' (controllo parziale per tempo)' : '');
+        return sprintf('Regole Google: %d pagine, %d foto, %d errori, %d segnalazioni%s%s', $a['pages'], $a['images'], $err, array_sum($a['counts']) - $err,
+            $fixed ? ", $fixed correzioni automatiche applicate" : '', $a['partial'] ? ' (controllo parziale per tempo)' : '');
+    }
+
+    /** Pulsante «Correggi errore»: una correzione singola, validata contro l'ultimo controllo. */
+    public function fixOne(string $code, string $page, string $img): array
+    {
+        $audit = $this->readJson('audit.json');
+        $known = false;
+        foreach ((array)($audit['issues'][$code] ?? []) as $x) if (($x['page'] ?? '') === $page && ($x['img'] ?? '') === $img) $known = true;
+        if (!$known) return ['ok' => false, 'msg' => 'Errore non presente nell\'ultimo controllo: premi "Controlla le pagine adesso" e riprova.'];
+        $s = $this->settings();
+        $r = (new TpsImgFixer($s['docroot'], $s['host'], (int)$s['webp_q']))->fix($code, $page, $img);
+        if ($r['ok']) {
+            $this->logFixes(["$code $page $img: " . $r['msg']]);
+            $a = (new TpsImgAudit($s['docroot'], $s['host'], (int)$s['max_kb']))->run($this->now());
+            $this->writeJson('audit.json', $a);
+        }
+        return $r;
+    }
+
+    /** Registro correzioni (fixes.json, cartella privata, nessun segreto): reversibili, originali intatti. */
+    private function logFixes(array $notes): void
+    {
+        $log = $this->readJson('fixes.json');
+        foreach ($notes as $n) $log[] = ['at' => $this->now(), 'note' => mb_substr((string)$n, 0, 300)];
+        $this->writeJson('fixes.json', array_slice($log, -200));
     }
 
     /** Servizio images.optimize: varianti subito dopo un caricamento (solo file delle aree con varianti). */

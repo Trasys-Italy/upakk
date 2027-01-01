@@ -4,6 +4,7 @@
 
 - **SEO → Panoramica: riquadri Google Analytics 4** con sessioni, utenti, canale principale, contatti (moduli, telefono, email, WhatsApp) e ultimo aggiornamento. Stessi numeri della scheda Analytics → Google Analytics, con il collegamento al dettaglio. Se GA4 non è collegato, non ha ancora dati o non ha visite con consenso nel periodo, il riquadro lo dice.
 - **Indicizzazione: il controllo legge la sitemap pubblicata in quel momento**, non più l'elenco dell'ultimo controllo della salute del sito. Dopo un cambio di directory (da `/guide/` a `/blog/`) gli indirizzi vecchi escono subito dal conteggio, anche con il comando manuale e anche se Google risponde con un errore; i nuovi si controllano per primi.
+- **Velocità: pagine scelte dal sito, non più quelle di uPakk.** Le sezioni erano scritte fisse (`/ricette/`, `/dispensa/`, `/calabria/`) e sugli altri siti la misura si fermava su pagine inesistenti. Ora si misurano la home, le 3 sezioni con più pagine nella sitemap e le pagine più viste.
 
 ## 0.7.1 — 01/01/2027 (correzione preparata il 22/12 come 0.6.5)
 

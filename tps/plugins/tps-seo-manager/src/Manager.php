@@ -580,15 +580,27 @@ final class TpsSeoManager
         return $sent ? sprintf('IndexNow: %d indirizzi segnalati%s', $sent, $pending ? ", $pending in coda per i prossimi giorni" : '') : 'IndexNow: nessuna pagina cambiata';
     }
 
-    /** Pagine misurate da PageSpeed: home, sezioni e le più viste. @return list<string> */
+    /**
+     * Pagine misurate da PageSpeed: home, le 3 sezioni con più pagine (es. /ricette/, /blog/) e le più viste.
+     * Solo indirizzi della sitemap pubblicata: ogni sito ha le sue sezioni, una pagina inesistente fa fallire la misura.
+     * @return list<string>
+     */
     public function psiUrls(): array
     {
         $base = $this->base();
-        $urls = [$base . '/', $base . '/ricette/', $base . '/dispensa/', $base . '/calabria/'];
+        $home = $base . '/';
+        $map = array_flip((new TpsSeoHealth($this->settings()['docroot'], $base))->sitemapUrls());
+        $sections = [];
+        foreach (array_keys($map) as $u) {
+            // home delle lingue (/en/) escluse: due lettere
+            if (preg_match('#^(/[^/]{3,}/)[^/]+/?$#', substr($u, strlen($base)), $x) && isset($map[$base . $x[1]])) $sections[$base . $x[1]] = ($sections[$base . $x[1]] ?? 0) + 1;
+        }
+        arsort($sections);
+        $urls = [$home, ...array_slice(array_keys($sections), 0, 3)];
         $from = (new DateTimeImmutable($this->today()))->modify('-28 days')->format('Y-m-d');
-        foreach ($this->db->rows('SELECT path, SUM(views) v FROM ' . $this->db->t('pages') . ' WHERE day>=? GROUP BY path ORDER BY v DESC LIMIT 30', [$from]) as $r) {
+        foreach ($this->db->rows('SELECT path, SUM(views) v FROM ' . $this->db->t('pages') . ' WHERE day>=? GROUP BY path ORDER BY v DESC, path LIMIT 100', [$from]) as $r) {
             $u = $base . $r['path'];
-            if (!in_array($u, $urls, true) && preg_match('#/(ricette|dispensa|calabria|en|pl)/.+#', (string)$r['path'])) $urls[] = $u;
+            if (isset($map[$u]) && !in_array($u, $urls, true) && !preg_match('#^/[a-z]{2}/$#', (string)$r['path'])) $urls[] = $u;
         }
         return array_slice($urls, 0, (int)$this->settings()['psi_pages']);
     }

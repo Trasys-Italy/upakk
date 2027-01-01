@@ -43,9 +43,19 @@ plok(isset($r->sections['p-tps-newsletter-social-newsletter'], $r->sections['p-t
 plok($r->sections['p-tps-newsletter-social-newsletter']['permission'] === 'newsletter.manage' && $r->actions['newsletter_unsubscribe']['reauth'] === true && $r->actions['social_dry_run']['reauth'] === false, 'permessi e reauth');
 $_SESSION = ['csrf' => 'c'];
 $html = $r->run('tps-newsletter-social', $r->sections['p-tps-newsletter-social-newsletter']['render']);
-plok(str_contains($html, '<dt>Confermati</dt><dd>1</dd>') && str_contains($html, 'name="csrf" value="c"') && !str_contains($html, 'uno@b.it'), 'sezione newsletter dal database del sito, nessun indirizzo mostrato');
+plok(str_contains($html, '<h2>Iscritti</h2>'), 'sezione newsletter dal database del sito');
+plok(str_contains($html, 'uno@b.it') && str_contains($html, 'Confermati (1)') && !str_contains($html, 'style='), 'elenco degli iscritti, senza stili in linea (CSP)');
+plok($r->actions['newsletter_resend']['permission'] === 'newsletter.manage', 'permesso del reinvio');
+$tech = function (array $q) use (&$r): string { $_GET = $q; $h = $r->run('tps-newsletter-social', $r->sections['p-tps-newsletter-social-newsletter']['render']); $_GET = []; return $h; };
+$nl->subscribe(['email' => 'attesa<b>@b.it', 'consent' => '1'], '192.0.2.8'); $nl->subscribe(['email' => 'attesa@b.it', 'consent' => '1'], '192.0.2.8');
+$w = $tech(['stato' => 'pending']);
+plok(str_contains($w, 'attesa@b.it') && !str_contains($w, 'uno@b.it') && str_contains($w, 'value="newsletter_resend"') && str_contains($w, 'In attesa di conferma (1)'), 'in attesa con il tasto di reinvio');
+plok(!str_contains($tech(['stato' => 'confirmed']), 'newsletter_resend') && str_contains($tech(['cerca' => 'zzz']), 'Nessun indirizzo trovato') && str_contains($tech(['cerca' => ['x']]), 'uno@b.it'), 'filtri e ricerca');
+$box = $tech(['cancella' => '1']);
+plok(str_contains($box, 'uno@b.it') && str_contains($box, 'name="current_password"') && str_contains($box, 'name="id" value="1"') && !str_contains($box, 'attesa@b.it'), 'riquadro di cancellazione con password e codice');
+$nl->unsubscribeEmail('attesa@b.it'); $nl->db()->exec("DELETE FROM subscribers WHERE email='attesa@b.it'");
 plok(($r->services['newsletter.stats'])()()['counts']['confirmed'] === 1, 'servizio statistiche');
-plok($r->run('tps-newsletter-social', $r->actions['newsletter_unsubscribe']['handler'], ['email' => 'uno@b.it']) === 'Indirizzo cancellato dalla newsletter.', 'cancellazione dal pannello');
+plok($r->run('tps-newsletter-social', $r->actions['newsletter_unsubscribe']['handler'], ['id' => '1']) === 'Indirizzo cancellato dalla newsletter.', 'cancellazione dal pannello');
 plok($nl->stats()['counts'] === ['unsubscribed' => 1], 'cancellato nell\'archivio del sito');
 
 // social: pacchetto valido e non valido
@@ -66,6 +76,8 @@ $h = $op([]);
 plok(str_contains($h, 'Iscritti confermati') && str_contains($h, 'non risulta attivo') && str_contains($h, 'name="section" value="newsletter"') && str_contains($h, 'Ancora nessuna email'), 'sezione: riepilogo, avviso cron, archivio vuoto');
 $sub = $nl->subscribe(['email' => 'due@b.it', 'consent' => '1', 'lang' => 'en'], '192.0.2.2');
 plok(str_contains($op(['tab' => 'iscritti']), 'uno@b.it') && str_contains($op(['tab' => 'iscritti', 'status' => 'pending']), 'due@b.it') && !str_contains($op(['tab' => 'iscritti', 'status' => 'pending']), 'uno@b.it'), 'elenco iscritti con filtro');
+plok(str_contains($op(['tab' => 'iscritti', 'status' => 'pending']), 'value="p_nl_resend"'), 'reinvio nella dashboard operativa');
+plok(str_starts_with($act('p_nl_resend', ['id' => '999', 'back' => 'tab=iscritti'])['notice'], 'Email non inviata'), 'reinvio a iscritto inesistente');
 // nuova email: salva, anteprima, invio
 plok(str_contains($op(['tab' => 'nuova']), 'name="subject_it"') && str_contains($op(['tab' => 'nuova']), 'name="body_en"'), 'editor per lingua');
 try { $act('p_nl_save', ['subject_it' => 'Solo oggetto', 'body_it' => '']); plok(false, 'testo obbligatorio'); } catch (InvalidArgumentException) {}
@@ -82,6 +94,9 @@ $nlp = new TpsNewsletter($shimCfg, fn() => true);
 plok($nlp->campaign($cid)['status'] === 'sent', 'inviata a tutti i confermati (mail() di prova)');
 plok(str_contains($op(['tab' => 'email']), 'Auguri') && str_contains($op(['tab' => 'email']), 'Inviata'), 'compare nell\'archivio del pannello');
 plok($act('p_nl_unsub', ['email' => 'uno@b.it', 'back' => 'tab=iscritti'])['query'] === 'tab=iscritti' && $nlp->stats()['counts']['unsubscribed'] >= 1, 'cancellazione dalla dashboard');
+$nl->subscribe(['email' => 'scaduto@b.it', 'consent' => '1'], '192.0.2.44'); $nl->db()->exec("UPDATE subscribers SET updated_at='2020-01-01T00:00:00Z' WHERE email='scaduto@b.it'");
+$act('p_nl_tick', []);
+plok((int)$nl->db()->query("SELECT COUNT(*) FROM subscribers WHERE email='scaduto@b.it'")->fetchColumn() === 0, 'il giro automatico elimina le iscrizioni mai confermate');
 // controllo automatico: senza sitemap non fa nulla; con sitemap primo avvio senza email
 plok(str_contains($act('p_nl_tick', [])['notice'], 'sitemap assente'), 'tick senza sitemap');
 @mkdir($home . '/docroot/ricette/a', 0700, true);

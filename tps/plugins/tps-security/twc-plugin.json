@@ -1,7 +1,7 @@
 {
   "id": "tps-security",
   "name": "TPS Security — AntiSpam",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api": "twc-plugin-api-1",
   "requires_core": ">=0.1.0",
   "entrypoint": "src/plugin.php",

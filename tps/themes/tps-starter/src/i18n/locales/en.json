@@ -72,7 +72,14 @@
     "submit": "Subscribe",
     "consent": "I agree to receive the newsletter. I have read the privacy policy.",
     "privacy": "privacy policy",
-    "sending": "Sending…"
+    "sending": "Sending…",
+    "unsubscribe": {
+      "note": "Unsubscribe at any time.",
+      "open": "Unsubscribe",
+      "back": "Back to subscribe",
+      "submit": "Send the link",
+      "text": "Enter the address you subscribed with: we will email you a link to confirm that you want to unsubscribe."
+    }
   },
   "credits": {
     "title": "Photo credits | TPS project",
