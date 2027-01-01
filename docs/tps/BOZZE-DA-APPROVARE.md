@@ -105,12 +105,19 @@ POST /backend/review-api.php?route=ack   {"decision_id": 12, "facebook_url": "�
 GET  /backend/review-api.php?route=status
 ```
 
+## Copertina e controllo del testo (01/01/2027)
+
+Negli articoli la copertina inviata con `cover` diventa la **prima immagine del testo**: sta in cima alla pagina e fa da foto nella card dell'elenco (`backend/content/content-body.php`). Nel `body` non va ripetuta.
+
+- Se il testo cita un'immagine del sito che non esiste, la copertina prende il posto della prima. Se ne restano altre, o senza `cover`, il deposito risponde `422 testo da correggere`.
+- I segnaposto come `[immagine: schermata…]` sono respinti con `422`.
+- I collegamenti a una sezione spostata si correggono da soli: l'elenco è `moved_sections` in `backend/site.php`, es. `['guide' => 'blog']`.
+- Una bozza si può inviare di nuovo con lo stesso `id` di copertina: il file nuovo riceve un id libero.
+
+A ogni pubblicazione il comando `sync` corregge allo stesso modo gli articoli già online che hanno la foto in fondo e un'immagine inesistente nel testo. Ogni correzione è una revisione, annullabile dall'editor. Le bozze in attesa non vengono toccate. I segnaposto già pubblicati non si tolgono da soli.
+
 ## Limiti noti
 
-- La copertina di tipo `blog` non è un campo schema: viene registrata nei media e
-  inserita come primo blocco foto se `blocks` è assente; il tema del sito decide
-  come mostrarla. Su Trasys va verificato in propagazione che la guida pubblicata
-  dall'editor mostri copertina e URL `/blog/<slug>/` come le guide via Git.
 - Doppia sorgente contenuti (Git `src/content/blog/` vs editor DB): il ponte
   sync/export esistente va collaudato sul flusso deposito → approvazione → build
   prima di usarlo per le guide giornaliere.

@@ -285,10 +285,10 @@ final class TpsContentStore
     public function mediaUsage(string $id, string $src): array
     {
         $out = [];
-        foreach ($this->db->query('SELECT type,slug,data_json FROM ' . $this->t('content'))->fetchAll(PDO::FETCH_ASSOC) as $r)
-            if (preg_match('/"' . preg_quote($id, '/') . '"|' . preg_quote(json_encode($src, JSON_UNESCAPED_SLASHES), '/') . '/', $r['data_json'])) $out[] = "{$r['type']}/{$r['slug']}";
-        foreach ($this->db->query('SELECT c.type,c.slug,i.lang,i.data_json FROM ' . $this->t('i18n') . ' i JOIN ' . $this->t('content') . ' c ON c.id=i.content_id')->fetchAll(PDO::FETCH_ASSOC) as $r)
-            if (preg_match('/"' . preg_quote($id, '/') . '"|' . preg_quote(json_encode($src, JSON_UNESCAPED_SLASHES), '/') . '/', $r['data_json'])) $out[] = "{$r['type']}/{$r['slug']} [{$r['lang']}]";
+        foreach ($this->db->query('SELECT type,slug,data_json,body FROM ' . $this->t('content'))->fetchAll(PDO::FETCH_ASSOC) as $r)
+            if (preg_match('/"' . preg_quote($id, '/') . '"|' . preg_quote(json_encode($src, JSON_UNESCAPED_SLASHES), '/') . '/', $r['data_json']) || str_contains((string)$r['body'], $src)) $out[] = "{$r['type']}/{$r['slug']}";
+        foreach ($this->db->query('SELECT c.type,c.slug,i.lang,i.data_json,i.body FROM ' . $this->t('i18n') . ' i JOIN ' . $this->t('content') . ' c ON c.id=i.content_id')->fetchAll(PDO::FETCH_ASSOC) as $r)
+            if (preg_match('/"' . preg_quote($id, '/') . '"|' . preg_quote(json_encode($src, JSON_UNESCAPED_SLASHES), '/') . '/', $r['data_json']) || str_contains((string)$r['body'], $src)) $out[] = "{$r['type']}/{$r['slug']} [{$r['lang']}]";
         return $out;
     }
 

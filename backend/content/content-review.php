@@ -36,6 +36,7 @@ final class TpsContentReview
         private readonly TpsContentStore $store,
         private readonly string $privateDir,
         ?Closure $mailer = null,
+        private readonly ?string $mediaDir = null,
     ) {
         $this->mailer = $mailer;
         self::migrate($db);
@@ -199,15 +200,20 @@ final class TpsContentReview
             if ($existing['status'] !== 'draft') throw new DomainException('contenuto gia pubblicato: deposito rifiutato');
             if (($existing['created_by'] ?? '') !== 'claude') throw new DomainException('bozza di un altro autore: deposito rifiutato');
         }
+        $root = dirname($this->mediaDir());
+        if ($type === 'blog') $body = TpsContentBody::movedLinks($body, contentMovedSections());
+        // Controllo prima di salvare il file: una bozza respinta non lascia foto inutilizzate. Per gli articoli la copertina prende
+        // il posto della prima immagine inesistente; ogni altro problema va corretto da chi deposita.
+        $hasCover = is_array($payload['cover'] ?? null);
+        $check = $type === 'blog' && $hasCover ? TpsContentBody::withCover($body, 'https://copertina', '', $root) : $body;
+        if ($bad = TpsContentBody::problems($check, $root)) throw new InvalidArgumentException('testo da correggere: ' . implode('; ', array_slice($bad, 0, 5)));
         $coverId = null; $coverUrl = null;
         if (is_array($payload['cover'] ?? null)) {
             [$coverId, $coverUrl] = $this->storeCover($payload['cover']);
-            // Copertina: campo photo/foto se lo schema del tipo lo prevede, altrimenti primo blocco foto.
+            // Copertina: campo photo/foto se lo schema del tipo lo prevede, altrimenti prima immagine del testo (content-body.php).
             if (in_array($type, ['pages'], true)) $data['photo'] = $coverId;
             elseif (in_array($type, ['calabria', 'ricette', 'dispensa'], true)) $data['foto'] = $coverId;
-            elseif (empty($data['blocks']) || !is_array($data['blocks'])) {
-                $data['blocks'] = [['type' => 'photo', 'photo' => $coverId]];
-            }
+            else $body = TpsContentBody::withCover($body, $coverUrl, (string)$payload['cover']['alt'], $root);
         }
         if (array_key_exists('draft', $data) || in_array($type, ['blog', 'pages'], true)) $data['draft'] = true;
         $social = is_string($payload['social'] ?? null) ? substr(trim($payload['social']), 0, 1000)
@@ -254,6 +260,8 @@ final class TpsContentReview
         return ['decision' => $decision, 'notified' => $notified, 'review_url' => $reviewUrl];
     }
 
+    private function mediaDir(): string { return $this->mediaDir ?? contentMediaDir(); }
+
     /** @return array{0:string,1:string} id media e URL pubblico della copertina */
     private function storeCover(array $cover): array
     {
@@ -268,9 +276,12 @@ final class TpsContentReview
         $tmp = tempnam(sys_get_temp_dir(), 'tps-cover-');
         if ($tmp === false || file_put_contents($tmp, $bin) === false) throw new RuntimeException('copertina: file temporaneo');
         try {
-            $media = new TpsContentMedia($this->store, contentMediaDir());
+            $media = new TpsContentMedia($this->store, $this->mediaDir());
+            // Bozza inviata di nuovo con lo stesso id: il file nuovo prende un id libero, il vecchio non si sovrascrive.
+            $id = strtolower(trim((string)($cover['id'] ?? ''))) ?: TpsContentMedia::idFromName((string)($cover['filename'] ?? 'copertina.webp'));
+            if (in_array($id, array_column($this->store->listMedia(), 'id'), true)) $id = substr($id, 0, 70) . '-' . bin2hex(random_bytes(3));
             $out = $media->store($tmp, (string)($cover['filename'] ?? 'copertina.webp'), strlen($bin),
-                ['id' => (string)($cover['id'] ?? ''), 'alt' => (string)$cover['alt'],
+                ['id' => $id, 'alt' => (string)$cover['alt'],
                  'author' => (string)$cover['author'], 'license' => (string)$cover['license']], 'claude', false);
             return [(string)$out['id'], (string)$out['src']];
         } finally { @unlink($tmp); }
