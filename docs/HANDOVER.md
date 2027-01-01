@@ -2,6 +2,11 @@
 
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## SEO Manager 0.8.0: GA4 in Panoramica e indicizzazione dalla sitemap — 01/01/2027
+- **Richiesta del titolare** (segnalazione #197), da propagare a tutti i siti TPS.
+- **Fatto (branch `claude/project-thread-xj3vbk`, da unire solo con l'ok del titolare)**: riquadri Google Analytics 4 in SEO → Panoramica; il controllo dell'indicizzazione legge la sitemap pubblicata e toglie subito gli indirizzi vecchi.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (che pubblica www.trasys.it). Anche la misura della velocità sceglie le pagine dalla sitemap, non più dalle sezioni di uPakk.
+
 ## Newsletter 0.3.0: elenco iscritti, reinvio, cancellazione dal sito — 01/01/2027
 - **Fatto (PR #196, Trasys PR #47; branch `claude/project-thread-eug3sl`, approvata dal titolare il 01/01/2027)**: plugin `tps-newsletter-social` 0.3.0 (elenco degli iscritti nel pannello tecnico, reinvio della conferma, cancellazione dalla riga, cancellazione dal sito con conferma via email) e tema 0.6.3 («Cancellati quando vuoi» nel riquadro). Il link di cancellazione era già in tutte le newsletter.
 - **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); provare dal vivo una cancellazione con un indirizzo proprio. Le iscrizioni mai confermate si eliminano da sole dopo 30 giorni.

@@ -1317,3 +1317,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Sono tutti spam: 14 nofollow da siti di vendita link (dicembre 2026) e 1 dofollow del 2023 con spam score 65. Nessun link editoriale reale. Aggiunto il campo `note` (ignorato dal pannello).
 - Crediti OpenSEO: 34 usati, saldo 41. Visibilità AI non usata.
 - Personalizzazione locale (solo dati), nessun gate Master.
+
+## 2027-01-01 — Claude (master editor) — SEO Manager 0.8.0 (segnalazione #197)
+
+- Base `main` @ `87d8acd`, branch `claude/project-thread-xj3vbk`. Plugin `tps-seo-manager`: `src/panels.php` (riquadri GA4 in Panoramica), `src/Manager.php` (`jobInspect`).
+- Causa del conteggio falsato: l'elenco veniva da `health.json`, aggiornato solo di notte. Dopo lo spostamento a `/blog/` il comando manuale ricontrollava gli indirizzi `/guide/`; di notte l'elenco si aggiornava comunque.
+- Test: `PluginTest.php` con GA4 scollegato, senza dati, con dati e in errore; articolo spostato dopo il controllo della salute, anche con errore di Google. Google è simulato.
+- `psiUrls()`: sezioni e pagine da misurare prese dalla sitemap del sito; prima erano quelle di uPakk anche su Trasys.
+- I link interni a `/aree-servite/` sono contenuti di Trasys e stanno nel suo repository. Stato: PR aperta, non unita.

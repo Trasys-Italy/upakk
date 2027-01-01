@@ -320,6 +320,7 @@ function tpsSeoTabPanoramica(TpsSeoManager $m, TpsSeoReport $r, array $p, string
         . '<section class="panel seo-wide"><h2>Parole chiave seguite: dove sono su Google</h2>'
         . ($kw ? TpsSeoUi::segbar($kwParts, 'parole chiave') : '<p class="seo-muted">' . ($gsc ? 'Aggiungi le parole chiave nella scheda "Parole chiave".' : 'Serve Search Console.') . '</p>') . '</section>'
         . '</div>';
+    $h .= tpsSeoGa4Overview($m, $r, (int)$p['days'], (string)($q['section'] ?? ''));
     $h .= tpsSeoOtherSources($m, $r, $p);
     if (!$gsc) return $h;
     $d = $r->gscDaily($p['from'], $p['to']);
@@ -344,6 +345,38 @@ function tpsSeoTabPanoramica(TpsSeoManager $m, TpsSeoReport $r, array $p, string
         . '<section class="panel"><h2>Dispositivi</h2>' . TpsSeoUi::meters(array_map(fn($x) => $mr(['mobile' => 'Smartphone', 'desktop' => 'Computer', 'tablet' => 'Tablet'][$x['val']] ?? $x['val'], (int)$x['impressions'], (int)$x['clicks'], $dt), $devices)) . '</section>'
         . '</div>';
     return $h;
+}
+
+/** Riquadri Google Analytics 4 della Panoramica: periodo fino a oggi, gli stessi numeri della scheda Analytics → Google Analytics. */
+function tpsSeoGa4Overview(TpsSeoManager $m, TpsSeoReport $r, int $days, string $section): string
+{
+    $connected = $m->ga4() !== null;
+    $has = $r->ga4LastDay() !== null;
+    $synced = (string)($m->readJson('ga4-state.json')['synced_at'] ?? '');
+    $failed = $connected && (int)($r->runs(1, 'ga4')[0]['ok'] ?? 1) === 0;
+    $info = ($synced === '' ? 'Nessun aggiornamento ancora.' : 'Ultimo aggiornamento: ' . TpsSeoUi::e(substr($synced, 0, 16)) . ' UTC.')
+        . ($failed ? ' <span class="seo-err">L\'ultimo tentativo non è riuscito: vedi Registro.</span>' : '')
+        . (!$connected && $has ? ' <span class="seo-warn">Collegamento non attivo: i dati non si aggiornano.</span>' : '');
+    $head = '<h3 class="seo-subhead">Google Analytics 4</h3>';
+    $empty = fn(string $text): string => $head . '<section class="panel"><p class="empty">' . $text . '</p><p class="seo-note">' . $info . '</p></section>';
+    if (!$has) return $empty($connected
+        ? 'Collegato, ma non ci sono ancora dati: si contano solo le visite di chi accetta i cookie statistici e Google impiega 24-48 ore a elaborarle.'
+        : 'Da collegare nel pannello tecnico → SEO Manager → Google Analytics 4.');
+    $p = TpsSeoReport::period($m->today(), $days);
+    $now = $r->ga4Totals($p['from'], $p['to']); $prev = $r->ga4Totals($p['pfrom'], $p['pto']);
+    $leads = $r->ga4Leads($p['from'], $p['to']); $contacts = array_sum($leads);
+    if ($now['sessions'] === 0 && $contacts === 0) return $empty('Nessuna visita con consenso ai cookie statistici nel periodo.');
+    $daily = $r->ga4Daily($p['from'], $p['to']);
+    $series = fn(string $k) => array_map(fn($d) => (float)($daily[$d][$k] ?? 0), TpsSeoReport::days($p['from'], $p['to']));
+    $top = $r->ga4Top('c', $p['from'], $p['to'], 1)[0] ?? null;
+    $names = ['generate_lead' => 'moduli', 'click_phone' => 'telefono', 'click_email' => 'email', 'click_whatsapp' => 'WhatsApp'];
+    $analytics = $section === 'p-tps-seo-manager-seo' ? 'p-tps-seo-manager-analytics' : 'analytics';
+    return $head . '<div class="seo-cockpit">'
+        . TpsSeoUi::tile('Sessioni', TpsSeoUi::n($now['sessions']), TpsSeoUi::delta($now['sessions'], $prev['sessions']), $series('sessions'), '', false, false, 'blue', 'eye')
+        . TpsSeoUi::tile('Utenti', TpsSeoUi::n($now['users']), TpsSeoUi::delta($now['users'], $prev['users']), $series('users'), 'somma degli utenti di ogni giorno', false, false, 'violet', 'users')
+        . TpsSeoUi::tile('Canale principale', $top ? TpsSeoUi::e($top['key']) : '—', '', [], $top && $now['sessions'] ? TpsSeoUi::n($top['sessions']) . ' sessioni su ' . TpsSeoUi::n($now['sessions']) : '', false, false, 'aqua', 'share')
+        . TpsSeoUi::tile('Contatti', TpsSeoUi::n($contacts), TpsSeoUi::delta($contacts, array_sum($r->ga4Leads($p['pfrom'], $p['pto']))), [], implode(' · ', array_map(fn($k, $n) => ($names[$k] ?? $k) . ' ' . TpsSeoUi::n($n), array_keys($leads), $leads)), false, false, 'orange', 'mail')
+        . '</div><p class="seo-note">Solo visite con consenso ai cookie statistici. ' . $info . ' <a href="?section=' . $analytics . '&amp;tab=ga4&amp;days=' . $days . '">Dettaglio in Analytics</a></p>';
 }
 
 /** Riquadri delle altre fonti: Bing, velocità, AI, backlink. */
