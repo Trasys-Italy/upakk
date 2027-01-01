@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_note": "Regole dei canali condivise da Social Studio (Astro) e connettore PHP. hard_max = limite tecnico della piattaforma; soft_max = consiglio editoriale uPakk. Verificare i limiti sulla documentazione ufficiale prima di attivare la pubblicazione automatica.",
+  "_note": "Regole dei canali condivise da Social Studio (Astro) e connettore PHP. hard_max = limite tecnico della piattaforma; soft_max = consiglio editoriale. Verificare i limiti sulla documentazione ufficiale prima di attivare la pubblicazione automatica.",
   "channels": {
     "instagram": {
       "label": "Instagram",
