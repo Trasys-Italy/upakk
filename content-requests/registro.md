@@ -251,3 +251,15 @@
   - op 20 observe ricette/turdilli-calabresi [it]: id 74
   - op 21 observe ricette/turdilli-calabresi [en]: id 75
   - op 22 observe ricette/frisa-calabrese [it]: id 76
+- 2027-01-01T07:31:16Z · `20261230-0800-carnevale-di-castrovillari.json` · claude — Mercoledì 30/12/2026: tradizioni calabresi — il Carnevale di Castrovillari (Pollino, CS), IT/EN/PL
+  - op 0 save calabria/carnevale-di-castrovillari: created
+  - op 1 translation calabria/carnevale-di-castrovillari [en]: created
+  - op 2 translation calabria/carnevale-di-castrovillari [pl]: created
+  - op 3 track calabria/carnevale-di-castrovillari: 3 aggiunte, 0 collegate alla pagina, 0 già seguite
+  - op 4 track calabria/carnevale-di-castrovillari: 1 aggiunte, 0 collegate alla pagina, 0 già seguite
+- 2027-01-01T07:32:10Z · `20270101-0800-giurgiulena-calabrese.json` · claude — Venerdì 01/01/2027: nuova ricetta, giurgiulena calabrese (croccante natalizio di sesamo e miele, Cosentino), IT/EN/PL
+  - op 0 save ricette/giurgiulena-calabrese: created
+  - op 1 translation ricette/giurgiulena-calabrese [en]: created
+  - op 2 translation ricette/giurgiulena-calabrese [pl]: created
+  - op 3 track ricette/giurgiulena-calabrese: 4 aggiunte, 0 collegate alla pagina, 0 già seguite
+  - op 4 track ricette/giurgiulena-calabrese: 2 aggiunte, 0 collegate alla pagina, 0 già seguite
