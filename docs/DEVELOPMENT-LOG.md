@@ -1214,3 +1214,14 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Script dell'avviso cookie: carica `/api/ga4.php`, che risponde vuoto finché la misurazione è spenta. L'endpoint sta in `/api/` perché chi chiama `/backend/` viene contato come squadra ed escluso dalle visite dei log.
 - Test: `PluginTest.php`, `tests/analytics-api.php`, `tests/ga4-tag.php` (nuovo), `tests/seo-manager-mysql.php` (solo in CI), `scripts/test-ga4-consent.mjs` (nuovo, browser). Google è simulato: nessun collegamento reale provato.
 - Prossimo passo: PR di allineamento di Trasys.
+
+## 2027-01-01 — Claude (master editor) — Directory comune /blog/ e documento unico dei ruoli
+
+- Base `main` @ `e3f236b`, branch `claude/project-thread-tawhbt`. Richiesta del titolare: directory comune per gli articoli, ruoli definiti, regole comuni, redirect per i motori di ricerca.
+- Nuovo `docs/tps/RUOLI-E-REGOLE.md`; rimandi in `AGENTS.md` (§0-ter) e `docs/tps/BOZZE-DA-APPROVARE.md`.
+- Core `backend/content/content-review.php`: gli articoli depositati hanno sempre indirizzo `/blog/<slug>/` (prima `/guide/`, valido solo per Trasys); `ricette`, `calabria` e `dispensa` hanno la loro sezione (prima `/<slug>/`, indirizzo inesistente).
+- Rotte del blog in EN, ES, FR, PL: `/blog/` (prima `/stories/`, `/historias/`, `/recits/`, `/historie/`), anche in `tps-starter` e in `scripts/newsletter-digest.mjs`.
+- Plugin `tps-newsletter-social` 0.2.2: `moved`, per non inviare di nuovo gli articoli di una sezione spostata.
+- `tests/content-editor.php`: l'anno 2026 era scritto nel test e dal 01/01/2027 il job `backend` falliva su ogni PR (anche la #186).
+- Prove: build vetrina identica alla base (194 file); staging con i soli indirizzi EN e PL del blog cambiati; `pages-identity.mjs` e test PHP senza database verdi. I test MySQL girano in CI.
+- Prossimo passo: ok del titolare, unione, PR di allineamento di Trasys.

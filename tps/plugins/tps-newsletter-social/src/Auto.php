@@ -19,12 +19,13 @@ final class TpsNewsletterAuto
 
     /**
      * $cfg (dal Template): docroot, prefixes {"ricette": {it,en,pl etichetta}, …}, delay_hours, title_suffix,
-     * subject {lang: "Nuova %s: %s"}, outro {lang}, utm (bool).
+     * subject {lang: "Nuova %s: %s"}, outro {lang}, utm (bool),
+     * moved {"guide": "blog"}: sezioni che hanno cambiato directory (i contenuti già noti non ripartono come nuovi).
      */
     public function __construct(private readonly TpsNewsletter $nl, array $cfg)
     {
         if (empty($cfg['docroot']) || empty($cfg['prefixes'])) throw new InvalidArgumentException('newsletter auto: docroot e prefixes obbligatori');
-        $this->a = $cfg + ['delay_hours' => 2, 'title_suffix' => '', 'subject' => [], 'outro' => [], 'utm' => true];
+        $this->a = $cfg + ['delay_hours' => 2, 'title_suffix' => '', 'subject' => [], 'outro' => [], 'utm' => true, 'moved' => []];
     }
 
     /**
@@ -47,6 +48,7 @@ final class TpsNewsletterAuto
             $this->nl->setMeta('auto_seeded', $this->nl->now());
             return $out;
         }
+        $this->followMoves($pdo);
         $known = $pdo->query('SELECT path FROM known_pages')->fetchAll(PDO::FETCH_COLUMN);
         $known = array_flip($known);
         foreach ($items as $p => $item) {
@@ -61,6 +63,24 @@ final class TpsNewsletterAuto
             if (!is_file($this->file(substr((string)$c['ref'], 5)))) { $this->nl->stop($c['id'], 'Pagina non più online: invio fermato.'); $out['stopped'][] = $c['id']; }
         }
         return $out;
+    }
+
+    /**
+     * Sezione spostata in un'altra directory (es. /guide/ → /blog/): i contenuti già visti prendono il nuovo indirizzo,
+     * così gli iscritti non ricevono di nuovo articoli vecchi e le email già programmate partono lo stesso.
+     */
+    private function followMoves(PDO $pdo): void
+    {
+        foreach ((array)$this->a['moved'] as $from => $to) {
+            $q = $pdo->prepare('SELECT path FROM known_pages WHERE substr(path, 1, ?) = ?');
+            $q->execute([strlen("/$from/"), "/$from/"]);
+            foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $old) {
+                $new = "/$to/" . substr($old, strlen("/$from/"));
+                if (!is_file($this->file($new))) continue;
+                $pdo->prepare('UPDATE OR REPLACE known_pages SET path = ? WHERE path = ?')->execute([$new, $old]);
+                $pdo->prepare('UPDATE OR IGNORE campaigns SET ref = ? WHERE ref = ?')->execute(["page:$new", "page:$old"]);
+            }
+        }
     }
 
     public function last(): ?string { return $this->nl->meta('auto_last_run'); }

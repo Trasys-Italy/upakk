@@ -55,7 +55,7 @@ const tr = (kind, source, data, b, reviewed = true) => ({ id: `${kind}/en/${sour
 const translations = [
   tr('pages', 'chi-siamo-prova', { title: 'About us, full test', description: 'Page with everything.', h1: 'Who we really are', blocks: allBlocks.slice(0, 5) }, 'An English **text**.'),
   tr('pages', 'traduzione-automatica', { title: 'Machine translated', description: 'Missing photo and video.' }, 'Machine text.', false),
-  tr('blog', 'racconto-tradotto', { title: 'A translated story', description: 'Reviewed translation.' }, 'English story with a [link](/en/stories/).'),
+  tr('blog', 'racconto-tradotto', { title: 'A translated story', description: 'Reviewed translation.' }, 'English story with a [link](/en/blog/).'),
   tr('blog', 'automatico', { title: 'Machine translated story', description: 'Not reviewed.' }, 'Hello.', false)
 ];
 const collections = { blog: blog.sort((a, b) => a.id.localeCompare(b.id)), pages: pages.sort((a, b) => a.id.localeCompare(b.id)), translations };

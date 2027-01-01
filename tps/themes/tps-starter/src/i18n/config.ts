@@ -13,7 +13,7 @@ export const i18n = createI18n<Lang, RouteKey, typeof it>({
   locales: { it: { label: 'Italiano', intl: 'it-IT' }, en: { label: 'English', intl: 'en-GB' } },
   segments: {
     it: { home: '', page: ':p', blog: 'blog', post: 'blog/:p', newsletter: 'newsletter', privacy: 'privacy', credits: 'crediti-foto', search: 'cerca' },
-    en: { home: '', page: ':p', blog: 'stories', post: 'stories/:p', newsletter: 'newsletter', privacy: 'privacy', credits: 'photo-credits', search: 'search' }
+    en: { home: '', page: ':p', blog: 'blog', post: 'blog/:p', newsletter: 'newsletter', privacy: 'privacy', credits: 'photo-credits', search: 'search' }
   },
   dictionaries: { it, en }
 });

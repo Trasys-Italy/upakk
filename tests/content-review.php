@@ -70,7 +70,7 @@ ok($item['status'] === 'published' && $item['data']['draft'] === false, 'approva
 ok(is_file($private . '/content/publish-request.json'), 'richiesta ripubblicazione live');
 $pub = json_decode((string)file_get_contents($private . '/content/publish-request.json'), true);
 ok(($pub['live'] ?? false) === true, 'publish-request live');
-ok($out['public_url'] === 'https://www.trasys.it/guide/stampante-offline-windows-11/', 'URL pubblico guida');
+ok($out['public_url'] === 'https://www.trasys.it/blog/stampante-offline-windows-11/', 'URL pubblico guida');
 $last = $mails[count($mails) - 1];
 ok($last[0] === 'trasys@muse.ai' && str_contains($last[2], $out['public_url']) && str_contains($last[2], 'Testo social:'), 'notifica Muse completa per i social');
 
@@ -99,6 +99,11 @@ ok($store->get('blog', 'aggiornare-teamviewer')['status'] === 'draft', 'bozza re
 $last = $mails[count($mails) - 1];
 ok($last[0] === 'trasys@muse.ai' && str_contains($last[2], 'Aggiungi la procedura per macOS.'), 'email modifiche a Muse');
 
+// indirizzi per tipo: /blog/ comune, pagine nella radice, le sezioni del sito con il loro nome
+foreach (['blog' => '/blog/x/', 'pages' => '/x/', 'ricette' => '/ricette/x/', 'calabria' => '/calabria/x/'] as $t => $p) {
+    ok(TpsContentReview::defaultPublicPath($t, 'x') === $p, "indirizzo predefinito $t");
+}
+
 // guardie: deposito su contenuto pubblicato rifiutato
 $res = $api->handle('POST', ['route' => 'draft'], $payload, null, '203.0.113.10', 1007, $key);
 ok($res['code'] === 422, 'deposito su pubblicato rifiutato');
@@ -118,10 +123,11 @@ $s['auto_approve'] = true;
 TpsContentReview::saveSettings($private, $s);
 $payload3 = $payload;
 $payload3['slug'] = 'guida-auto-approvata';
+$payload3['public_path'] = '/guide/guida-auto-approvata/'; // vecchia directory: ignorata, gli articoli stanno in /blog/
 $payload3['data']['title'] = 'Guida auto-approvata';
 $res = $api->handle('POST', ['route' => 'draft'], $payload3, null, '203.0.113.11', 1009, $key);
 ok($res['code'] === 200 && $res['body']['status'] === 'approved' && $res['body']['auto_approved'] === true, 'auto-approvazione nel deposito');
-ok($res['body']['public_url'] === 'https://www.trasys.it/guide/guida-auto-approvata/', 'URL pubblico auto-approvata');
+ok($res['body']['public_url'] === 'https://www.trasys.it/blog/guida-auto-approvata/', 'URL pubblico auto-approvata');
 ok($store->get('blog', 'guida-auto-approvata')['status'] === 'published', 'auto-approvata pubblicata subito');
 ok(count($review->pending()) === 1, 'resta solo la bozza con interruttore spento');
 $last = $mails[count($mails) - 1];

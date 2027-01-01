@@ -7,7 +7,7 @@ dell'editor, visibili all'utente editor; per le guide giornaliere vale
 l'**auto-approvazione** (pubblicazione senza approvazione di nessuno, vedi sotto) e
 la newsletter automatica a ogni guida pubblicata (plugin `tps-newsletter-social`,
 campagne automatiche da sitemap: attivazione/configurazione per sito in propagazione,
-es. Trasys prefisso `/guide/`). /preview resta per lettura/controllo editor e
+es. Trasys prefisso `/blog/`). /preview resta per lettura/controllo editor e
 Richiedi modifiche sulle bozze non auto-approvate.
 
 ## Interruttori del pannello (decisione del titolare, 30/12/2026)
@@ -82,7 +82,6 @@ Content-Type: application/json
   "slug": "stampante-offline-windows-11",
   "score": 91,
   "social": "Testo per i social",
-  "public_path": "/guide/stampante-offline-windows-11/",
   "data": {"title": "…", "description": "…", "published": "2026-12-27",
            "author": "Redazione Trasys", "social": "…"},
   "body": "Markdown…",
@@ -96,7 +95,7 @@ Risposta: `{ok, decision_id, status:"pending", review_url, notified}`.
 Con `"auto_approve": true` nel payload la bozza si pubblica subito al deposito
 (decisione `approved`, `decided_by=auto-approvazione`, notifica distribuzione a Muse):
 risposta con `status:"approved"`, `auto_approved:true` e `public_url`.
-`public_path` è facoltativo (default: `/guide/<slug>/` per `blog`, `/<slug>/` altrimenti).
+Gli articoli (`blog`) escono sempre in `/blog/<slug>/` su ogni sito: un `public_path` diverso viene ignorato. Per gli altri tipi è facoltativo (default: `/<slug>/` per `pages`, `/<tipo>/<slug>/` altrimenti). Ruoli e regole: [RUOLI-E-REGOLE.md](RUOLI-E-REGOLE.md).
 
 Esiti e ack:
 
@@ -111,7 +110,7 @@ GET  /backend/review-api.php?route=status
 - La copertina di tipo `blog` non è un campo schema: viene registrata nei media e
   inserita come primo blocco foto se `blocks` è assente; il tema del sito decide
   come mostrarla. Su Trasys va verificato in propagazione che la guida pubblicata
-  dall'editor mostri copertina e URL `/guide/<slug>/` come le guide via Git.
+  dall'editor mostri copertina e URL `/blog/<slug>/` come le guide via Git.
 - Doppia sorgente contenuti (Git `src/content/blog/` vs editor DB): il ponte
   sync/export esistente va collaudato sul flusso deposito → approvazione → build
   prima di usarlo per le guide giornaliere.
