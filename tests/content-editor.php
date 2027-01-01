@@ -143,7 +143,7 @@ try {
     $img = imagecreatetruecolor(40, 30); $png = $tmp . '/prova.png'; imagepng($img, $png); imagedestroy($img);
     fails(fn() => $editor->handle(['op' => 'upload', 'alt' => 'Una prova'], ['file' => ['tmp_name' => $png, 'name' => 'prova.png', 'size' => filesize($png), 'error' => 0]]), 'diritti da confermare', 'diritti');
     $m = $editor->handle(['op' => 'upload', 'alt' => 'Una foto di prova', 'rights' => '1'], ['file' => ['tmp_name' => $png, 'name' => 'Prova Foto.png', 'size' => filesize($png), 'error' => 0]])['media'];
-    ok($m['id'] === 'prova-foto' && str_starts_with($m['url'], '/media/2026/') && is_file($tmp . '/site' . $m['url']) && is_file($tmp . '/site/media/.htaccess'), 'foto caricata in /media/: ' . json_encode($m));
+    ok($m['id'] === 'prova-foto' && preg_match('~^/media/\d{4}/\d{2}/~', $m['url']) === 1 && is_file($tmp . '/site' . $m['url']) && is_file($tmp . '/site/media/.htaccess'), 'foto caricata in /media/: ' . json_encode($m));
     $ids = array_column($admin->handle(['op' => 'photos'])['photos'], 'id');
     ok(in_array('prova-foto', $ids, true) && in_array('tropea-spiaggia', $ids, true), 'foto del sito + foto caricate');
     $m2 = $editor->handle(['op' => 'upload', 'alt' => 'Seconda prova', 'rights' => '1'], ['file' => ['tmp_name' => $png, 'name' => 'prova-foto.png', 'size' => filesize($png), 'error' => 0]])['media'];

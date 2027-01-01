@@ -1214,3 +1214,8 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Script dell'avviso cookie: carica `/api/ga4.php`, che risponde vuoto finché la misurazione è spenta. L'endpoint sta in `/api/` perché chi chiama `/backend/` viene contato come squadra ed escluso dalle visite dei log.
 - Test: `PluginTest.php`, `tests/analytics-api.php`, `tests/ga4-tag.php` (nuovo), `tests/seo-manager-mysql.php` (solo in CI), `scripts/test-ga4-consent.mjs` (nuovo, browser). Google è simulato: nessun collegamento reale provato.
 - Prossimo passo: PR di allineamento di Trasys.
+
+## 2027-01-01 — Claude (master editor) — Test dell'editor senza anno fisso
+
+- `tests/content-editor.php` si aspettava le foto caricate in `/media/2026/`: dal 1° gennaio falliva e fermava ogni pubblicazione (run 53106077552, sito online non toccato). Ora controlla `/media/AAAA/MM/`. Nessuna modifica al codice del sito.
+- Test: `tests/content-editor.php` e i test dei plugin; il resto in CI.
