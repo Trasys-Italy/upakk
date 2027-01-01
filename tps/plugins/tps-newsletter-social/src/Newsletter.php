@@ -26,10 +26,18 @@ final class TpsNewsletter
         'CREATE TABLE IF NOT EXISTS deliveries (campaign_id INTEGER NOT NULL, subscriber_id INTEGER NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (campaign_id, subscriber_id))',
         'CREATE TABLE IF NOT EXISTS known_pages (path TEXT PRIMARY KEY, first_seen TEXT NOT NULL, campaign_id INTEGER)',
         'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
+        // 0.3.0 — email di servizio già spedite a un indirizzo (reinvio della conferma, link di cancellazione): servono solo ai limiti contro l'abuso.
+        'CREATE TABLE IF NOT EXISTS service_mails (subscriber_id INTEGER NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL)',
     ];
 
     /** Stati di una campagna: bozza, programmata (parte dopo send_after), in invio, inviata, fermata. */
     public const STATUSES = ['draft' => 'Bozza', 'scheduled' => 'Programmata', 'sending' => 'In invio', 'sent' => 'Inviata', 'stopped' => 'Fermata'];
+
+    /** Reinvio della conferma dal pannello: al massimo 3 per ogni richiesta di iscrizione, uno ogni 24 ore. */
+    public const RESEND_MAX = 3;
+    public const RESEND_EVERY = 86400;
+    /** Email con il link di cancellazione chieste dal sito: al massimo 3 al giorno per indirizzo. */
+    public const UNSUB_MAIL_MAX = 3;
 
     /** @var array<string,mixed> */ public readonly array $cfg;
     private ?PDO $pdo = null;
@@ -123,10 +131,7 @@ final class TpsNewsletter
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) return [422, 'email'];
         if (($post['consent'] ?? '') !== '1') return [422, 'consenso'];
         $ipHash = $this->ipHash($ip);
-        $pdo->prepare('DELETE FROM attempts WHERE at < ?')->execute([$this->time() - 3600]);
-        $n = $pdo->prepare('SELECT COUNT(*) FROM attempts WHERE ip_hash = ?'); $n->execute([$ipHash]);
-        if ((int)$n->fetchColumn() >= (int)$this->cfg['max_attempts']) return [429, 'troppe'];
-        $pdo->prepare('INSERT INTO attempts (ip_hash, at) VALUES (?, ?)')->execute([$ipHash, $this->time()]);
+        if (!$this->attempt($ipHash)) return [429, 'troppe'];
 
         $row = $pdo->prepare('SELECT * FROM subscribers WHERE email = ?'); $row->execute([$email]); $s = $row->fetch();
         if ($s && $s['status'] === 'confirmed') return [200, 'inviata']; // nessuna rivelazione di chi è già iscritto
@@ -140,14 +145,113 @@ final class TpsNewsletter
             $pdo->prepare('INSERT INTO subscribers (email, lang, status, token, source, consent_version, consent_at, consent_ip_hash, created_at, updated_at) VALUES (?, ?, \'pending\', ?, ?, ?, ?, ?, ?, ?)')
                 ->execute([$email, $lang, $token, $source, $cv, $now, $ipHash, $now, $now]);
         }
+        return $this->mailConfirm($email, $lang, $token) ? [200, 'inviata'] : [500, 'errore'];
+    }
+
+    /** Un tentativo per impronta, al massimo max_attempts l'ora. false = limite raggiunto. */
+    private function attempt(string $hash): bool
+    {
+        $pdo = $this->db();
+        $pdo->prepare('DELETE FROM attempts WHERE at < ?')->execute([$this->time() - 3600]);
+        $n = $pdo->prepare('SELECT COUNT(*) FROM attempts WHERE ip_hash = ?'); $n->execute([$hash]);
+        if ((int)$n->fetchColumn() >= (int)$this->cfg['max_attempts']) return false;
+        $pdo->prepare('INSERT INTO attempts (ip_hash, at) VALUES (?, ?)')->execute([$hash, $this->time()]);
+        return true;
+    }
+
+    private function mailConfirm(string $email, string $lang, string $token): bool
+    {
         $t = $this->text($lang);
-        $url = $this->endpointUrl('confirm', $token);
+        return $this->mailAction($email, $lang, $t, $this->endpointUrl('confirm', $token));
+    }
+
+    /** Email di servizio con un solo pulsante. $t: subject, hello, body, button, ignore, footer. */
+    private function mailAction(string $email, string $lang, array $t, string $url): bool
+    {
         $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         $inner = '<p>' . $h($t['hello']) . '</p><p>' . $h($t['body']) . '</p>'
             . '<p style="margin:24px 0"><a href="' . $h($url) . '" style="background:' . $h((string)$this->cfg['accent']) . ';color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold;display:inline-block">' . $h($t['button']) . '</a></p>'
             . '<p style="font-size:13px;color:#6b625a">' . $h($t['ignore']) . '</p>';
-        $ok = ($this->mailer)($email, $t['subject'], $this->layout($lang, $inner, $h($t['footer'])), $t['hello'] . "\n\n" . $t['body'] . "\n\n" . $url . "\n\n" . $t['ignore'] . "\n\n" . $t['footer'], null);
-        return $ok ? [200, 'inviata'] : [500, 'errore'];
+        return (bool)($this->mailer)($email, $t['subject'], $this->layout($lang, $inner, $h($t['footer'])), $t['hello'] . "\n\n" . $t['body'] . "\n\n" . $url . "\n\n" . $t['ignore'] . "\n\n" . $t['footer'], null);
+    }
+
+    private function serviceMails(int $id, string $kind, int $since): array
+    {
+        $q = $this->db()->prepare('SELECT at FROM service_mails WHERE subscriber_id=? AND kind=? AND at>=? ORDER BY at DESC');
+        $q->execute([$id, $kind, $since]);
+        return array_map('intval', $q->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * Si può reinviare la conferma a questo iscritto? '' = sì, altrimenti il motivo da mostrare nel pannello.
+     * Conta solo i reinvii della richiesta in corso: una nuova iscrizione dal sito riparte da zero.
+     */
+    public function resendBlock(array $s): string
+    {
+        if ($s['status'] !== 'pending') return 'non in attesa di conferma';
+        $sent = $this->serviceMails((int)$s['id'], 'confirm', (int)strtotime((string)($s['consent_at'] ?: $s['created_at'])));
+        if (count($sent) >= self::RESEND_MAX) return 'già reinviata ' . self::RESEND_MAX . ' volte';
+        if ($sent && $sent[0] > $this->time() - self::RESEND_EVERY) return 'già reinviata nelle ultime 24 ore';
+        return '';
+    }
+
+    /**
+     * Reinvio dal pannello dell'email di conferma a chi è in attesa. Il consenso registrato non cambia; il link vale di
+     * nuovo confirm_days giorni. @return string '' se spedita, altrimenti il motivo
+     */
+    public function resendConfirm(int $id): string
+    {
+        $s = $this->subscriber($id);
+        if (!$s) return 'iscritto non trovato';
+        if (($why = $this->resendBlock($s)) !== '') return $why;
+        $pdo = $this->db();
+        $pdo->prepare('INSERT INTO service_mails (subscriber_id, kind, at) VALUES (?, \'confirm\', ?)')->execute([$id, $this->time()]);
+        $row = (int)$pdo->lastInsertId();
+        if (!$this->mailConfirm((string)$s['email'], (string)$s['lang'], (string)$s['token'])) {
+            $pdo->prepare('DELETE FROM service_mails WHERE rowid=?')->execute([$row]); // non spedita: non conta nel limite
+            return 'il server di posta ha rifiutato l\'invio';
+        }
+        $pdo->prepare('UPDATE subscribers SET updated_at=? WHERE id=? AND status=\'pending\'')->execute([$this->now(), $id]);
+        return '';
+    }
+
+    /**
+     * Cancellazione chiesta dal sito con il solo indirizzo. La risposta è la stessa che l'indirizzo sia iscritto o no:
+     * ricerca e invio dell'email stanno nella funzione restituita, da eseguire dopo la risposta (nemmeno il tempo la rivela).
+     * Stati: cancellazione, email, troppe. L'antispam lo controlla il chiamante.
+     * @return array{0:int,1:string,2:?callable}
+     */
+    public function requestUnsubscribe(array $post, string $ip): array
+    {
+        $this->db();
+        if (!empty($post['website'])) return [200, 'cancellazione', null];
+        $email = strtolower(trim((string)($post['email'] ?? '')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) return [422, 'email', null];
+        // Conteggio separato dalle iscrizioni: chi ha provato più volte a iscriversi deve comunque potersi cancellare.
+        if (!$this->attempt(hash('sha256', 'unsub|' . $this->ipHash($ip)))) return [429, 'troppe', null];
+        return [200, 'cancellazione', function () use ($email): void {
+            $pdo = $this->db();
+            $q = $pdo->prepare('SELECT * FROM subscribers WHERE email=? AND status<>\'unsubscribed\''); $q->execute([$email]);
+            if (!$s = $q->fetch()) return;
+            $pdo->prepare('DELETE FROM service_mails WHERE kind=\'unsub\' AND at<?')->execute([$this->time() - 86400]);
+            if (count($this->serviceMails((int)$s['id'], 'unsub', $this->time() - 86400)) >= self::UNSUB_MAIL_MAX) return;
+            $pdo->prepare('INSERT INTO service_mails (subscriber_id, kind, at) VALUES (?, \'unsub\', ?)')->execute([$s['id'], $this->time()]);
+            $lang = (string)$s['lang'];
+            if (!$this->mailAction($email, $lang, $this->unsubText($lang), $this->endpointUrl('unsubscribe', (string)$s['token']))) error_log('newsletter: email di cancellazione non spedita');
+        }];
+    }
+
+    /** Testi dell'email di cancellazione; il Template può cambiarli con texts[lingua]['unsub_mail']. */
+    private function unsubText(string $lang): array
+    {
+        $b = (string)$this->cfg['brand'];
+        $d = [
+            'it' => ['subject' => "Conferma la cancellazione dalla newsletter di $b", 'hello' => 'Ciao,', 'body' => "abbiamo ricevuto la richiesta di cancellare questo indirizzo dalla newsletter di $b. Per completare la cancellazione conferma qui:", 'button' => 'Confermo la cancellazione', 'ignore' => 'Se non sei stato tu, ignora questa email: la tua iscrizione resta com\'è.'],
+            'en' => ['subject' => "Confirm you want to unsubscribe from the $b newsletter", 'hello' => 'Hi,', 'body' => "we received a request to remove this address from the $b newsletter. To complete it, please confirm here:", 'button' => 'Confirm and unsubscribe', 'ignore' => 'If this wasn\'t you, just ignore this email: your subscription stays as it is.'],
+            'pl' => ['subject' => "Potwierdź wypisanie z newslettera $b", 'hello' => 'Cześć,', 'body' => "otrzymaliśmy prośbę o usunięcie tego adresu z newslettera $b. Aby dokończyć, potwierdź tutaj:", 'button' => 'Potwierdzam wypisanie', 'ignore' => 'Jeśli to nie Ty, zignoruj tę wiadomość: Twój zapis pozostaje bez zmian.'],
+        ];
+        $t = $this->text($lang);
+        return (array)($t['unsub_mail'] ?? []) + ($d[$lang] ?? $d[$this->cfg['langs'][0]] ?? $d['en']) + ['footer' => $t['footer']];
     }
 
     /** @return array{0:string,1:string} lingua, stato (confermata|scaduto) */
@@ -156,6 +260,7 @@ final class TpsNewsletter
         $pdo = $this->db();
         $q = $pdo->prepare('SELECT * FROM subscribers WHERE token = ?'); $q->execute([$token]); $s = $q->fetch();
         if (!$s || $token === '') return [(string)$this->cfg['langs'][0], 'scaduto'];
+        if ($s['status'] === 'unsubscribed') return [$s['lang'], 'scaduto']; // il vecchio link di conferma non annulla una cancellazione
         if ($s['status'] === 'pending' && strtotime($s['updated_at']) < $this->time() - (int)$this->cfg['confirm_days'] * 86400) return [$s['lang'], 'scaduto'];
         if ($s['status'] !== 'confirmed') $pdo->prepare('UPDATE subscribers SET status=\'confirmed\', confirmed_at=?, updated_at=? WHERE id=?')->execute([$this->now(), $this->now(), $s['id']]);
         return [$s['lang'], 'confermata'];
@@ -177,6 +282,13 @@ final class TpsNewsletter
         $q = $this->db()->prepare('UPDATE subscribers SET status=\'unsubscribed\', unsubscribed_at=?, updated_at=? WHERE email=? AND status<>\'unsubscribed\'');
         $q->execute([$this->now(), $this->now(), $email]);
         return $q->rowCount() === 1;
+    }
+
+    /** @return array<string,mixed>|null */
+    public function subscriber(int $id): ?array
+    {
+        $q = $this->db()->prepare('SELECT * FROM subscribers WHERE id=?'); $q->execute([$id]);
+        return $q->fetch() ?: null;
     }
 
     // ------------------------------------------------------------ statistiche e invio
@@ -258,7 +370,7 @@ final class TpsNewsletter
         $w = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $c = $this->db()->prepare('SELECT COUNT(*) FROM subscribers' . $w); $c->execute($args); $total = (int)$c->fetchColumn();
         $pages = max(1, (int)ceil($total / 50)); $page = min($pages, max(1, (int)($f['page'] ?? 1)));
-        $q = $this->db()->prepare('SELECT email, lang, status, source, consent_version, created_at, confirmed_at, unsubscribed_at FROM subscribers' . $w . ' ORDER BY id DESC LIMIT 50 OFFSET ' . (($page - 1) * 50));
+        $q = $this->db()->prepare('SELECT id, email, lang, status, source, consent_version, consent_at, created_at, updated_at, confirmed_at, unsubscribed_at FROM subscribers' . $w . ' ORDER BY id DESC LIMIT 50 OFFSET ' . (($page - 1) * 50));
         $q->execute($args);
         return ['rows' => $q->fetchAll(), 'total' => $total, 'page' => $page, 'pages' => $pages];
     }

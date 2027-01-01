@@ -977,10 +977,18 @@
     "consent": "Acconsento a ricevere la newsletter di uPakk.com. Ho letto l'informativa privacy.",
     "privacy": "informativa privacy",
     "sending": "Invio in corso…",
+    "unsubscribe": {
+      "note": "Cancellati quando vuoi.",
+      "open": "Cancella iscrizione",
+      "back": "Torna all'iscrizione",
+      "submit": "Invia il link",
+      "text": "Scrivi l'indirizzo con cui ti sei iscritto: ti mandiamo un'email con il link per confermare la cancellazione."
+    },
     "states": {
       "inviata": "Quasi fatto: ti abbiamo scritto per confermare l'iscrizione. Controlla la posta (anche nello spam) e apri il link.",
       "confermata": "Iscrizione confermata. Grazie! Riceverai le novità di uPakk.",
       "cancellata": "Ti sei cancellato dalla newsletter. Non riceverai altre email.",
+      "cancellazione": "Se l'indirizzo è iscritto, riceverai tra poco un'email: apri il link per confermare la cancellazione.",
       "scaduto": "Il link non è più valido. Iscriviti di nuovo qui sotto.",
       "errore": "Qualcosa non ha funzionato. Riprova tra qualche minuto.",
       "email": "Controlla l'indirizzo email.",

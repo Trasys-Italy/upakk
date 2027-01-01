@@ -1300,3 +1300,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Core: `backend/tps-security-v1.js` (nuovo, mostra il controllo appena c'è la Site Key), CSP con Cloudflare ammesso nella pagina Sicurezza anche senza chiavi, `dashboard-view.php` (registro in `<details>`), `rbac-core.php`, `index.php`, CSS dei moduli (`textarea` e caselle di spunta).
 - Test: `TpsSecurityTest.php` e `tests/tps-security-panel.php` aggiornati; modulo provato nel browser in locale con Cloudflare simulato, a 1100 e 390 px. Non provato sul server né con chiavi vere.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+
+## 2027-01-01 — Claude (master editor) — Newsletter 0.3.0 e tema 0.6.3: iscritti, reinvio della conferma, cancellazione dal sito
+
+- Base: branch `claude/project-thread-ft25je` @ `3f73ba0` (AntiSpam 1.1.0), branch `claude/project-thread-eug3sl`. Richiesta del titolare: vedere iscritti e in attesa, reinviare la conferma, cancellare un iscritto, «Cancellati quando vuoi» nel riquadro con conferma via email.
+- Plugin `tps-newsletter-social` 0.3.0: `tpsNlTechSubscribers()` nel pannello tecnico (password + codice per cancellare), `resendConfirm()` (uno ogni 24 ore, al massimo 3), `requestUnsubscribe()` e `action=unsubscribe_request` (risposta uguale per tutti, email spedita dopo la risposta, antispam `newsletter`). Nuova tabella `service_mails`. Un vecchio link di conferma non riattiva più chi si è cancellato.
+- Tema 0.6.3: `NewsletterForm` con la modalità cancellazione; testi it/en/pl. Adattatore `public/api/newsletter.php`: la richiesta di cancellazione funziona anche con il plugin spento. Le pagine con il modulo cambiano di proposito (etichetta `cambia-html`).
+- Prove: test PHP; percorso completo nel browser in locale sul sito Trasys compilato (iscrizione, conferma, richiesta, link) con posta simulata e indirizzi inventati. Non provato sul server né con Turnstile acceso.
+- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.

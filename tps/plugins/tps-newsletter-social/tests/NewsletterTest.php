@@ -92,6 +92,47 @@ nlok(($nl->stats()['counts']['confirmed'] ?? 0) === 0, 'nessun confermato rimast
 $now += 3700;
 nlok($sub(['email' => 'r0@b.it', 'consent' => '1'], '192.0.2.50')['json']['state'] === 'inviata' && $nl->db()->query("SELECT status FROM subscribers WHERE email='r0@b.it'")->fetchColumn() === 'pending', 're-iscrizione');
 
+// il vecchio link di conferma non annulla la cancellazione
+$tkr = $nl->db()->query("SELECT token FROM subscribers WHERE email='r1@b.it'")->fetchColumn();
+nlok(str_ends_with(tpsNewsletterHandle($nl, $req('GET', ['action' => 'confirm', 't' => $tkr]))['location'], '?stato=scaduto') && $nl->db()->query("SELECT status FROM subscribers WHERE email='r1@b.it'")->fetchColumn() === 'unsubscribed', 'conferma dopo la cancellazione');
+
+// 8b. cancellazione chiesta dal sito: stessa risposta per chiunque, email solo a chi è iscritto, link funzionante
+$ask = fn(string $e, string $ip, array $x = [], array $as = []) => tpsNewsletterHandle($nl, $req('POST', [], $x + ['action' => 'unsubscribe_request', 'email' => $e, 'lang' => 'it'], null, '', $ip), $as);
+$sub(['email' => 'via@b.it', 'consent' => '1', 'lang' => 'pl'], '192.0.2.60');
+$tv = $nl->db()->query("SELECT token FROM subscribers WHERE email='via@b.it'")->fetchColumn(); $nl->confirm($tv);
+$mails = [];
+$yes = $ask(' VIA@b.it ', '192.0.2.61'); $no = $ask('mai-visto@b.it', '192.0.2.62'); $gone = $ask('r1@b.it', '192.0.2.63');
+$same = fn(array $r) => [$r['code'], $r['json'], isset($r['after'])];
+nlok($same($yes) === [200, ['state' => 'cancellazione'], true] && $same($yes) === $same($no) && $same($yes) === $same($gone), 'risposta identica per iscritto, sconosciuto e già cancellato');
+nlok($mails === [], 'nessun invio prima della risposta');
+($no['after'])(); ($gone['after'])(); nlok($mails === [], 'nessuna email a chi non è iscritto');
+($yes['after'])();
+nlok(count($mails) === 1 && $mails[0]['to'] === 'via@b.it' && str_contains($mails[0]['s'], 'Potwierdź wypisanie') && str_contains($mails[0]['text'], 'action=unsubscribe&t=' . $tv), 'email nella lingua dell\'iscritto con il link');
+nlok($nl->db()->query("SELECT status FROM subscribers WHERE email='via@b.it'")->fetchColumn() === 'confirmed', 'senza conferma resta iscritto');
+for ($i = 0; $i < 4; $i++) { $x = $ask('via@b.it', '192.0.2.' . (70 + $i)); nlok($same($x) === $same($no), 'oltre il limite la risposta non cambia'); ($x['after'])(); }
+nlok(count($mails) === TpsNewsletter::UNSUB_MAIL_MAX, 'al massimo 3 email al giorno per indirizzo');
+nlok($ask('nope', '192.0.2.61')['json']['state'] === 'email' && $ask('a@b.it', '192.0.2.61', [], ['verify' => fn() => false])['json']['state'] === 'antispam', 'indirizzo non valido e antispam');
+nlok(!isset($ask('via@b.it', '192.0.2.61', ['website' => 'x'])['after']), 'trappola');
+for ($i = 0; $i < 5; $i++) $ask("q$i@b.it", '192.0.2.80');
+nlok($ask('q9@b.it', '192.0.2.80')['code'] === 429 && $sub(['email' => 'nuovo@b.it', 'consent' => '1'], '192.0.2.80')['code'] === 200, 'limite per impronta, separato dalle iscrizioni');
+nlok(tpsNewsletterHandle($nl, $req('GET', ['action' => 'unsubscribe_request', 'email' => 'via@b.it']))['code'] === 400, 'richiesta solo POST');
+nlok(str_ends_with(tpsNewsletterHandle($nl, $req('GET', ['action' => 'unsubscribe', 't' => $tv]))['location'], '/pl/newsletter/?stato=cancellata'), 'il link completa la cancellazione');
+
+// 8c. reinvio della conferma dal pannello: solo a chi è in attesa, uno ogni 24 ore, al massimo 3, link di nuovo valido
+$id = (int)$nl->db()->query("SELECT id FROM subscribers WHERE email='nuovo@b.it'")->fetchColumn();
+$tn = $nl->subscriber($id)['token']; $consent = $nl->subscriber($id)['consent_at']; $mails = [];
+$now += 8 * 86400;
+nlok($nl->resendConfirm($id) === '' && count($mails) === 1 && str_contains($mails[0]['text'], 'action=confirm&t=' . $tn), 'reinvio');
+nlok(str_contains($nl->resendConfirm($id), '24 ore') && count($mails) === 1, 'uno ogni 24 ore');
+$now += 86401; nlok($nl->resendConfirm($id) === '', 'secondo'); $now += 86401; nlok($nl->resendConfirm($id) === '', 'terzo');
+$now += 86401; nlok(str_contains($nl->resendConfirm($id), '3 volte') && count($mails) === 3, 'al massimo 3');
+nlok($nl->subscriber($id)['consent_at'] === $consent && $nl->confirm($tn)[1] === 'confermata', 'consenso invariato e link di nuovo valido');
+nlok($nl->resendConfirm($id) !== '' && $nl->resendConfirm(999999) !== '', 'mai a confermati o inesistenti');
+$sub(['email' => 'guasto@b.it', 'consent' => '1'], '192.0.2.90');
+$ig = (int)$nl->db()->query("SELECT id FROM subscribers WHERE email='guasto@b.it'")->fetchColumn();
+$ko = new TpsNewsletter($cfg, fn() => false, fn() => $now);
+nlok(str_contains($ko->resendConfirm($ig), 'server di posta') && $nl->resendConfirm($ig) === '', 'invio non riuscito: non conta nel limite');
+
 // 9. antispam: site key; azione sconosciuta
 nlok(tpsNewsletterHandle($nl, $req('GET', ['action' => 'antispam']))['json'] === ['site_key' => null], 'antispam spento');
 nlok(tpsNewsletterHandle($nl, $req('GET', ['action' => 'antispam']), ['site_key' => fn() => 'sk'])['json']['site_key'] === 'sk', 'antispam acceso');

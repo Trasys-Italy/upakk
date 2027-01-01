@@ -29,6 +29,7 @@ In produzione su www.upakk.com dal 02/12/2026: iscrizione con doppio consenso in
 - `POST action=subscribe` — `email`, `consent=1`, `lang`, `source`, campo trappola `website`, `cf-turnstile-response` (se l'antispam è attivo). Salva "pending" e invia l'email di conferma. Risposte `state`: `inviata`, `email`, `consenso`, `troppe`, `antispam`, `errore`.
 - `GET action=confirm&t=` → conferma, redirect a `/<lingua>/newsletter/?stato=confermata`.
 - `GET|POST action=unsubscribe&t=` → cancellazione (anche one-click RFC 8058 da `List-Unsubscribe-Post`).
+- `POST action=unsubscribe_request` — `email`, `lang`, `website`, `cf-turnstile-response`. Se l'indirizzo è iscritto parte l'email con il link di cancellazione; la risposta (`cancellazione`) è la stessa per chiunque. Resta attiva anche con il plugin spento.
 - `POST action=send` (header `X-Newsletter-Token`) — JSON `{subject:{it,en,pl}, html:{…}, text?:{…}, offset?, test?, test_to?, test_lang?}`; blocchi da 40 (`NL_BATCH`), risponde `next_offset`.
 - `GET action=health|stats` (header `X-Newsletter-Token`) — conteggi per stato e lingua, ultimo invio.
 - `GET action=antispam` — site key Turnstile se il servizio è attivo, altrimenti `null`.

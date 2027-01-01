@@ -139,8 +139,9 @@ function tpsNlOpSubscribers(TpsNewsletter $nl, array $q, array $user): string
         . '<label>Lingua <select name="lang">' . $opt($langs, $f['lang']) . '</select></label><button>Filtra</button></form>';
     $rows = '';
     foreach ($r['rows'] as $s) {
-        $rows .= '<tr><td>' . tpsNlEsc($s['email']) . '</td><td>' . tpsNlEsc(strtoupper((string)$s['lang'])) . '</td><td>' . tpsNlEsc(TpsNewsletter::SUB_STATUS[$s['status']] ?? $s['status']) . '</td>'
+        $rows .= '<tr><td>' . tpsNlEsc($s['email']) . '</td><td>' . tpsNlEsc(strtoupper((string)$s['lang'])) . '</td><td>' . tpsNlEsc(TpsNewsletter::SUB_STATUS[$s['status']] ?? $s['status']) . (tpsNlExpired($nl, $s) ? ' · link scaduto' : '') . '</td>'
             . '<td>' . tpsNlEsc(tpsNlTime($s['created_at'])) . '</td><td>' . tpsNlEsc(tpsNlTime($s['confirmed_at'])) . '</td><td>' . tpsNlEsc((string)$s['source']) . '</td><td>'
+            . ($s['status'] !== 'pending' ? '' : (($block = $nl->resendBlock($s)) === '' ? tpsNlOpForm($user, 'p_nl_resend', '<input type="hidden" name="id" value="' . (int)$s['id'] . '"><input type="hidden" name="back" value="' . tpsNlEsc(http_build_query(['tab' => 'iscritti'] + array_filter($f))) . '">', 'Invia di nuovo la conferma') : '<span>' . tpsNlEsc(ucfirst($block)) . '</span> '))
             . ($s['status'] !== 'unsubscribed' ? tpsNlOpForm($user, 'p_nl_unsub', '<input type="hidden" name="email" value="' . tpsNlEsc($s['email']) . '"><input type="hidden" name="back" value="' . tpsNlEsc(http_build_query(['tab' => 'iscritti'] + array_filter($f))) . '">', 'Cancella') : tpsNlEsc(tpsNlTime($s['unsubscribed_at'])))
             . '</td></tr>';
     }
@@ -197,6 +198,9 @@ function tpsNlOpAction(TwcPluginApi $tps, string $act, array $post, array $user)
             $ok = $nl->unsubscribeEmail($email);
             $q = (string)($post['back'] ?? 'tab=iscritti');
             return ['notice' => $ok ? 'Indirizzo cancellato dalla newsletter.' : 'Indirizzo non presente tra gli iscritti attivi.', 'query' => preg_match('/^[A-Za-z0-9_=&.%-]{0,300}$/D', $q) ? $q : 'tab=iscritti'];
+        case 'p_nl_resend':
+            $q = (string)($post['back'] ?? 'tab=iscritti');
+            return ['notice' => tpsNlResend($nl, $id), 'query' => preg_match('/^[A-Za-z0-9_=&.%-]{0,300}$/D', $q) ? $q : 'tab=iscritti'];
         case 'p_nl_tick':
             $r = tpsNlTick($tps);
             $a = $r['auto'];

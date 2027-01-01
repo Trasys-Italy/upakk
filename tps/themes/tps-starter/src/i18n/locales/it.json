@@ -74,10 +74,18 @@
     "consent": "Acconsento a ricevere la newsletter. Ho letto l'informativa privacy.",
     "privacy": "informativa privacy",
     "sending": "Invio in corso…",
+    "unsubscribe": {
+      "note": "Cancellati quando vuoi.",
+      "open": "Cancella iscrizione",
+      "back": "Torna all'iscrizione",
+      "submit": "Invia il link",
+      "text": "Scrivi l'indirizzo con cui ti sei iscritto: ti mandiamo un'email con il link per confermare la cancellazione."
+    },
     "states": {
       "inviata": "Quasi fatto: controlla la posta e conferma l'iscrizione.",
       "confermata": "Iscrizione confermata. Grazie!",
       "cancellata": "Ti sei cancellato dalla newsletter.",
+      "cancellazione": "Se l'indirizzo è iscritto, riceverai tra poco un'email: apri il link per confermare la cancellazione.",
       "scaduto": "Il link non è più valido. Iscriviti di nuovo.",
       "errore": "Qualcosa non ha funzionato. Riprova tra qualche minuto.",
       "email": "Controlla l'indirizzo email.",

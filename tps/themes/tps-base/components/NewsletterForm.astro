@@ -10,6 +10,8 @@ type Lang = string;
 interface Props { lang: Lang; compact?: boolean; source?: string }
 const { lang, compact = false, source = 'sito' } = Astro.props;
 const t = dict(lang).newsletter;
+// Cancellazione dallo stesso riquadro (0.6.3): solo se il progetto ha i testi newsletter.unsubscribe.
+const u = t.unsubscribe;
 // Identificatore stabile (lingua + posizione del modulo): stesse pagine a ogni build, necessario per la prova "HTML identico".
 const id = `nl-${createHash('sha256').update(`${lang}|${source}`).digest('hex').slice(0, 6)}`;
 // Testo del consenso con il link all'informativa al posto della parola del dizionario (t.privacy): prima, link, dopo.
@@ -28,9 +30,11 @@ const [before, after] = at >= 0 ? [t.consent.slice(0, at), t.consent.slice(at + 
     <input id={`${id}-e`} type="email" name="email" required autocomplete="email" inputmode="email" placeholder={t.email} />
     <button type="submit" class="up-btn up-btn-primary">{t.submit}</button>
   </div>
-  <label class="nl-consent"><input type="checkbox" name="consent" value="1" required /> <span>{before}<a href={href(lang, 'privacy')}>{t.privacy}</a>{after}</span></label>
+  <label class="nl-consent" data-nl-consent><input type="checkbox" name="consent" value="1" required /> <span>{before}<a href={href(lang, 'privacy')}>{t.privacy}</a>{after}</span></label>
+  {u && <p class="nl-unsub-text" data-nl-unsub hidden>{u.text}</p>}
   <div class="nl-cf" data-turnstile></div>
   <p class="nl-msg" role="status" aria-live="polite" hidden></p>
+  {u && <p class="nl-leave"><span data-nl-note>{u.note}</span> <button type="button" data-nl-toggle aria-pressed="false" data-on={u.open} data-off={u.back} data-submit={u.submit}>{u.open}</button></p>}
   <script type="application/json" data-states set:html={JSON.stringify({ ...t.states, sending: t.sending })} />
 </form>
 <style>
@@ -43,6 +47,11 @@ const [before, after] = at >= 0 ? [t.consent.slice(0, at), t.consent.slice(at + 
   .nl-consent { display: flex; gap: var(--space-2); align-items: flex-start; font-size: 13px; line-height: 1.4; }
   .nl-consent input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
   .nl-consent a { color: inherit; text-decoration: underline; }
+  .nl-consent[hidden], .nl-unsub-text[hidden], [data-nl-note][hidden] { display: none; }
+  .nl-unsub-text { margin: 0; font-size: 14px; line-height: 1.5; }
+  .nl-leave { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font-size: 14px; }
+  .nl-leave button { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .nl-leave button:hover { border-color: currentColor; }
   .nl-msg { margin: 0; font-weight: 600; }
   .nl-cf:empty { display: none; }
   .nl-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -81,19 +90,37 @@ const [before, after] = at >= 0 ? [t.consent.slice(0, at), t.consent.slice(at + 
     const msg = f.querySelector<HTMLElement>('.nl-msg')!;
     const states = JSON.parse(f.querySelector('[data-states]')!.textContent || '{}');
     const show = (k: string) => { msg.hidden = false; msg.textContent = states[k] ?? states.errore; };
+    // Iscrizione o cancellazione: stesso campo email e stessa verifica anti-spam, cambia solo l'azione inviata.
+    const act = f.querySelector<HTMLInputElement>('input[name=action]')!;
+    const leaving = () => act.value === 'unsubscribe_request';
+    const toggle = f.querySelector<HTMLButtonElement>('[data-nl-toggle]');
+    const main = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const join = main.textContent;
+    toggle?.addEventListener('click', () => {
+      const on = !leaving();
+      act.value = on ? 'unsubscribe_request' : 'subscribe';
+      f.querySelector<HTMLElement>('[data-nl-consent]')!.hidden = on;
+      f.querySelector<HTMLElement>('[data-nl-unsub]')!.hidden = !on;
+      f.querySelector<HTMLElement>('[data-nl-note]')!.hidden = on;
+      main.textContent = on ? toggle.dataset.submit! : join;
+      toggle.textContent = on ? toggle.dataset.off! : toggle.dataset.on!;
+      toggle.setAttribute('aria-pressed', String(on));
+      msg.hidden = true;
+      f.querySelector<HTMLInputElement>('input[name=email]')!.focus();
+    });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = f.querySelector<HTMLInputElement>('input[name=email]')!;
       const consent = f.querySelector<HTMLInputElement>('input[name=consent]')!;
       if (!email.validity.valid) return show('email');
-      if (!consent.checked) return show('consenso');
+      if (!leaving() && !consent.checked) return show('consenso');
       const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
       btn.disabled = true; show('sending');
       try {
         // getAttribute: con il campo nascosto name="action" la proprietà f.action restituisce il campo, non l'indirizzo.
         const r = await fetch(f.getAttribute('action') || '/api/newsletter.php', { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' } });
         const j = await r.json().catch(() => ({}));
-        show(j.state ?? (r.ok ? 'inviata' : 'errore'));
+        show(j.state ?? (r.ok ? (leaving() ? 'cancellazione' : 'inviata') : 'errore'));
         if (r.ok) f.reset();
         if (widget) (window as unknown as { turnstile: TS }).turnstile.reset(widget);
       } catch { show('errore'); }

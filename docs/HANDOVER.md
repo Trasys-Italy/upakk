@@ -2,6 +2,10 @@
 
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## Newsletter 0.3.0: elenco iscritti, reinvio, cancellazione dal sito — 01/01/2027
+- **Fatto (branch `claude/project-thread-eug3sl`, sopra `claude/project-thread-ft25je`, da unire solo con l'ok del titolare)**: plugin `tps-newsletter-social` 0.3.0 (elenco degli iscritti nel pannello tecnico, reinvio della conferma, cancellazione dalla riga, cancellazione dal sito con conferma via email) e tema 0.6.3 («Cancellati quando vuoi» nel riquadro). Il link di cancellazione era già in tutte le newsletter.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); provare dal vivo una cancellazione con un indirizzo proprio. Da decidere: le iscrizioni mai confermate restano in archivio senza scadenza.
+
 ## TPS Security 1.1.0: un solo salvataggio, link a Cloudflare, registro chiuso — 01/01/2027
 - **Fatto (branch `claude/project-thread-ft25je`, sopra `claude/project-thread-84bc0c`, da unire solo con l'ok del titolare)**: chiavi, domini e servizi AntiSpam in un solo modulo con una sola conferma; link a Cloudflare Turnstile; «Registro sicurezza» chiuso all'apertura. Le chiavi già salvate restano valide.
 - **Prossimo punto di ripartenza**: unire questa PR (contiene anche Foto 0.2.0), poi quella di `Trasys-Italy/trasys`, che pubblica www.trasys.it; provare dal vivo un salvataggio con chiavi vere.

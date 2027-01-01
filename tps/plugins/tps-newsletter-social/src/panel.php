@@ -81,3 +81,74 @@ function tpsNlTick(TwcPluginApi $tps, ?int $limit = null): array
     $nl->setMeta('queue_last_run', $nl->now());
     return ['auto' => $a, 'queue' => $q];
 }
+
+function tpsNlCss(): string
+{
+    $f = dirname(__DIR__) . '/assets/newsletter.css';
+    return '<link rel="stylesheet" href="./?plugin_asset=tps-newsletter-social/newsletter.css&amp;v=' . (is_file($f) ? substr((string)hash_file('sha256', $f), 0, 10) : '0') . '">';
+}
+
+/** Reinvio della conferma: esito da mostrare nel pannello. */
+function tpsNlResend(TpsNewsletter $nl, int $id): string
+{
+    $why = $nl->resendConfirm($id);
+    return $why === '' ? 'Email di conferma inviata di nuovo.' : 'Email non inviata: ' . $why . '.';
+}
+
+/** Data della conferma scaduta? (il link vale confirm_days giorni dall'ultimo invio) */
+function tpsNlExpired(TpsNewsletter $nl, array $s): bool
+{
+    return $s['status'] === 'pending' && strtotime((string)$s['updated_at']) < strtotime($nl->now()) - (int)$nl->cfg['confirm_days'] * 86400;
+}
+
+/**
+ * Pannello tecnico: elenco degli iscritti con filtri per stato, ricerca, reinvio della conferma e cancellazione.
+ * La cancellazione passa da un riquadro con password e codice. Niente stili in linea: la CSP del pannello li blocca.
+ */
+function tpsNlTechSubscribers(TpsNewsletter $nl, array $counts, array $q): string
+{
+    $sec = 'p-tps-newsletter-social-newsletter';
+    $str = static fn(string $k): string => is_string($q[$k] ?? null) ? $q[$k] : '';
+    $status = isset(TpsNewsletter::SUB_STATUS[$str('stato')]) ? $str('stato') : '';
+    $find = mb_substr(trim($str('cerca')), 0, 100);
+    $url = static fn(array $p): string => './?' . tpsNlEsc(http_build_query(['section' => $sec] + array_filter($p, static fn($v) => $v !== '')));
+
+    $del = (int)$str('cancella') > 0 ? $nl->subscriber((int)$str('cancella')) : null;
+    if ($del && $del['status'] !== 'unsubscribed') {
+        return tpsNlCss() . '<h2>Cancellare questo iscritto?</h2><p><strong>' . tpsNlEsc($del['email']) . '</strong> · ' . tpsNlEsc(TpsNewsletter::SUB_STATUS[$del['status']] ?? $del['status']) . '</p>'
+            . '<p>Non riceverà più nulla. L\'indirizzo resta tra i cancellati come prova della revoca; per tornare deve iscriversi di nuovo dal sito.</p><div class="profile-forms nl-confirm">'
+            . tpsNlForm('newsletter_unsubscribe', '<input type="hidden" name="id" value="' . (int)$del['id'] . '">', 'Cancella dalla newsletter', true)
+            . '<p><a class="nl-back" href="' . $url(['stato' => $status, 'cerca' => $find]) . '">Annulla</a></p></div>';
+    }
+
+    $r = $nl->subscribers(['q' => $find, 'status' => $status, 'page' => (int)$str('pagina')]);
+    $tabs = '';
+    foreach (['' => 'Tutti', 'confirmed' => 'Confermati', 'pending' => 'In attesa di conferma', 'unsubscribed' => 'Cancellati'] as $k => $label) {
+        $n = $k === '' ? array_sum(array_map('intval', $counts)) : (int)($counts[$k] ?? 0);
+        $tabs .= '<a href="' . $url(['stato' => $k]) . '"' . ($k === $status ? ' aria-current="page"' : '') . '>' . $label . ' (' . $n . ')</a>';
+    }
+    $rows = '';
+    foreach ($r['rows'] as $s) {
+        $act = '—';
+        if ($s['status'] !== 'unsubscribed') {
+            $block = $s['status'] === 'pending' ? $nl->resendBlock($s) : '';
+            $act = '<div class="nl-actions">'
+                . ($s['status'] !== 'pending' ? '' : ($block === '' ? tpsNlForm('newsletter_resend', '<input type="hidden" name="id" value="' . (int)$s['id'] . '">', 'Invia di nuovo la conferma', false) : '<span>' . tpsNlEsc(ucfirst($block)) . '</span>'))
+                . '<a href="' . $url(['cancella' => (string)$s['id'], 'stato' => $status, 'cerca' => $find]) . '">Cancella</a></div>';
+        }
+        $rows .= '<tr><td>' . tpsNlEsc($s['email']) . '</td><td>' . tpsNlEsc(TpsNewsletter::SUB_STATUS[$s['status']] ?? $s['status']) . (tpsNlExpired($nl, $s) ? ' · link scaduto' : '') . '</td>'
+            . '<td data-k="Lingua">' . tpsNlEsc(strtoupper((string)$s['lang'])) . '</td><td data-k="Iscrizione">' . tpsNlEsc(tpsNlTime($s['consent_at'] ?: $s['created_at'])) . '</td>'
+            . '<td data-k="Conferma o cancellazione">' . tpsNlEsc(tpsNlTime($s['status'] === 'unsubscribed' ? $s['unsubscribed_at'] : ($s['status'] === 'confirmed' ? $s['confirmed_at'] : null))) . '</td><td>' . $act . '</td></tr>';
+    }
+    if ($rows === '') $rows = '<tr><td colspan="6">' . ($find !== '' ? 'Nessun indirizzo trovato.' : 'Nessun indirizzo in questo elenco.') . '</td></tr>';
+    $pager = '';
+    if ($r['pages'] > 1) {
+        $pg = static fn(int $n): string => $url(['stato' => $status, 'cerca' => $find, 'pagina' => (string)$n]);
+        $pager = '<p>Pagina ' . $r['page'] . ' di ' . $r['pages'] . ($r['page'] > 1 ? ' · <a href="' . $pg($r['page'] - 1) . '">Precedente</a>' : '') . ($r['page'] < $r['pages'] ? ' · <a href="' . $pg($r['page'] + 1) . '">Successiva</a>' : '') . '</p>';
+    }
+    return tpsNlCss() . '<h2>Iscritti</h2><nav class="promote-tabs nl-tabs" aria-label="Iscritti per stato">' . $tabs . '</nav>'
+        . '<form class="user-toolbar" method="get" action="./"><input type="hidden" name="section" value="' . $sec . '">' . ($status !== '' ? '<input type="hidden" name="stato" value="' . tpsNlEsc($status) . '">' : '')
+        . '<input type="search" name="cerca" maxlength="100" value="' . tpsNlEsc($find) . '" placeholder="Cerca un indirizzo" aria-label="Cerca un indirizzo"></form>'
+        . '<div class="audit-scroll nl-list"><table><thead><tr><th>Email</th><th>Stato</th><th>Lingua</th><th>Iscrizione</th><th>Conferma o cancellazione</th><th>Azioni</th></tr></thead><tbody>' . $rows . '</tbody></table></div>' . $pager
+        . '<p>La conferma si può inviare di nuovo una volta ogni 24 ore, al massimo ' . TpsNewsletter::RESEND_MAX . ' volte. Gli indirizzi sono dati personali: non copiarli fuori dal pannello.</p>';
+}
