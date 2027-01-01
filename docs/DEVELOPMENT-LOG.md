@@ -1215,6 +1215,11 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Test: `PluginTest.php`, `tests/analytics-api.php`, `tests/ga4-tag.php` (nuovo), `tests/seo-manager-mysql.php` (solo in CI), `scripts/test-ga4-consent.mjs` (nuovo, browser). Google è simulato: nessun collegamento reale provato.
 - Prossimo passo: PR di allineamento di Trasys.
 
+## 2027-01-01 — Claude (master editor) — Test dell'editor senza anno fisso
+
+- `tests/content-editor.php` si aspettava le foto caricate in `/media/2026/`: dal 1° gennaio falliva e fermava ogni pubblicazione (run 53106077552, sito online non toccato). Ora controlla `/media/AAAA/MM/`. Nessuna modifica al codice del sito.
+- Test: `tests/content-editor.php` e i test dei plugin; il resto in CI.
+
 ## 2027-01-01 — Claude (master editor) — Directory comune /blog/ e documento unico dei ruoli
 
 - Base `main` @ `e3f236b`, branch `claude/project-thread-tawhbt`. Richiesta del titolare: directory comune per gli articoli, ruoli definiti, regole comuni, redirect per i motori di ricerca.
@@ -1225,3 +1230,28 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - `tests/content-editor.php`: l'anno 2026 era scritto nel test e dal 01/01/2027 il job `backend` falliva su ogni PR (anche la #186).
 - Prove: build vetrina identica alla base (194 file); staging con i soli indirizzi EN e PL del blog cambiati; `pages-identity.mjs` e test PHP senza database verdi. I test MySQL girano in CI.
 - Prossimo passo: ok del titolare, unione della PR #187, poi della PR #42 di `Trasys-Italy/trasys`.
+
+## 2026-12-22 — Claude (chat Skills e SEO) — Incidente: richiesta del lotto 1 SEO finita con «There is no active transaction»
+
+- Base: `main` @ `2d8be0e`, branch `fix/track-transazione`.
+- Cosa è successo: il workflow «Contenuti - richieste all'editor» (run 51004463994) ha applicato `20261221-2300-seo-recupero-lotto1.json` con il SEO Manager appena aggiornato. Al primo `track` il servizio ha costruito il SEO Manager, che ha creato la tabella `server_errors` (schema 4, arrivato con 0.6.2, #164). Su MySQL il CREATE TABLE fa un commit implicito: le operazioni 0–12 (observe e 3 `seo`) sono state salvate, le successive sono andate in autocommit e il commit finale è fallito. Il file è rimasto in `content-requests/`, nessuna pubblicazione partita, nessun export scritto.
+- Correzione (Core + plugin): `content-run.php` risolve i servizi dei plugin prima della transazione; il SEO Manager 0.6.4 → **0.6.5** non esegue DDL dentro una transazione aperta; `TpsContentStore::tx()` segnala in chiaro una transazione chiusa da un commit implicito invece di «There is no active transaction».
+- Test: nuovi casi in PluginTest del SEO Manager (nessuno schema creato in transazione, track funzionante) e in `tests/content-cli.php`; `scripts/test-php.sh` verde.
+- Contenuto: la richiesta del lotto 1 va riapplicata **senza le `observe`** (già salvate): `seo` è idempotente e `track` segnala «già seguite» per quanto già scritto. PR separata.
+
+## 2026-12-30 — Claude (contenuti programmati) — tradizione del mercoledì: il Carnevale di Castrovillari
+
+- Solo contenuto: richiesta `content-requests/20261230-0800-carnevale-di-castrovillari.json` (`save` calabria/carnevale-di-castrovillari, sezione tradizioni, + traduzioni EN e PL + `track` di «carnevale di castrovillari», «carnevale castrovillari 2027», «carnevale del pollino» su `/calabria/carnevale-di-castrovillari/` e «castrovillari carnival» su `/en/calabria/carnevale-di-castrovillari/`). Nessuna modifica a codice, Core, plugin o configurazioni.
+- Scelta: il carnevale non era ancora trattato (la guida `tradizioni-calabresi` non lo cita); cade a febbraio 2027 (martedì grasso 9/2, calcolato dalla Pasqua del 28/3/2027), quindi l'articolo esce con qualche settimana di anticipo.
+- Fonti: IOV World (scheda del Festival internazionale del folklore – Carnevale di Castrovillari: Organtino 1635, Pro Loco e Vittorio Vigiano 1959, concorso dei gruppi mascherati dal 1989, Premio Cultura, rogo di Re Carnevale, carnevale storico MiBACT 2017, oltre 100 eventi), eventiesagre.it (Organtino di Cesare Quintana, manoscritto nella Biblioteca civica), DiLei/thewom (anni Settanta, concorso di serenate «Gianni Francomano»), italia.it (Castrovillari «Città del Carnevale», Cìvita e castello aragonese, cipolla bianca De.Co.), greenMe (dolci di carnevale calabresi: chiacchiere, graviuòli, chjina di San Fili, pignolata reggina).
+- Foto `civita`, già presente nel manifesto: Wikimedia Commons non raggiungibile da questa sessione (proxy 403), quindi nessuna foto nuova verificabile.
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL, link interni presenti.
+
+## 2027-01-01 — Claude (contenuti programmati) — Ricetta del venerdì: giurgiulena calabrese
+
+- Base `main` @ `e3f236b`, branch `contenuti/2027-01-01-giurgiulena-calabrese`. Richiesta `content-requests/20270101-0800-giurgiulena-calabrese.json`: `save` ricette/giurgiulena-calabrese (published), traduzioni EN e PL, `track` IT (4 parole) ed EN (2 parole).
+- Ingredienti solo da dispensa (sesamo, mandorle, miele, zucchero, scorza d'arancia, cannella, codette); in `da_casa` acqua e foglie d'arancio facoltative. Nessuna scheda della dispensa pertinente: link interni a mostaccioli, crocette di fichi secchi e tradizioni calabresi.
+- Fonti: Gambero Rosso (giurgiulena, Castrovillari e Pollino, ingredienti e procedimento); Wikipedia EN «Giurgiulena» (origine araba del nome, diffusione in Calabria e Sicilia). Non è tra i PAT della Calabria (c'è solo il «pane con la giuggiulena», opuscolo ARSAC): nel testo non si cita alcun riconoscimento.
+- Foto nuova `sesamo` in `src/data/foto.json`: Commons `Sesame-Seeds.jpg` (Shailesh Humbad, pubblico dominio), nome verificato tramite copia di Wikipedia perché Commons non è raggiungibile da questa sessione; `fetch-photos.mjs` ricontrolla la licenza in build.
+- Test in locale: `check-content-requests.php`, build e `check-seo.mjs` in staging e in vetrina production, verdi; pagina presente in `dist/` in IT, EN e PL.
+- CI della PR #186: `frontend` e `master-editor` verdi; la foto `sesamo` supera il controllo della licenza in build (compare in /crediti-foto/). `identity` segnala solo le pagine dei crediti foto (modifica voluta, etichetta `cambia-html`). **`backend` rosso non per questa PR**: `tests/content-editor.php:146` aspetta `/media/2026/` scritto fisso e dal 01/01/2027 fallisce anche su `main` @ `e3f236b`. Correggerlo è una modifica di codice, fuori dal mandato dei contenuti programmati: PR lasciata aperta e non unita, in attesa della correzione del test su `main`.

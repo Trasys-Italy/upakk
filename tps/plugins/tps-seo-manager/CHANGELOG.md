@@ -1,5 +1,11 @@
 # Changelog — TPS SEO Manager
 
+## 0.7.1 — 01/01/2027 (correzione preparata il 22/12 come 0.6.5)
+
+- **Correzione dell'incidente del lotto 1 SEO.** Costruito dentro la transazione di una richiesta all'editor, il SEO Manager creava la tabella `server_errors` (schema 4, 0.6.2). Su MySQL il CREATE TABLE ha chiuso la transazione con un commit implicito e la richiesta è finita con «There is no active transaction».
+- Ora il costruttore non esegue CREATE/ALTER quando c'è una transazione aperta: gli schemi mancanti si creano alla costruzione successiva, fuori transazione.
+- Il servizio `seo.keywords` costruisce il SEO Manager quando viene risolto, cioè prima della transazione (`content-run.php`).
+
 ## 0.7.0 — 31/12/2026
 
 - **Google Analytics 4** (segnalazione #183), nuovo riquadro nel pannello tecnico → SEO Manager:
