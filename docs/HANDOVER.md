@@ -7,6 +7,11 @@ Ultimo aggiornamento: 31/12/2026 (Google Analytics 4 nel SEO Manager, segnalazio
 - **Fatto (branch `claude/project-thread-tawhbt`, da unire solo con l'ok del titolare)**: [tps/RUOLI-E-REGOLE.md](tps/RUOLI-E-REGOLE.md); bozze di tipo `blog` sempre in `/blog/<slug>/`; rotte EN/PL/ES/FR del blog in `/blog/` (anche in `tps-starter`); newsletter 0.2.2 con `moved`.
 - **Prossimo punto di ripartenza**: unire la PR #187, poi la #42 di `Trasys-Italy/trasys` (che pubblica www.trasys.it). Solo dopo la pubblicazione di uPakk ha senso generare la chiave delle bozze su uPakk.
 
+## Copertine degli articoli di Muse — 01/01/2027
+- **Problema**: l'API delle bozze metteva la copertina in fondo all'articolo e accettava nel testo immagini inesistenti; su Trasys sei articoli risultano con la foto rotta.
+- **Fatto (branch `claude/project-thread-tawhbt`, da unire solo con l'ok del titolare)**: `backend/content/content-body.php`, guida in [tps/BOZZE-DA-APPROVARE.md](tps/BOZZE-DA-APPROVARE.md). Nessun effetto sulle pagine di uPakk, che non ha articoli in `/blog/`.
+- **Prossimo punto di ripartenza**: unire la PR del master, poi quella di `Trasys-Italy/trasys`, che pubblica e corregge i sei articoli.
+
 ## Google Analytics 4 nel SEO Manager 0.7.0 — 31/12/2026
 - **Decisione del titolare**: aggiornare il master e poi tutti i siti TPS, a partire da Trasys (segnalazione #183).
 - **Fatto (branch `claude/project-thread-1tgm2g`)**: collegamento GA4 in sola lettura, raccolta notturna, scheda Analytics → Google Analytics, rotta `ga4-summary`, misurazione sul sito in Basic Consent Mode (spenta all'inizio). Guida: [tps/SEO-PROVIDER-SETUP.md §9](tps/SEO-PROVIDER-SETUP.md).

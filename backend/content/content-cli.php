@@ -5,7 +5,8 @@ declare(strict_types=1);
  * avviato dai workflow tramite cPanel: nessun indirizzo pubblico, nessun token in più). Era il plugin tps-content-editor.
  *
  *   sync    se c'è <privato>/content-sync.json (export dei Markdown del commit pubblicato) lo importa con il ponte
- *           (nuovi + aggiornamenti dei contenuti mai modificati nell'editor), poi scrive l'export
+ *           (nuovi + aggiornamenti dei contenuti mai modificati nell'editor), corregge copertine e collegamenti rotti
+ *           degli articoli (content-body.php), poi scrive l'export
  *   export  scrive <privato>/content-export.json (0600): la sorgente della build Astro
  *   seed    (staging) importa <privato>/content-seed.json, i contenuti di produzione, nel database dello staging
  *   apply   applica <privato>/content-request.json (richiesta di Claude o di SEO Autopilot, vedi apply()) e scrive l'export
@@ -92,12 +93,12 @@ final class TpsContentCli
     }
 
     /** @return list<string> righe di output, l'ultima è l'esito */
-    public static function run(PDO $pdo, string $privateDir, string $schemaDir, string $cmd, ?callable $services = null): array
+    public static function run(PDO $pdo, string $privateDir, string $schemaDir, string $cmd, ?callable $services = null, ?string $siteRoot = null): array
     {
         $out = [];
         if (!in_array($cmd, ['sync', 'export', 'apply', 'seed'], true)) return ['ESITO: ERRORE comando sconosciuto'];
         try {
-            $store = contentStore($pdo, $schemaDir, dirname(realpath($schemaDir) ?: $schemaDir, 2) . '/media');
+            $store = contentStore($pdo, $schemaDir, ($siteRoot ?? dirname(realpath($schemaDir) ?: $schemaDir, 2)) . '/media');
             $req = $privateDir . '/content-request.json';
             if ($cmd === 'apply') {
                 if (!is_file($req) || is_link($req)) return ['ESITO: ERRORE nessuna richiesta'];
@@ -125,6 +126,11 @@ final class TpsContentCli
                 if ($r['errors']) return [...array_slice($r['errors'], 0, 10), 'ESITO: ERRORE contenuti dei Markdown non validi: nessuna modifica'];
                 $out[] = "ponte dai Markdown: {$r['created']} nuovi, {$r['updated']} aggiornati, {$r['unchanged']} invariati";
                 foreach ($r['protected'] as $p) $out[] = "protetto (modificato nell'editor, Markdown ignorato): $p";
+            }
+            // Articoli pubblicati con la copertina rotta o collegamenti a sezioni spostate (content-body.php): revisioni annullabili.
+            if ($cmd === 'sync' && in_array('blog', contentConfig($schemaDir)['types'], true)) {
+                $site = dirname(realpath($schemaDir) ?: $schemaDir, 2);
+                array_push($out, ...TpsContentBody::repair($store, $siteRoot ?? $site, contentMovedSections()));
             }
             $exp = $store->export();
             $tmp = $privateDir . '/.content-export-' . bin2hex(random_bytes(6)) . '.tmp';

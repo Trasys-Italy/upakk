@@ -1261,3 +1261,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - PR #179 unita il 01/01/2027 (la CI backend era rossa il 30/12 per il test `tps-social-ads` «spesa del mese contata», estraneo alla richiesta). Workflow «Contenuti - richieste all'editor» (run 53107106055) riuscito: save + EN + PL + 2 `track` (4 parole aggiunte), voce in `content-requests/registro.md`. «Pubblica sito vetrina» (run 53107373493) riuscito, backup su Google Drive verificato, pagine nuove `calabria/`, `en/calabria/`, `pl/kalabria/carnevale-di-castrovillari/`.
 - Verifica HTTP diretta di www.upakk.com non possibile da questa sessione (host non raggiungibile dal proxy): risultano dal log del deploy.
 - Aggiornata la tabella «Contenuti pubblicati in automatico» in `docs/HANDOVER.md`.
+
+## 2027-01-01 — Claude (master editor) — Copertine degli articoli depositati e immagini inesistenti
+
+- Base `main` @ `51c4f3d`, branch `claude/project-thread-tawhbt`. Causa nel Core: `deposit()` registrava la copertina come blocco dopo il testo e non controllava le immagini citate; inviare di nuovo una bozza con lo stesso id di copertina dava errore.
+- Nuovo `backend/content/content-body.php`: copertina come prima immagine del testo, rifiuto di immagini inesistenti e segnaposto, collegamenti a sezioni spostate (`moved_sections` in `backend/site.php`), correzione degli articoli pubblicati nel comando `sync` (revisioni annullabili). `mediaUsage` e la migrazione staging → www considerano anche i file citati nel testo.
+- Test: nuovo `tests/content-body.php`; risultati completi nella PR.
+- Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
