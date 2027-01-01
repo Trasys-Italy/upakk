@@ -2,6 +2,11 @@
 
 Ultimo aggiornamento: 31/12/2026 (Google Analytics 4 nel SEO Manager, segnalazione #183). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## Directory comune /blog/ e ruoli — 01/01/2027
+- **Richiesta del titolare**: una directory comune per gli articoli, ruoli definiti e regole comuni, redirect per i motori di ricerca.
+- **Fatto (branch `claude/project-thread-tawhbt`, da unire solo con l'ok del titolare)**: [tps/RUOLI-E-REGOLE.md](tps/RUOLI-E-REGOLE.md); bozze di tipo `blog` sempre in `/blog/<slug>/`; rotte EN/PL/ES/FR del blog in `/blog/` (anche in `tps-starter`); newsletter 0.2.2 con `moved`.
+- **Prossimo punto di ripartenza**: unire la PR #187, poi la #42 di `Trasys-Italy/trasys` (che pubblica www.trasys.it). Solo dopo la pubblicazione di uPakk ha senso generare la chiave delle bozze su uPakk.
+
 ## Google Analytics 4 nel SEO Manager 0.7.0 — 31/12/2026
 - **Decisione del titolare**: aggiornare il master e poi tutti i siti TPS, a partire da Trasys (segnalazione #183).
 - **Fatto (branch `claude/project-thread-1tgm2g`)**: collegamento GA4 in sola lettura, raccolta notturna, scheda Analytics → Google Analytics, rotta `ga4-summary`, misurazione sul sito in Basic Consent Mode (spenta all'inizio). Guida: [tps/SEO-PROVIDER-SETUP.md §9](tps/SEO-PROVIDER-SETUP.md).

@@ -1219,3 +1219,14 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 
 - `tests/content-editor.php` si aspettava le foto caricate in `/media/2026/`: dal 1° gennaio falliva e fermava ogni pubblicazione (run 53106077552, sito online non toccato). Ora controlla `/media/AAAA/MM/`. Nessuna modifica al codice del sito.
 - Test: `tests/content-editor.php` e i test dei plugin; il resto in CI.
+
+## 2027-01-01 — Claude (master editor) — Directory comune /blog/ e documento unico dei ruoli
+
+- Base `main` @ `e3f236b`, branch `claude/project-thread-tawhbt`. Richiesta del titolare: directory comune per gli articoli, ruoli definiti, regole comuni, redirect per i motori di ricerca.
+- Nuovo `docs/tps/RUOLI-E-REGOLE.md`; rimandi in `AGENTS.md` (§0-ter) e `docs/tps/BOZZE-DA-APPROVARE.md`.
+- Core `backend/content/content-review.php`: gli articoli depositati hanno sempre indirizzo `/blog/<slug>/` (prima `/guide/`, valido solo per Trasys); `ricette`, `calabria` e `dispensa` hanno la loro sezione (prima `/<slug>/`, indirizzo inesistente).
+- Rotte del blog in EN, ES, FR, PL: `/blog/` (prima `/stories/`, `/historias/`, `/recits/`, `/historie/`), anche in `tps-starter` e in `scripts/newsletter-digest.mjs`.
+- Plugin `tps-newsletter-social` 0.2.2: `moved`, per non inviare di nuovo gli articoli di una sezione spostata.
+- `tests/content-editor.php`: l'anno 2026 era scritto nel test e dal 01/01/2027 il job `backend` falliva su ogni PR (anche la #186).
+- Prove: build vetrina identica alla base (194 file); staging con i soli indirizzi EN e PL del blog cambiati; `pages-identity.mjs` e test PHP senza database verdi. I test MySQL girano in CI.
+- Prossimo passo: ok del titolare, unione della PR #187, poi della PR #42 di `Trasys-Italy/trasys`.
