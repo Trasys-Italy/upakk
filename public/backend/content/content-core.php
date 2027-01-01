@@ -17,6 +17,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/image-variants.php';
 require_once __DIR__ . '/content-schema.php';
 require_once __DIR__ . '/content-store.php';
+require_once __DIR__ . '/content-body.php';
 require_once __DIR__ . '/content-cli.php';
 require_once __DIR__ . '/content-publish.php';
 require_once __DIR__ . '/content-promote.php';
@@ -26,6 +27,13 @@ const TPS_CONTENT_TABLE_PREFIX = 'twc_p_tps_content_editor_';
 
 function contentSchemaDir(): string { return dirname(__DIR__) . '/content-schemas'; }
 function contentMediaDir(): string { return dirname(__DIR__, 2) . '/media'; }
+
+/** Sezioni del sito spostate (backend/site.php, "moved_sections": vecchia directory => nuova), es. ['guide' => 'blog']. */
+function contentMovedSections(): array
+{
+    $site = require dirname(__DIR__) . '/site.php';
+    return array_filter(is_array($site['moved_sections'] ?? null) ? $site['moved_sections'] : [], 'is_string');
+}
 
 /** @return array{types:list<string>,languages:array{source:string,targets:list<string>},labels:array<string,string>,translated_slugs:list<string>,build_redirects:list<string>,core_pages:array<string,list<string>>} */
 function contentConfig(?string $schemaDir = null): array

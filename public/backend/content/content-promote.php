@@ -120,6 +120,9 @@ final class TpsPromotion
 
     private function types(): array { return $this->store->types(); }
 
+    /** File /media/… citati nel testo, come la copertina degli articoli. @return list<string> */
+    private static function bodyMedia(string $body): array { return preg_match_all('~\]\(\s*(/media/[^)\s]+)~', $body, $m) ? $m[1] : []; }
+
     /** Foto e video dello staging usati da dati e traduzioni (per id o per indirizzo /media/…). @return list<array> */
     private function mediaUsed(array $values): array
     {
@@ -158,13 +161,13 @@ final class TpsPromotion
             if (in_array('', $langs, true)) {
                 $item['main'] = ['status' => $c['status'], 'publish_at' => $c['publish_at'], 'data' => $c['data'], 'body' => $c['body'], 'source_hash' => $c['source_hash'],
                     'fingerprint' => self::mainFingerprint($c['hash'], $c['status'], $c['publish_at'])];
-                $values[] = $c['data'];
+                $values[] = $c['data']; $values[] = self::bodyMedia((string)$c['body']);
             }
             foreach ($this->translationRows($type, $slug) as $r) {
                 if (!in_array($r['lang'], $langs, true)) continue;
                 $d = json_decode($r['data_json'], true, 64, JSON_THROW_ON_ERROR);
                 $item['translations'][] = ['lang' => $r['lang'], 'data' => $d, 'body' => $r['body'], 'fingerprint' => $r['hash']];
-                $values[] = $d;
+                $values[] = $d; $values[] = self::bodyMedia((string)$r['body']);
             }
             foreach ($this->mediaUsed($values) as $m) { $media[$m['id']] = $m; $item['media'][] = $m['id']; }
             $items[] = $item;
