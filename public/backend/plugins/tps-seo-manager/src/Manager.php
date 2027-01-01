@@ -505,8 +505,15 @@ final class TpsSeoManager
     {
         $g = $this->gsc();
         if (!$g) return 'Search Console non collegato: indicizzazione non controllata';
-        $urls = $this->readJson('health.json')['urls'] ?? [];
-        if (!$urls) $urls = (new TpsSeoHealth($this->settings()['docroot'], $this->base()))->sitemapUrls();
+        // la sitemap pubblicata adesso, non l'elenco dell'ultimo controllo della salute: dopo un cambio di directory
+        // (es. da /guide/ a /blog/) quell'elenco contiene ancora gli indirizzi vecchi, che oggi sono redirect
+        $urls = (new TpsSeoHealth($this->settings()['docroot'], $this->base()))->sitemapUrls();
+        if (!$urls) $urls = $this->readJson('health.json')['urls'] ?? [];
+        // indirizzi non più in sitemap: tolti prima dei controlli, così un errore di Google non li lascia nel conteggio
+        if ($urls) {
+            $keep = array_flip(array_map('sha1', $urls));
+            foreach ($this->db->rows('SELECT uh FROM ' . $this->db->t('gsc_index')) as $r) if (!isset($keep[$r['uh']])) $this->db->exec('DELETE FROM ' . $this->db->t('gsc_index') . ' WHERE uh=?', [$r['uh']]);
+        }
         $done = [];
         foreach ($this->db->rows('SELECT url, checked_at FROM ' . $this->db->t('gsc_index')) as $r) $done[$r['url']] = $r['checked_at'];
         usort($urls, fn($a, $b) => ($done[$a] ?? '') <=> ($done[$b] ?? '')); // prima mai controllati, poi i più vecchi
@@ -524,11 +531,6 @@ final class TpsSeoManager
             } catch (Throwable $e) {
                 if (++$errors >= 3) throw $e;
             }
-        }
-        // indirizzi non più in sitemap: tolti
-        if ($urls) {
-            $keep = array_flip(array_map('sha1', $urls));
-            foreach ($this->db->rows('SELECT uh FROM ' . $this->db->t('gsc_index')) as $r) if (!isset($keep[$r['uh']])) $this->db->exec('DELETE FROM ' . $this->db->t('gsc_index') . ' WHERE uh=?', [$r['uh']]);
         }
         return "Indicizzazione: $n indirizzi controllati" . ($errors ? ", $errors errori" : '') . ($deadline !== null ? ' (dal pannello al massimo ' . self::MANUAL_INSPECT . ': gli altri li controlla il cron di notte)' : '') . ($stopped ? ', fermato per tempo' : '');
     }
@@ -578,15 +580,27 @@ final class TpsSeoManager
         return $sent ? sprintf('IndexNow: %d indirizzi segnalati%s', $sent, $pending ? ", $pending in coda per i prossimi giorni" : '') : 'IndexNow: nessuna pagina cambiata';
     }
 
-    /** Pagine misurate da PageSpeed: home, sezioni e le più viste. @return list<string> */
+    /**
+     * Pagine misurate da PageSpeed: home, le 3 sezioni con più pagine (es. /ricette/, /blog/) e le più viste.
+     * Solo indirizzi della sitemap pubblicata: ogni sito ha le sue sezioni, una pagina inesistente fa fallire la misura.
+     * @return list<string>
+     */
     public function psiUrls(): array
     {
         $base = $this->base();
-        $urls = [$base . '/', $base . '/ricette/', $base . '/dispensa/', $base . '/calabria/'];
+        $home = $base . '/';
+        $map = array_flip((new TpsSeoHealth($this->settings()['docroot'], $base))->sitemapUrls());
+        $sections = [];
+        foreach (array_keys($map) as $u) {
+            // home delle lingue (/en/) escluse: due lettere
+            if (preg_match('#^(/[^/]{3,}/)[^/]+/?$#', substr($u, strlen($base)), $x) && isset($map[$base . $x[1]])) $sections[$base . $x[1]] = ($sections[$base . $x[1]] ?? 0) + 1;
+        }
+        arsort($sections);
+        $urls = [$home, ...array_slice(array_keys($sections), 0, 3)];
         $from = (new DateTimeImmutable($this->today()))->modify('-28 days')->format('Y-m-d');
-        foreach ($this->db->rows('SELECT path, SUM(views) v FROM ' . $this->db->t('pages') . ' WHERE day>=? GROUP BY path ORDER BY v DESC LIMIT 30', [$from]) as $r) {
+        foreach ($this->db->rows('SELECT path, SUM(views) v FROM ' . $this->db->t('pages') . ' WHERE day>=? GROUP BY path ORDER BY v DESC, path LIMIT 100', [$from]) as $r) {
             $u = $base . $r['path'];
-            if (!in_array($u, $urls, true) && preg_match('#/(ricette|dispensa|calabria|en|pl)/.+#', (string)$r['path'])) $urls[] = $u;
+            if (isset($map[$u]) && !in_array($u, $urls, true) && !preg_match('#^/[a-z]{2}/$#', (string)$r['path'])) $urls[] = $u;
         }
         return array_slice($urls, 0, (int)$this->settings()['psi_pages']);
     }
