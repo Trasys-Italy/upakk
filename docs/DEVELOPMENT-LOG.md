@@ -1311,6 +1311,13 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - `purgePending()` nel giro orario: elimina gli indirizzi in attesa da oltre 30 giorni e mai confermati (richiesta del titolare, 01/01/2027).
 - Stato: unione e pubblicazione di www.trasys.it approvate dal titolare il 01/01/2027.
 
+## 2027-01-01 — Claude (attività programmata SEO) — Rapporto backlink di gennaio 2027
+
+- `seo-reports/backlinks.json` aggiornato con OpenSEO (Moz): 15 domini che linkano (dicembre: 0), tutti nuovi, nessuno perso.
+- Sono tutti spam: 14 nofollow da siti di vendita link (dicembre 2026) e 1 dofollow del 2023 con spam score 65. Nessun link editoriale reale. Aggiunto il campo `note` (ignorato dal pannello).
+- Crediti OpenSEO: 34 usati, saldo 41. Visibilità AI non usata.
+- Personalizzazione locale (solo dati), nessun gate Master.
+
 ## 2027-01-01 — Claude (master editor) — SEO Manager 0.8.0 (segnalazione #197)
 
 - Base `main` @ `87d8acd`, branch `claude/project-thread-xj3vbk`. Plugin `tps-seo-manager`: `src/panels.php` (riquadri GA4 in Panoramica), `src/Manager.php` (`jobInspect`).
