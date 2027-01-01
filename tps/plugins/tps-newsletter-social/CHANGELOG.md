@@ -1,5 +1,8 @@
 # Changelog — TPS Newsletter e Social
 
+## 0.2.3 — 01/01/2027
+- Testi del pannello senza riferimenti al sito di origine.
+
 ## 0.2.2 — 01/01/2027
 - Invio automatico: impostazione `moved` (es. `{"guide": "blog"}`) per una sezione che cambia directory. Gli articoli già noti prendono il nuovo indirizzo senza generare email e le email già programmate partono lo stesso.
 

@@ -70,7 +70,12 @@ final class TpsSocialEngine
         $this->store->audit($by, 'countries', implode(',', $list));
     }
     /** Chi beneficia e chi paga gli annunci rivolti all'UE (obbligo del Digital Services Act, campi richiesti da Meta). */
-    public function dsa(): array { return ['beneficiary' => $this->store->setting('dsa_beneficiary') ?? 'uPakk – Aloisio sas', 'payor' => $this->store->setting('dsa_payor') ?? 'Aloisio Elettronica e Tlc sas']; }
+    public function dsa(): array
+    {
+        // valori iniziali dall'identità del sito (backend/site.php): titolare e ragione sociale
+        $site = function_exists('webCoreSiteDefinition') ? webCoreSiteDefinition() : [];
+        return ['beneficiary' => $this->store->setting('dsa_beneficiary') ?? (string)($site['owner'] ?? ''), 'payor' => $this->store->setting('dsa_payor') ?? (string)($site['legal_name'] ?? $site['owner'] ?? '')];
+    }
     public function setDsa(string $beneficiary, string $payor, ?int $by): void
     {
         $b = self::clip($beneficiary, 120); $p = self::clip($payor, 120);
@@ -386,6 +391,7 @@ final class TpsSocialEngine
         if (!str_contains($story, '_')) $story = $page . '_' . $story;
         [$start, $end] = $this->window($ad);
         $dsa = $this->dsa();
+        if ($dsa['beneficiary'] === '' || $dsa['payor'] === '') throw new RuntimeException('beneficiario o pagante degli annunci mancante: compila i dati di trasparenza nelle regole');
         try {
             if ($ad['meta_campaign'] === '') {
                 $c = $this->graph->post($acct . '/campaigns', ['name' => 'TPS · ' . $ad['name'], 'objective' => 'OUTCOME_TRAFFIC', 'status' => 'PAUSED', 'special_ad_categories' => [], 'is_adset_budget_sharing_enabled' => 'false'], $token);

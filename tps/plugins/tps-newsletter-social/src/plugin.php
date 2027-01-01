@@ -54,7 +54,7 @@ return static function (TwcPluginApi $tps): void {
             $out .= '<tr><td>' . tpsNlEsc($r['label'] ?? $id) . '</td><td>' . (int)$r['hard_max'] . '</td><td>' . (int)$r['soft_max'] . '</td><td>' . tpsNlEsc(implode(', ', $r['formats'] ?? ['—'])) . '</td><td>' . tpsNlEsc($r['automation'] ?? '') . '</td></tr>';
         }
         $out .= '</tbody></table></div><p>Stato: <strong>solo prova (dry-run)</strong>. Nessuna chiamata ai social e nessun token salvato finché non ci sono le app Meta/TikTok approvate e l\'autorizzazione del titolare.</p>';
-        $out .= '<h2>Prova un pacchetto del Social Studio</h2><p>Incolla il JSON <code>upakk.social-package/1</code> esportato dallo Studio: il connettore lo valida e mostra le richieste che invierebbe.</p>'
+        $out .= '<h2>Prova un pacchetto del Social Studio</h2><p>Incolla il JSON esportato dallo Studio: il connettore lo valida e mostra le richieste che invierebbe.</p>'
             . tpsNlForm('social_dry_run', '<label>Pacchetto JSON <textarea name="package" rows="8" required maxlength="200000"></textarea></label>', 'Verifica in dry-run', false);
         $f = $tps->dataDir() . '/last-dry-run.json';
         if (is_file($f)) {

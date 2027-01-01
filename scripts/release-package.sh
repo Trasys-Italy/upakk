@@ -41,6 +41,8 @@ test -f release/public/backend/analytics-api.php && test -f release/public/backe
 test -f release/public/preview/index.php && test -f release/public/backend/review-api.php && test -f release/public/backend/content/content-review.php
 grep -q 'TPS analytics Authorization passthrough' release/public/backend/.htaccess
 grep -q 'Copia la chiave' release/public/backend/plugins/tps-seo-manager/src/panels.php
+# Sito diverso da uPakk: nessun riferimento residuo a uPakk (docs/tps/ATTIVAZIONE.md)
+php scripts/check-site-identity.php --pacchetto release/public
 echo "$SHA" > release/public/version.txt
 PHP=/opt/cpanel/ea-php84/root/usr/bin/php
 cat > release/.cpanel.yml <<YML
@@ -48,7 +50,7 @@ cat > release/.cpanel.yml <<YML
 deployment:
   tasks:
     - export DEPLOYPATH=\$HOME/${DOCROOT_DIR}/
-    - /usr/bin/rsync -a --delete --exclude=.well-known --exclude=/.htaccess --exclude=error_log --exclude=/backend/plugins/ --exclude=/media/ public/ \$DEPLOYPATH
+    - /usr/bin/rsync -a --delete --exclude=.well-known --exclude=/.htaccess --exclude=error_log --exclude=/activation-key.txt --exclude=/backend/plugins/ --exclude=/media/ public/ \$DEPLOYPATH
     - /bin/mkdir -p \$DEPLOYPATH/backend/plugins
     - /bin/rm -rf \$DEPLOYPATH/backend/plugins/tps-content-editor
     - /usr/bin/rsync -a public/backend/plugins/.htaccess \$DEPLOYPATH/backend/plugins/.htaccess
