@@ -138,6 +138,7 @@ $fake = function (string $method, string $url, array $headers, string $body) use
         return [200, json_encode(['rows' => $b['startRow'] > 0 ? [] : $rows])];
     }
     if (str_contains($url, 'urlInspection')) {
+        if (!empty($GLOBALS['inspectError'])) return [500, '{}'];
         $b = json_decode($body, true);
         $ok = str_ends_with($b['inspectionUrl'], '/ricette/fileja/');
         return [200, json_encode(['inspectionResult' => ['indexStatusResult' => ['verdict' => $ok ? 'PASS' : 'NEUTRAL', 'coverageState' => $ok ? 'Submitted and indexed' : 'URL is unknown to Google', 'lastCrawlTime' => '2026-12-01T10:00:00Z', 'googleCanonical' => $ok ? $b['inspectionUrl'] : '']]])];
@@ -276,6 +277,19 @@ sok((int)$pdo->query('SELECT COUNT(*) FROM twc_p_tps_seo_manager_gsc_rows')->fet
 $msg = $m->job('inspect');
 $idx = array_column($rep->indexStatus(), 'verdict', 'url');
 sok(str_contains($msg, '4 indirizzi') && $idx['https://www.example.test/ricette/fileja/'] === 'PASS' && $idx['https://www.example.test/'] === 'NEUTRAL', 'indicizzazione: ' . $msg);
+// articoli spostati dopo il controllo della salute (health.json ha ancora i vecchi indirizzi): conta la sitemap pubblicata
+$map0 = (string)file_get_contents($site . '/sitemap.xml');
+file_put_contents($site . '/sitemap.xml', str_replace('/ricette/orfana/', '/blog/orfana/', $map0));
+sok(in_array('https://www.example.test/ricette/orfana/', $m->readJson('health.json')['urls'], true), 'elenco della salute non aggiornato');
+$inspectError = true;
+try { $m->job('inspect'); sok(false, 'errore di Google ignorato'); } catch (RuntimeException) {}
+$inspectError = false;
+sok(!in_array('https://www.example.test/ricette/orfana/', array_column($rep->indexStatus(), 'url'), true), 'indirizzo vecchio fuori dal conteggio anche se Google non risponde');
+$m->job('inspect', microtime(true) + 20);
+$idx = array_column($rep->indexStatus(), 'verdict', 'url');
+sok(count($idx) === 4 && isset($idx['https://www.example.test/blog/orfana/']), 'indirizzo nuovo controllato anche dal comando manuale: ' . json_encode($idx));
+file_put_contents($site . '/sitemap.xml', $map0);
+$m->job('inspect');
 // opportunità
 sok($rep->strikingDistance($p['from'], $p['to'])[0]['query'] === 'fileja nduja', 'ricerca in posizione 4–20');
 sok($rep->lowCtr($p['from'], $p['to'], 50)[0]['page'] === 'https://www.example.test/', 'CTR basso in posizione 3');
@@ -290,6 +304,8 @@ sok(!isset($r->opActions['p_seo_ga4_tag'], $r->opActions['p_seo_ga4_key']), 'nes
 $n0 = count($calls);
 sok($m->ga4() === null && str_contains($m->job('ga4'), 'non collegato') && count($calls) === $n0, 'GA4 non collegato: nessuna chiamata a Google');
 $ga4Dir = $m->dataDir;
+$pan = fn(string $section = 'seo'): string => tpsSeoSeo($m, ['section' => $section, 'days' => '28'], ['csrf' => 'x', 'can' => fn(string $p): bool => true], $section);
+sok(str_contains($pan(), '<h3 class="seo-subhead">Google Analytics 4</h3>') && str_contains($pan(), 'Da collegare nel pannello tecnico → SEO Manager → Google Analytics 4'), 'Panoramica SEO: GA4 da collegare');
 sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => 'G-ABCDEF1234', 'key' => '']), 'ID misurazione'), 'ID misurazione al posto della proprietà: spiegato');
 sok(str_contains(tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => '555555555', 'key' => '']), 'Visualizzatore') && $m->ga4() === null && $m->settings()['ga4_property'] === '', 'proprietà non leggibile: nulla salvato');
 $ga4Error = [403, '{"error":{"message":"Google Analytics Data API has not been used in project 1 before or it is disabled."}}'];
@@ -298,6 +314,7 @@ $ga4Error = null;
 $x = tpsSeoTechAction($m, 'seo_ga4_key', ['ga4_property' => 'properties/123456789', 'key' => '']);
 sok(str_contains($x, 'collegato alla proprietà 123456789') && $m->ga4Method() === 'seo@progetto.iam.gserviceaccount.com', 'account di servizio di Search Console riusato: ' . $x);
 foreach (glob($ga4Dir . '/*') as $f) if (str_contains($f, 'ga4')) sok(!str_contains((string)file_get_contents($f), 'PRIVATE KEY') && (fileperms($f) & 0777) === 0600, 'credenziali GA4 cifrate, permessi 0600: ' . basename($f));
+sok(str_contains($pan(), 'non ci sono ancora dati') && str_contains($pan(), 'Nessun aggiornamento ancora'), 'Panoramica SEO: GA4 collegato senza dati');
 $x = $m->job('ga4');
 sok(str_contains($x, '1 giorni con dati'), 'raccolta GA4: ' . $x);
 sok(count($ga4Body['requests']) === 5 && $ga4Body['requests'][0]['dateRanges'][0]['startDate'] === (new DateTimeImmutable($today))->modify('-365 days')->format('Y-m-d') && $ga4Body['requests'][0]['returnPropertyQuota'] === true, 'prima raccolta: un anno in una sola chiamata');
@@ -318,6 +335,9 @@ $html = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-analytics']['
 $_SESSION['csrf'] = 'x';
 $tab = tpsSeoAnalytics($m, ['tab' => 'ga4', 'days' => '28']);
 sok(str_contains($tab, 'Organic Search') && str_contains($tab, 'Modulo contatti inviato') && !str_contains($tab, 'style=') && !str_contains($tab, '<script'), 'scheda Google Analytics');
+$x = $pan();
+sok(str_contains($x, 'Organic Search') && str_contains($x, '7 sessioni su 10') && str_contains($x, 'moduli 2 · telefono 1 · email 0 · WhatsApp 0') && str_contains($x, 'Ultimo aggiornamento: ' . gmdate('Y-m-d')), 'Panoramica SEO: riquadri GA4');
+sok(str_contains($x, 'ultimo tentativo non è riuscito') && str_contains($x, '?section=analytics&amp;tab=ga4&amp;days=28') && str_contains($pan('p-tps-seo-manager-seo'), '?section=p-tps-seo-manager-analytics&amp;tab=ga4'), 'Panoramica SEO: errore dichiarato e dettaglio nello stesso pannello');
 $box = tpsSeoTechnical($m);
 sok(str_contains($box, 'id="fonte-ga4"') && str_contains($box, 'proprietà 123456789') && str_contains($box, 'Misurazione sul sito: spenta'), 'riquadro GA4');
 // OAuth: riuso del client di Search Console, ambito diverso, ritorno riconosciuto dallo state

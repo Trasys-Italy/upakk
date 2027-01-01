@@ -76,7 +76,7 @@ File nella cartella privata `plugin-data/tps-seo-manager/`:
 | Lavoro | Frequenza | Cosa fa |
 |---|---|---|
 | `log` | ogni ora | Legge le righe nuove del log |
-| `nightly` | una volta al giorno | Salute del sito → Search Console → indicizzazione → Bing → IndexNow → Google Analytics 4 (se collegato) |
+| `nightly` | una volta al giorno | Salute del sito → Search Console → indicizzazione (indirizzi della sitemap pubblicata) → Bing → IndexNow → Google Analytics 4 (se collegato) |
 | `audit` | ogni ora, invia una volta al giorno dalle 01:00 | Email di audit del giorno precedente all'Amministratore tecnico |
 
 Dal pannello tecnico si può lanciare ogni lavoro subito.

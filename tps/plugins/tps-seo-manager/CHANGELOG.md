@@ -1,5 +1,10 @@
 # Changelog — TPS SEO Manager
 
+## 0.8.0 — 01/01/2027 (segnalazione #197)
+
+- **SEO → Panoramica: riquadri Google Analytics 4** con sessioni, utenti, canale principale, contatti (moduli, telefono, email, WhatsApp) e ultimo aggiornamento. Stessi numeri della scheda Analytics → Google Analytics, con il collegamento al dettaglio. Se GA4 non è collegato, non ha ancora dati o non ha visite con consenso nel periodo, il riquadro lo dice.
+- **Indicizzazione: il controllo legge la sitemap pubblicata in quel momento**, non più l'elenco dell'ultimo controllo della salute del sito. Dopo un cambio di directory (da `/guide/` a `/blog/`) gli indirizzi vecchi escono subito dal conteggio, anche con il comando manuale e anche se Google risponde con un errore; i nuovi si controllano per primi.
+
 ## 0.7.1 — 01/01/2027 (correzione preparata il 22/12 come 0.6.5)
 
 - **Correzione dell'incidente del lotto 1 SEO.** Costruito dentro la transazione di una richiesta all'editor, il SEO Manager creava la tabella `server_errors` (schema 4, 0.6.2). Su MySQL il CREATE TABLE ha chiuso la transazione con un commit implicito e la richiesta è finita con «There is no active transaction».

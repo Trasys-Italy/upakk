@@ -505,8 +505,15 @@ final class TpsSeoManager
     {
         $g = $this->gsc();
         if (!$g) return 'Search Console non collegato: indicizzazione non controllata';
-        $urls = $this->readJson('health.json')['urls'] ?? [];
-        if (!$urls) $urls = (new TpsSeoHealth($this->settings()['docroot'], $this->base()))->sitemapUrls();
+        // la sitemap pubblicata adesso, non l'elenco dell'ultimo controllo della salute: dopo un cambio di directory
+        // (es. da /guide/ a /blog/) quell'elenco contiene ancora gli indirizzi vecchi, che oggi sono redirect
+        $urls = (new TpsSeoHealth($this->settings()['docroot'], $this->base()))->sitemapUrls();
+        if (!$urls) $urls = $this->readJson('health.json')['urls'] ?? [];
+        // indirizzi non più in sitemap: tolti prima dei controlli, così un errore di Google non li lascia nel conteggio
+        if ($urls) {
+            $keep = array_flip(array_map('sha1', $urls));
+            foreach ($this->db->rows('SELECT uh FROM ' . $this->db->t('gsc_index')) as $r) if (!isset($keep[$r['uh']])) $this->db->exec('DELETE FROM ' . $this->db->t('gsc_index') . ' WHERE uh=?', [$r['uh']]);
+        }
         $done = [];
         foreach ($this->db->rows('SELECT url, checked_at FROM ' . $this->db->t('gsc_index')) as $r) $done[$r['url']] = $r['checked_at'];
         usort($urls, fn($a, $b) => ($done[$a] ?? '') <=> ($done[$b] ?? '')); // prima mai controllati, poi i più vecchi
@@ -524,11 +531,6 @@ final class TpsSeoManager
             } catch (Throwable $e) {
                 if (++$errors >= 3) throw $e;
             }
-        }
-        // indirizzi non più in sitemap: tolti
-        if ($urls) {
-            $keep = array_flip(array_map('sha1', $urls));
-            foreach ($this->db->rows('SELECT uh FROM ' . $this->db->t('gsc_index')) as $r) if (!isset($keep[$r['uh']])) $this->db->exec('DELETE FROM ' . $this->db->t('gsc_index') . ' WHERE uh=?', [$r['uh']]);
         }
         return "Indicizzazione: $n indirizzi controllati" . ($errors ? ", $errors errori" : '') . ($deadline !== null ? ' (dal pannello al massimo ' . self::MANUAL_INSPECT . ': gli altri li controlla il cron di notte)' : '') . ($stopped ? ', fermato per tempo' : '');
     }

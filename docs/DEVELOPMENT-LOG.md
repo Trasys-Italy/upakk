@@ -1283,3 +1283,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Nuovo `backend/content/content-body.php`: copertina come prima immagine del testo, rifiuto di immagini inesistenti e segnaposto, collegamenti a sezioni spostate (`moved_sections` in `backend/site.php`), correzione degli articoli pubblicati nel comando `sync` (revisioni annullabili). `mediaUsage` e la migrazione staging → www considerano anche i file citati nel testo.
 - Test: nuovo `tests/content-body.php`; risultati completi nella PR.
 - Stato: PR aperta, non unita. Prossimo passo: ok del titolare, poi Trasys.
+
+## 2027-01-01 — Claude (master editor) — SEO Manager 0.8.0 (segnalazione #197)
+
+- Base `main` @ `87d8acd`, branch `claude/project-thread-xj3vbk`. Plugin `tps-seo-manager`: `src/panels.php` (riquadri GA4 in Panoramica), `src/Manager.php` (`jobInspect`).
+- Causa del conteggio falsato: l'elenco veniva da `health.json`, aggiornato solo di notte. Dopo lo spostamento a `/blog/` il comando manuale ricontrollava gli indirizzi `/guide/`; di notte l'elenco si aggiornava comunque.
+- Test: `PluginTest.php` con GA4 scollegato, senza dati, con dati e in errore; articolo spostato dopo il controllo della salute, anche con errore di Google. Google è simulato.
+- I link interni a `/aree-servite/` sono contenuti di Trasys e stanno nel suo repository. Stato: PR aperta, non unita.

@@ -2,6 +2,11 @@
 
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## SEO Manager 0.8.0: GA4 in Panoramica e indicizzazione dalla sitemap — 01/01/2027
+- **Richiesta del titolare** (segnalazione #197), da propagare a tutti i siti TPS.
+- **Fatto (branch `claude/project-thread-xj3vbk`, da unire solo con l'ok del titolare)**: riquadri Google Analytics 4 in SEO → Panoramica; il controllo dell'indicizzazione legge la sitemap pubblicata e toglie subito gli indirizzi vecchi.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (che pubblica www.trasys.it). Da correggere a parte: `psiUrls()` ha le sezioni di uPakk scritte fisse (`/ricette/`, `/dispensa/`, `/calabria/`), quindi la velocità sugli altri siti si misura su pagine inesistenti.
+
 ## Attivazione con activation-key.txt e nuovi siti — 01/01/2027
 - **Fatto (branch `claude/project-thread-1tgm2g`, da unire solo con l'ok del titolare)**: rifatta la PR #148 sul master di oggi. Guida: [tps/ATTIVAZIONE.md](tps/ATTIVAZIONE.md). Chiuse senza unirle le PR #4, #5 e #7 (Lead Hunter: da rifare come plugin se servirà, rami conservati).
 - **uPakk**: nessun effetto sull'accesso attuale, l'amministratore esiste già.
