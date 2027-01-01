@@ -63,6 +63,12 @@ Riquadri a scomparsa con lo stato accanto al nome:
 
 In ogni riquadro, "Ultimo tentativo" mostra l'esito dell'ultima azione, visibile per 24 ore.
 
+## Correzione degli errori
+- **«Correggi errore»** accanto a ogni segnalazione, oppure **correzione automatica** a ogni controllo (Impostazioni, spenta all'inizio).
+- Cosa corregge: `alt`, `width`/`height` (SVG compresi, dal `viewBox`), priorità della prima foto grande, `lazy` per quelle lontane, variante WebP più leggera. Gli originali non si toccano.
+- Cosa non corregge: i file mancanti, da ricaricare nell'editor.
+- **Ogni pubblicazione del sito riscrive le pagine e annulla le correzioni**: con la correzione automatica accesa tornano al controllo notturno, oppure subito con «Controlla le pagine adesso».
+
 ## Servizi
 - `images.optimize`: `fn(string $file): array`. Crea subito le varianti di una foto dell'editor o dell'e-commerce.
 - `images.summary`: `fn(): array`. Restituisce i totali e l'esito del controllo delle pagine, per altri plugin (per esempio il SEO Manager).
@@ -71,7 +77,7 @@ In ogni riquadro, "Ultimo tentativo" mostra l'esito dell'ultima azione, visibile
 - **Tabelle**:
   - `twc_p_tps_image_optimizer_files`: indice delle foto, con peso, misure, varianti, stato;
   - `twc_p_tps_image_optimizer_runs`: registro degli ultimi 200 lavori.
-- **Cartella privata** `plugin-data/tps-image-optimizer/`: `settings.json`, `audit.json`, `state.json`, `last-actions.json`.
+- **Cartella privata** `plugin-data/tps-image-optimizer/`: `settings.json`, `audit.json`, `state.json`, `last-actions.json`, `fixes.json` (ultime 200 correzioni).
 
 ## Attivazione
 1. Pannello tecnico → **Plugin** → *TPS Image Optimizer* → Attiva. Le capacità da approvare sono: sezione, azioni, cron, tabelle proprie, servizi, `images.variants`.

@@ -14,7 +14,7 @@ if (!class_exists('TpsImageVariants', false)) {
     if (!is_file($core)) throw new RuntimeException('Core senza il contratto images.variants (backend/image-variants.php): aggiorna il Core');
     require_once $core;
 }
-foreach (['TpsImgDb' => 'Db.php', 'TpsImgEncoder' => 'Encoder.php', 'TpsImgOptimizer' => 'Optimizer.php', 'TpsImgAudit' => 'Audit.php'] as $class => $file) {
+foreach (['TpsImgDb' => 'Db.php', 'TpsImgEncoder' => 'Encoder.php', 'TpsImgOptimizer' => 'Optimizer.php', 'TpsImgAudit' => 'Audit.php', 'TpsImgFixer' => 'Fixer.php'] as $class => $file) {
     if (!class_exists($class, false)) require_once __DIR__ . '/' . $file;
 }
 if (!function_exists('tpsImgPanel')) require_once __DIR__ . '/panels.php';
@@ -30,6 +30,7 @@ return static function (TwcPluginApi $tps): void {
     $tps->section('foto', 'Foto', 'images.configure', static fn(): string => tpsImgPanel($opt()));
     $tps->action('img_run', 'images.configure', static fn(array $post): string => tpsImgAction($opt(), 'img_run', $post), reauth: false);
     $tps->action('img_settings', 'images.configure', static fn(array $post): string => tpsImgAction($opt(), 'img_settings', $post), reauth: false);
+    $tps->action('img_fix', 'images.configure', static fn(array $post): string => tpsImgAction($opt(), 'img_fix', $post), reauth: false);
 
     // ------------------------------------------------------------ lavori automatici (cron del Core, minuto 7 di ogni ora)
     $tps->cron('optimize', 'hourly', static fn() => $opt()->job('optimize'));
