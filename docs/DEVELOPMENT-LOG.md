@@ -1310,3 +1310,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - CI della PR #196: `identity` rosso al primo giro perché l'etichetta `cambia-html` era stata messa dopo l'apertura. Il controllo legge le etichette presenti all'apertura o al push, e rilanciarlo non le rilegge. Differenze solo nel modulo newsletter; export dell'editor identico.
 - `purgePending()` nel giro orario: elimina gli indirizzi in attesa da oltre 30 giorni e mai confermati (richiesta del titolare, 01/01/2027).
 - Stato: unione e pubblicazione di www.trasys.it approvate dal titolare il 01/01/2027.
+
+## 2027-01-01 — Claude (attività programmata SEO) — Rapporto backlink di gennaio 2027
+
+- `seo-reports/backlinks.json` aggiornato con OpenSEO (Moz): 15 domini che linkano (dicembre: 0), tutti nuovi, nessuno perso.
+- Sono tutti spam: 14 nofollow da siti di vendita link (dicembre 2026) e 1 dofollow del 2023 con spam score 65. Nessun link editoriale reale. Aggiunto il campo `note` (ignorato dal pannello).
+- Crediti OpenSEO: 34 usati, saldo 41. Visibilità AI non usata.
+- Personalizzazione locale (solo dati), nessun gate Master.

@@ -1,8 +1,120 @@
 {
-  "generated_at": "2026-12-05",
-  "source": "OpenSEO (DataForSEO), get_backlinks_overview upakk.com",
-  "summary": {"referring_domains": 0, "backlinks": 0, "prev_referring_domains": 0},
-  "top": [],
-  "new": [],
-  "lost": []
+  "generated_at": "2027-01-01",
+  "source": "OpenSEO (Moz), get_backlinks_overview + get_backlinks_profile upakk.com (one_per_domain, spam incluso)",
+  "summary": {
+    "referring_domains": 15,
+    "backlinks": 15,
+    "prev_referring_domains": 0
+  },
+  "top": [
+    {
+      "domain": "solvbeltebunad.com",
+      "url": "https://solvbeltebunad.com/views-772.html",
+      "anchor": "2023 06 06",
+      "first_seen": "2023-06-05"
+    },
+    {
+      "domain": "bye.fyi",
+      "url": "https://bye.fyi/report/159645",
+      "anchor": "upakk.com",
+      "first_seen": "2026-12-20"
+    },
+    {
+      "domain": "blogsphere.top",
+      "url": "https://blogsphere.top/stats/159645",
+      "anchor": "upakk.com",
+      "first_seen": "2026-12-22"
+    },
+    {
+      "domain": "creativeposts.top",
+      "url": "https://creativeposts.top/stats/159645",
+      "anchor": "upakk.com",
+      "first_seen": "2026-12-21"
+    },
+    {
+      "domain": "432567149.xyz",
+      "url": "https://432567149.xyz/yb6q7vg-how-buy-footer-links-south-asia-without-overpaying-local-price/",
+      "anchor": "unbranded reports you can forward to clients and same-week turnaround from upakk.com",
+      "first_seen": "2026-12-26"
+    },
+    {
+      "domain": "432567151.xyz",
+      "url": "https://432567151.xyz/ie7o1qd-case-pairing-link-insertions-content-clusters-marketplace-campaigns/",
+      "anchor": "upakk.com has spent its time on one thing: topically aligned crowd links",
+      "first_seen": "2026-12-09"
+    },
+    {
+      "domain": "432567139.live",
+      "url": "https://432567139.live/y9wkjt1-expanding-uk-europe-gulf-custom-web-development-tiered-link/",
+      "anchor": "for teams with more clients than hours and publishers who have been burned before upakk com",
+      "first_seen": "2026-12-30"
+    },
+    {
+      "domain": "432567157.live",
+      "url": "https://432567157.live/3sjz978-attribution-branded-search-campaigns-how-site-flippers-connect-placements-clicks-tf/",
+      "anchor": "most suppliers sell you volume. upakk.com sells teams with more clients than hours",
+      "first_seen": "2026-12-20"
+    },
+    {
+      "domain": "432567147.live",
+      "url": "https://432567147.live/7b3wtd1-seo-reseller-programs-local-service-businesses-managing-clients-hours-day/",
+      "anchor": "upakk.com delivers da boost packages for multi-location brands",
+      "first_seen": "2026-12-09"
+    },
+    {
+      "domain": "432567088.live",
+      "url": "https://432567088.live/hto630n-sequencing-skyscraper-outreach-reporting-dashboards-crowd-links-casinos-comes-first-waits-why-order/",
+      "anchor": "every digital pr teams reaches the same wall eventually more clients than capacity upakk com",
+      "first_seen": "2026-12-18"
+    },
+    {
+      "domain": "432567143.xyz",
+      "url": "https://432567143.xyz/a1srqys-ranking-major-english-speaking-market-not-job-ranking-home-what-dropshipping/",
+      "anchor": "custom packages built around your budget and partner terms for regular buyers from upakk.com",
+      "first_seen": "2026-12-29"
+    },
+    {
+      "domain": "432567163.live",
+      "url": "https://432567163.live/b0ang8t-disavow-cleanup-travel-pricing-timelines-what-good-delivery-looks/",
+      "anchor": "dashboard ordering, no-nonsense homepage links and international seo — upakk.com",
+      "first_seen": "2026-12-07"
+    },
+    {
+      "domain": "2334131.xyz",
+      "url": "https://2334131.xyz/custom-contextual-links-for-higher-rankings-s10p572pg",
+      "anchor": "trusted monthly backlink campaign specialists … assisting upakk.com",
+      "first_seen": "2026-12-18"
+    },
+    {
+      "domain": "outreach-desk.shop",
+      "url": "https://outreach-desk.shop/itxoft-everything-needed-for-steady-dr-da-tf-growth-180-day-18857",
+      "anchor": "itxoft.com",
+      "first_seen": "2026-12-07"
+    },
+    {
+      "domain": "dr70-desk.shop",
+      "url": "https://dr70-desk.shop/authority-placements-for-competitive-keywords-careful-sourcing-18857",
+      "anchor": "upakk.com",
+      "first_seen": "2026-12-09"
+    }
+  ],
+  "new": [
+    "solvbeltebunad.com",
+    "bye.fyi",
+    "blogsphere.top",
+    "creativeposts.top",
+    "432567149.xyz",
+    "432567151.xyz",
+    "432567139.live",
+    "432567157.live",
+    "432567147.live",
+    "432567088.live",
+    "432567143.xyz",
+    "432567163.live",
+    "2334131.xyz",
+    "outreach-desk.shop",
+    "dr70-desk.shop"
+  ],
+  "lost": [],
+  "note": "Tutti i 15 domini sono spam (14 nofollow, 1 dofollow con spam score 65, del 2023): nessun link editoriale reale. Testi dei link accorciati. Il rapporto precedente usava DataForSEO, questo Moz."
 }
