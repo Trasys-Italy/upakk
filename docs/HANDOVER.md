@@ -3,7 +3,7 @@
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
 ## Riquadro newsletter a fine articolo: tema 0.6.4, SEO Manager 0.8.1 — 01/01/2027
-- **Fatto (segnalazione #199, PR #201, Trasys PR #; branch `claude/project-thread-xnxq0q`, sopra `claude/project-thread-xj3vbk`, da unire solo con l'ok del titolare)**: riquadro in fondo a ogni articolo di `/blog/`, nascosto a chi ha già confermato da quel browser; evento GA4 `newsletter_signup` con il consenso.
+- **Fatto (segnalazione #199, PR #201, Trasys PR #50; branch `claude/project-thread-xnxq0q`, sopra `claude/project-thread-xj3vbk`, da unire solo con l'ok del titolare)**: riquadro in fondo a ogni articolo di `/blog/`, nascosto a chi ha già confermato da quel browser; evento GA4 `newsletter_signup` con il consenso.
 - **Prossimo punto di ripartenza**: unire la PR #198, poi questa, poi quella di Trasys (pubblica www.trasys.it); verificare online un articolo e un'iscrizione vera con AntiSpam acceso.
 
 ## SEO Manager 0.8.0: GA4 in Panoramica e indicizzazione dalla sitemap — 01/01/2027
