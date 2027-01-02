@@ -16,6 +16,14 @@ Stato: in corso dal 4 dicembre 2026 (regole TPS v1.2 §9). Decisione del titolar
 | 6 | Interruttore per tipo e ambiente (`core_pages` in `content-schemas/types.json`): un tipo passa al Core solo con la prova verde; prima sullo staging, poi su www. I tipi passati non hanno più bisogno della pubblicazione via GitHub | **interruttore fatto**; uPakk tutto spento (la home mostra gli ultimi racconti e non è ancora un modello) |
 | 7 | Anteprima vera nell'editor (pagina generata in una cartella privata) | da fare |
 
+## Siti con viste proprie, home e contenuti veri (02/01/2027, segnalazione #204)
+- **Perché**: la pubblicazione via GitHub parte da un workflow programmato, che GitHub avvia anche con ore di ritardo. Un articolo non deve dipendere da quel ritardo.
+- **Elenco e home del progetto**: la rotta passa le viste al modello (`<Model {...Astro.props} Blog={Blog} Home={Home} />`); le viste accettano `model`/`path` e usano `modelPosts()` di `lib/model`. `blog.homePosts` in `src/tps.config.ts` accende la home, `blog.covers` indica le copertine degli articoli senza immagine nel testo.
+- **Costrutti non coperti** (blocchi di codice, note, caselle, indirizzi nudi, HTML…): `TpsMarkdown::unsupported()` li riconosce e quella pagina la costruisce Astro via GitHub. Nell'attesa non compare in elenco, home e sitemap, così nessun collegamento porta a un 404.
+- **Prova sui contenuti veri**: `php scripts/content-pages-check.php dist content-export.json` a ogni pubblicazione. Un contenuto reso in modo diverso resta ad Astro (`solo-astro.txt`); se sono diversi elenco, home o sitemap si pubblica senza modelli e tutto torna a passare da GitHub.
+- **Riparazione**: con una richiesta di pubblicazione in attesa, il cron orario del Core riscrive le pagine dei tipi accesi.
+- **Accendere un sito**: `core_pages` in `types.json`, `TPS_MODELS=1` nella build, `content-models.sh` nel pacchetto, la prova qui sopra prima del pacchetto, `content-run.php pages` dopo la copia dei file. Esempio: `Trasys-Italy/trasys`.
+
 ## Segnaposto (in uso)
 - `⟦t:campo⟧` testo (il Core applica l'escape HTML), `⟦a:campo⟧` valore di attributo, `⟦h:campo⟧` HTML già pronto (corpo Markdown, blocchi, JSON-LD).
 - Parti facoltative: `<!--tps:if campo-->…<!--tps:/if-->`; ripetizioni: `<!--tps:each lista-->…<!--tps:/each-->`.

@@ -3,7 +3,9 @@
 // pagine vere (Astro include gli stili di tutti i componenti importati dalla rotta). Vuoto senza TPS_MODELS=1.
 //   for (const m of modelPaths()) out.push(m);      // in getStaticPaths
 //   {view === 'tps-model' && <Model {...Astro.props} />}
+// Un progetto con un elenco del blog o una home propri li passa al modello: <Model {...Astro.props} Blog={Blog} Home={Home} />.
 import { i18n } from '@project/i18n/config';
+import config from '@project/tps.config';
 import { modelsEnabled } from '../lib/model';
 
 export function modelPaths(): { params: { path: string }; props: Record<string, any> }[] {
@@ -27,6 +29,8 @@ export function modelPaths(): { params: { path: string }; props: Record<string, 
       for (const video of [0, 1]) for (const noindex of [0, 1]) add(`post/${lang}/mostra-${shown}.video-${video}.auto-${machine}.noindex-${noindex}`, { kind: 'post', lang, shown, video, machine, noindex });
     // elenco del blog: vuoto o con i racconti (zona "posts", frammenti blog:item:draft-0/1)
     for (const empty of [0, 1]) add(`blog/${lang}/vuoto-${empty}`, { kind: 'blog', lang, empty });
+    // home con gli ultimi articoli: solo se il progetto dichiara blog.homePosts
+    if (config.blog?.homePosts) for (const empty of [0, 1]) add(`home/${lang}/vuoto-${empty}`, { kind: 'home', lang, empty });
     add(`frammenti/${lang}`, { kind: 'fragments', lang });
   }
   return out;

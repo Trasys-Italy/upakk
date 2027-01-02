@@ -4,7 +4,7 @@ declare(strict_types=1);
  * TPS Core — scrittura delle pagine sul sito (fase 2 dell'editor, tappa 4: docs/tps/EDITOR-FASE2.md).
  *
  * Al salvataggio di un contenuto il Core scrive le sue pagine nell'ambiente in cui si edita (staging o produzione),
- * senza passare da GitHub: le pagine del contenuto in ogni lingua, l'elenco del blog, la sitemap (solo in produzione,
+ * senza passare da GitHub: le pagine del contenuto in ogni lingua, l'elenco del blog, la home con gli ultimi racconti, la sitemap (solo in produzione,
  * come lib/seo.ts del tema) e i redirect 301 in un blocco del .htaccess. Toglie le pagine che non devono più uscire
  * (bozza in produzione, traduzione assente, vecchio indirizzo dopo un cambio).
  *
@@ -69,6 +69,8 @@ final class TpsPagePublisher
     public function publish(string $type, string $slug, array $oldSlugs = []): array
     {
         if (!$this->handles($type)) throw new InvalidArgumentException("il Core non pubblica le pagine del tipo $type");
+        // prima di toccare il sito: se una lingua la deve costruire Astro si rinuncia, e chi chiama passa da GitHub
+        foreach ($this->langs() as $lang) if (($v = $this->view($type, $slug, $lang)) && ($why = $this->gen->unsupported($v))) throw new TpsMarkdownUnsupported("$type/$slug: $why");
         $log = ['written' => [], 'removed' => []];
         foreach ($oldSlugs as $old) if ($old !== $slug) foreach ($this->langs() as $lang) $this->remove($this->path($type, $old, $lang), $log);
         foreach ($this->langs() as $lang) {
@@ -76,7 +78,7 @@ final class TpsPagePublisher
             if ($v) $this->write($this->path($type, $slug, $lang), $this->gen->render($v, $lang), $log);
             else $this->remove($this->path($type, $slug, $lang), $log);
         }
-        if ($type === 'blog') $this->blogList($log);
+        if ($type === 'blog') $this->lists($log);
         $this->sitemap([[$type, $slug], ...array_map(fn($o) => [$type, $o], $oldSlugs)]);
         $this->redirects();
         return $log;
@@ -90,12 +92,13 @@ final class TpsPagePublisher
         foreach ($this->types as $type) foreach ($this->store->list($type) as $c) {
             foreach ($this->langs() as $lang) {
                 $v = $this->view($type, $c['slug'], $lang);
+                if ($v && $this->gen->unsupported($v)) continue; // pagina di Astro: resta com'è
                 if ($v) $this->write($this->path($type, $c['slug'], $lang), $this->gen->render($v, $lang), $log);
                 else $this->remove($this->path($type, $c['slug'], $lang), $log);
             }
             $keys[] = [$type, $c['slug']];
         }
-        if ($this->handles('blog')) $this->blogList($log);
+        if ($this->handles('blog')) $this->lists($log);
         $this->sitemap($keys);
         $this->redirects();
         return $log;
@@ -117,6 +120,12 @@ final class TpsPagePublisher
             if ($t !== $type || $s !== $slug) foreach ($this->langs() as $l) $taken[$this->path($t, $s, $l)] = true;
         foreach ($this->langs() as $l) if (isset($taken[$p = $this->path($type, $slug, $l)])) return $p;
         return null;
+    }
+
+    /** La pagina c'è o la scrive il Core? Un contenuto che aspetta la build di Astro non va in elenchi e sitemap: sarebbe un 404. */
+    private function online(array $v, string $lang): bool
+    {
+        return $this->gen->unsupported($v) === null || is_file($this->root . $this->path($v['type'], $v['id'], $lang) . 'index.html');
     }
 
     private function view(string $type, string $slug, string $lang): ?array
@@ -172,11 +181,14 @@ final class TpsPagePublisher
         if (!@rename($tmp, $file)) { @unlink($tmp); throw new RuntimeException('scrittura non riuscita: ' . basename($file)); }
     }
 
-    private function blogList(array &$log): void
+    /** Pagine che elencano i racconti: elenco del blog e, se il progetto la dichiara, home con gli ultimi racconti. */
+    private function lists(array &$log): void
     {
+        $routes = $this->models->index['routes'];
         foreach ($this->langs() as $lang) {
-            $path = self::checkPath((string)($this->models->index['routes']['blog'][$lang] ?? ''));
-            $this->write($path, $this->gen->renderBlog($lang), $log);
+            $only = fn(array $p): bool => $this->online($p, $lang);
+            $this->write(self::checkPath((string)($routes['blog'][$lang] ?? '')), $this->gen->renderBlog($lang, $only), $log);
+            if (isset($routes['home'][$lang])) $this->write(self::checkPath((string)$routes['home'][$lang]), $this->gen->renderHome($lang, $only), $log);
         }
     }
 
@@ -220,7 +232,7 @@ final class TpsPagePublisher
             foreach ($this->langs() as $l) $paths[$l] = $this->path($type, $slug, $l);
             foreach ($paths as $p) $drop[$this->abs($p)] = true;
             $views = [];
-            foreach ($this->langs() as $l) if (($v = $this->view($type, $slug, $l)) && !$v['draft'] && empty($v['noindex'])) $views[$l] = $v;
+            foreach ($this->langs() as $l) if (($v = $this->view($type, $slug, $l)) && !$v['draft'] && empty($v['noindex']) && $this->online($v, $l)) $views[$l] = $v;
             if (!$views) continue;
             if ($type === 'blog') $add = [...$add, ...$this->urlLines($paths, true)];
             else $add = [...$add, ...$this->urlLines(array_intersect_key($paths, array_flip($views[array_key_first($views)]['langs'])), false)];

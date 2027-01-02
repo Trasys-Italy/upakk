@@ -379,6 +379,7 @@ final class TpsContentReview
         $data = $item['data'];
         if (array_key_exists('draft', $data)) $data['draft'] = false;
         $this->store->save($d['type'], $d['slug'], $data, (string)$item['body'], $username, 'published', null, 'approve');
+        TpsImageVariants::configure($this->privateDir); // varianti delle foto nelle pagine scritte dal Core
         $pages = function_exists('contentPagesOrNull') ? contentPagesOrNull($this->store) : null;
         if ($pages !== null && $pages->handles($d['type'])) {
             try { $pages->publish($d['type'], $d['slug']); }

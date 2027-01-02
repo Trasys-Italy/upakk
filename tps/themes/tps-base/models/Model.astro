@@ -11,7 +11,10 @@ import { T, modelDate, photoModelId, PHOTO_FORMS } from '../lib/model';
 const p = Astro.props as any;
 // L'elenco del blog si importa solo quando serve: un import statico cambierebbe l'ordine degli stili delle pagine normali.
 // Gli stili dell'elenco arrivano comunque dalla rotta del progetto, che importa views/Blog.astro.
-const Blog = p.kind === 'blog' ? (await import('../views/Blog.astro')).default : null;
+// Il progetto può passare le proprie viste (Blog, Home) dalla rotta.
+const Blog = p.kind === 'blog' ? p.Blog ?? (await import('../views/Blog.astro')).default : null;
+const Home = p.kind === 'home' ? p.Home : null;
+if (p.kind === 'home' && !Home) throw new Error('blog.homePosts: la rotta deve passare la vista della home al modello (<Model … Home={Home} />)');
 const { href } = i18n as any;
 // blocchi di esempio: servono solo a far includere ad Astro gli stili e gli script dei componenti usati (foto, video)
 const sample = (video: boolean) => (video ? [{ type: 'youtube', id: T('video_id'), title: T('video_title') }] : []);
@@ -44,6 +47,7 @@ if (p.kind === 'fragments') {
 {page && <Page lang={p.lang} page={page as any} model path={href(p.lang, 'page', T('slug'))} />}
 {post && <Post lang={p.lang} post={post as any} model path={href(p.lang, 'post', T('slug'))} />}
 {Blog && <Blog lang={p.lang} model={{ empty: !!p.empty }} path={href(p.lang, 'blog')} />}
+{Home && <Home lang={p.lang} model={{ empty: !!p.empty }} path={href(p.lang, 'home')} />}
 {p.kind === 'fragments' && frag.map(([name, x]) => (
   <><Fragment set:html={f(name)} />{x.blocks ? <Blocks blocks={x.blocks} lang={p.lang} model /> : <Photo id={x.photo} ratio={T('ratio')} eager={x.eager} />}<Fragment set:html={end} /></>
 ))}

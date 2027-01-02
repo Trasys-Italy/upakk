@@ -2,6 +2,11 @@
 
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## Articoli online subito, senza GitHub: tema 0.6.5 — 02/01/2027
+- **Problema (segnalazione #204)**: `contenuti-pubblica.yml` è programmato ogni 10 minuti, ma GitHub lo avvia ogni 3-9 ore. Gli articoli approvati restavano 404 per ore.
+- **Fatto (branch `claude/project-thread-8h8ru4`, da unire solo con l'ok del titolare)**: il Core scrive da solo articolo, elenco del blog, home con gli ultimi articoli e sitemap anche nei siti con viste proprie; prima di ogni pubblicazione `scripts/content-pages-check.php` confronta i contenuti veri con Astro. Acceso su Trasys (`core_pages`), spento su uPakk. Dettagli: [tps/EDITOR-FASE2.md](tps/EDITOR-FASE2.md).
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it); il primo articolo di Muse deve rispondere 200 subito dopo l'approvazione. Ricette, Dispensa e Articoli Calabria di uPakk passano ancora da GitHub.
+
 ## Riquadro newsletter a fine articolo: tema 0.6.4, SEO Manager 0.8.1 — 01/01/2027
 - **Fatto (segnalazione #199, PR #201, Trasys PR #50; branch `claude/project-thread-xnxq0q`, sopra `claude/project-thread-xj3vbk`, da unire solo con l'ok del titolare)**: riquadro in fondo a ogni articolo di `/blog/`, nascosto a chi ha già confermato da quel browser; evento GA4 `newsletter_signup` con il consenso.
 - **Prossimo punto di ripartenza**: unire la PR #198, poi questa, poi quella di Trasys (pubblica www.trasys.it); verificare online un articolo e un'iscrizione vera con AntiSpam acceso.

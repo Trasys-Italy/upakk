@@ -16,7 +16,9 @@ export const GET: APIRoute = ({ site }) => {
     format: 'tps-models', version: 1, site: new URL('/', site).href, env: config.env, langs: LANGS, defaultLang: DEFAULT_LANG,
     mediaOrigin: process.env.PUBLIC_MEDIA_ORIGIN ?? '',
     intl: Object.fromEntries((LANGS as string[]).map((l) => [l, intl(l)])),
-    routes: { page: route('page'), post: route('post'), blog: Object.fromEntries((LANGS as string[]).map((l) => [l, href(l, 'blog')])) },
+    routes: { page: route('page'), post: route('post'), blog: Object.fromEntries((LANGS as string[]).map((l) => [l, href(l, 'blog')])),
+      ...(config.blog?.homePosts ? { home: Object.fromEntries((LANGS as string[]).map((l) => [l, href(l, 'home')])) } : {}) },
+    homePosts: config.blog?.homePosts ?? 0, covers: config.blog?.covers ?? {},
     months,
     photos: Object.fromEntries(allPhotos().map((p) => [p.id, p]))
   } : {};
