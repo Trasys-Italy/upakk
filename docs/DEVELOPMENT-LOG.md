@@ -1349,6 +1349,13 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Prove: test PHP, `pages-identity`, 123 testi Markdown, confronto con Astro su testi generati a caso; su Trasys 16 articoli identici e invio di una bozza di prova con auto-approvazione, online subito e identica alla build. Non provato sul server vero.
 - uPakk: nessun tipo acceso, nessun effetto sul sito. Stato: PR aperta, non unita.
 
+## 2027-01-02 — Claude (master editor) — Redirect 301 delle sezioni spostate nel Core (segnalazione #206)
+
+- Base `main` @ `537ccd5`, branch `claude/project-thread-ln9q5i`. Classificazione: Core (contenuti).
+- Su www.trasys.it i 301 da `/guide/` a `/blog/` rispondono già dal 01/01/2027 (PR trasys #42), ma la regola era scritta a mano solo lì. Ora è nel Core: `movedRules()` in `content-publish.php`, usata da `content-run.php htaccess`.
+- Prove: test PHP senza database, nuovi casi in `tests/content-redirects-build.php`. Non provato su un server.
+- uPakk non dichiara `moved_sections`: nessun effetto sul sito. Stato: PR aperta, non unita.
+
 ## 02/01/2027 — Parole chiave dal pannello tecnico (SEO Manager 0.8.2, segnalazione #209)
 - Base `main` @ `537ccd5`, ramo `claude/project-thread-fbv8xs`.
 - Causa: il modulo non era stato rimosso. C'è nel pannello operativo; la sezione SEO del pannello tecnico è nata in sola lettura il 17/12/2026 (0.6.0) e non lo ha mai mostrato.

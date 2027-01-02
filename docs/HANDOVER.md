@@ -4,8 +4,12 @@ Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa 
 
 ## Parole chiave dal pannello tecnico: SEO Manager 0.8.2 — 02/01/2027
 - **Problema (segnalazione #209)**: il modulo «Aggiungi parole chiave» c'era solo nel pannello operativo; la sezione SEO del pannello tecnico era in sola lettura dal 17/12/2026 (0.6.0). Non era stato rimosso.
-- **Fatto (branch `claude/project-thread-fbv8xs`, da unire solo con l'ok del titolare)**: modulo anche nel pannello tecnico, conflitti segnalati; dopo l'azione di un plugin il Core torna alla scheda di partenza.
+- **Fatto (branch `claude/project-thread-fbv8xs`, unione approvata dal titolare il 02/01/2027)**: modulo anche nel pannello tecnico, conflitti segnalati; dopo l'azione di un plugin il Core torna alla scheda di partenza.
 - **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys`, che attiva anche `track`; poi inserire le 34 parole della segnalazione.
+
+## Redirect 301 delle sezioni spostate nel Core — 02/01/2027
+- **Fatto (segnalazione #206, branch `claude/project-thread-ln9q5i`, da unire solo con l'ok del titolare)**: `TpsPagePublisher::movedRules()` scrive i 301 da `moved_sections` (`backend/site.php`) per ogni sito TPS. Su uPakk non c'è nessuna sezione spostata: nessun effetto.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it, contiene anche le segnalazioni #207 e #208).
 
 ## Articoli online subito, senza GitHub: tema 0.6.5 — 02/01/2027
 - **Problema (segnalazione #204)**: `contenuti-pubblica.yml` è programmato ogni 10 minuti, ma GitHub lo avvia ogni 3-9 ore. Gli articoli approvati restavano 404 per ore.
