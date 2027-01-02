@@ -198,11 +198,13 @@ try{
    }
    // Se la riautenticazione di un'azione di plugin fallisce si torna comunque alla sezione del plugin (con l'avviso), non alla gestione plugin.
    $back=$pluginAction&&$twcRuntime?'./?section='.rawurlencode((string)array_key_first(array_filter($twcRuntime->sections,fn($s)=>$s['plugin']===$pluginAction['plugin'])) ?: 'plugins'):'./?section=plugins';
+   // Il modulo può indicare la propria sezione (solo dello stesso plugin) e la scheda: si torna lì con l'avviso.
+   $from=$_POST['section']??null;$fromTab=$_POST['tab']??null;
+   if($pluginAction&&$twcRuntime&&is_string($from)&&($twcRuntime->sections[$from]['plugin']??null)===$pluginAction['plugin'])$back='./?section='.rawurlencode($from).(is_string($fromTab)&&preg_match('/^[a-z0-9-]{1,40}$/D',$fromTab)?'&tab='.$fromTab:'');
    if($authOk){
     try{
      if(!$twcRuntime)throw new RuntimeException('runtime non disponibile');
      if($pluginAction){
-      $back='./?section='.rawurlencode((string)array_key_first(array_filter($twcRuntime->sections,fn($s)=>$s['plugin']===$pluginAction['plugin'])) ?: 'plugins');
       $post=$_POST;unset($post['current_password'],$post['otp'],$post['csrf']);
       $notice=(string)$twcRuntime->run($pluginAction['plugin'],$pluginAction['handler'],$post,(string)($_SERVER['REMOTE_ADDR']??''));$success=true;
      }else{

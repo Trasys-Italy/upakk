@@ -13,7 +13,10 @@ function tpsSeoDays(array $q): int { $d = (int)($q['days'] ?? 28); return in_arr
 
 function tpsSeoOpForm(array $user, string $action, string $inner, string $button, string $tab, string $cls = ''): string
 {
-    return '<form method="post" class="seo-form ' . TpsSeoUi::e($cls) . '"><input type="hidden" name="csrf" value="' . TpsSeoUi::e($user['csrf']) . '"><input type="hidden" name="section" value="seo"><input type="hidden" name="tab" value="' . TpsSeoUi::e($tab) . '">'
+    // Pannello tecnico ($user['section']): stessa azione senza il prefisso "p_", riservato al pannello operativo.
+    $section = (string)($user['section'] ?? 'seo');
+    if ($section !== 'seo') $action = (string)preg_replace('/^p_/', '', $action);
+    return '<form method="post" class="seo-form ' . TpsSeoUi::e($cls) . '"><input type="hidden" name="csrf" value="' . TpsSeoUi::e($user['csrf']) . '"><input type="hidden" name="section" value="' . TpsSeoUi::e($section) . '"><input type="hidden" name="tab" value="' . TpsSeoUi::e($tab) . '">'
         . $inner . '<button name="action" value="' . TpsSeoUi::e($action) . '">' . TpsSeoUi::e($button) . '</button></form>';
 }
 
@@ -565,7 +568,7 @@ function tpsSeoTabParole(TpsSeoManager $m, TpsSeoReport $r, array $p, string $ba
         . TpsSeoUi::table(['Parola chiave', 'Posizione', 'Tendenza 28 gg', 'Impressioni', 'Clic', 'Pagina che si posiziona', 'Pagina obiettivo', ''], $rows, 'Nessuna parola chiave seguita: aggiungile qui sotto.') . '</section>';
     if ($can) {
         $h .= '<section class="panel"><h2>Aggiungi parole chiave</h2>' . tpsSeoOpForm($user, 'p_seo_kw_add',
-            '<label>Parole chiave (una per riga, massimo 50) <textarea name="keywords" rows="4" maxlength="5000" required></textarea></label><label>Pagina obiettivo (facoltativa, vale per tutte) <input name="target" maxlength="400" placeholder="/ricette/fileja-alla-nduja/"></label>', 'Aggiungi', 'parole') . '</section>';
+            '<label>Parole chiave (una per riga, massimo 50) <textarea name="keywords" rows="4" maxlength="5000" required></textarea></label><label>Pagina obiettivo (facoltativa, vale per tutte) <input name="target" maxlength="400" placeholder="/blog/nome-articolo/"></label>', 'Aggiungi', 'parole') . '</section>';
         $sugg = $gsc ? $r->keywordSuggestions($p['from'], $p['to']) : [];
         if ($sugg) $h .= '<section class="panel"><h2>Ricerche già presenti su Google, non ancora seguite</h2>' . TpsSeoUi::table(['Ricerca', 'Impressioni', 'Posizione', ''],
             array_map(fn($s) => [TpsSeoUi::e($s['query']), TpsSeoUi::n($s['impressions']), TpsSeoUi::n($s['position'], 1), tpsSeoOpForm($user, 'p_seo_kw_add', '<input type="hidden" name="keywords" value="' . TpsSeoUi::e($s['query']) . '">', 'Segui', 'parole', 'seo-inline')], $sugg)) . '</section>';
@@ -659,8 +662,18 @@ function tpsSeoKwAdd(TpsSeoManager $m, array $post, array $user): array
     $target = $m->normalizeTarget((string)($post['target'] ?? ''));
     $list = array_slice(array_values(array_unique(array_filter(array_map(fn($k) => TpsSeoManager::normalizeKeyword($k), preg_split('/\R/u', (string)($post['keywords'] ?? ''))), fn($k) => $k !== ''))), 0, 50);
     if (!$list) throw new InvalidArgumentException('Nessuna parola chiave.');
+    if ($target !== '') {
+        // Con una pagina obiettivo valgono le regole di "track": nessun doppione, e i conflitti si vedono invece di passare per «già seguite».
+        $x = $m->trackKeywords($list, $target, (string)$user['username']);
+        $notice = count($x['added']) . ' parole chiave aggiunte';
+        if ($x['targeted']) $notice .= ', ' . count($x['targeted']) . ' già seguite e ora collegate alla pagina';
+        if ($x['existing']) $notice .= ', ' . count($x['existing']) . ' già seguite per questa pagina';
+        if ($x['conflicts']) $notice .= '. ' . count($x['conflicts']) . ' non cambiate, già seguite per un\'altra pagina: '
+            . implode('; ', array_map(static fn(array $c): string => $c['keyword'] . ' → ' . $c['target'], array_slice($x['conflicts'], 0, 5))) . (count($x['conflicts']) > 5 ? '; …' : '');
+        return ['notice' => $notice . '.', 'query' => 'tab=parole'];
+    }
     $n = 0;
-    foreach ($list as $k) if ($m->db->insertNew('keywords', ['keyword' => $k, 'target' => $target, 'created_at' => $m->now(), 'created_by' => mb_substr((string)$user['username'], 0, 80)])) $n++;
+    foreach ($list as $k) if ($m->db->insertNew('keywords', ['keyword' => $k, 'target' => '', 'created_at' => $m->now(), 'created_by' => mb_substr((string)$user['username'], 0, 80)])) $n++;
     return ['notice' => "$n parole chiave aggiunte" . ($n < count($list) ? ' (' . (count($list) - $n) . ' già seguite)' : '') . '.', 'query' => 'tab=parole'];
 }
 
