@@ -274,17 +274,48 @@ final class TpsPagePublisher
     private const BUILD_END = '# END TPS redirect (build)';
 
     /**
+     * 301 permanenti di una sezione spostata, per l'elenco e per ogni articolo presente e futuro: /guide/x/ → /blog/x/.
+     * Regola generale, senza elenchi: vale per ogni sito TPS che dichiara "moved_sections" in backend/site.php.
+     * @param array<string,string> $moved vecchia directory => nuova
+     * @param list<string> $langs lingue con prefisso nell'indirizzo (/en/guide/x/ → /en/blog/x/)
+     * @param string $origin origine assoluta (https://www.esempio.it) per un solo passaggio anche dal dominio senza www
+     * @return list<string> righe RewriteRule
+     */
+    public static function movedRules(array $moved, array $langs = [], string $origin = ''): array
+    {
+        if ($origin !== '' && !preg_match('~^https://[a-z0-9.-]+$~D', $origin)) throw new InvalidArgumentException('origine dei redirect non valida');
+        $out = [];
+        foreach ($moved as $from => $to) {
+            if (!preg_match('/^[a-z0-9-]+$/D', (string)$from) || !preg_match('/^[a-z0-9-]+$/D', (string)$to) || (string)$from === (string)$to) continue;
+            if (isset($moved[$to])) throw new InvalidArgumentException("sezioni spostate a catena: $from → $to");
+            foreach (['', ...$langs] as $l) {
+                if ($l !== '' && !preg_match('/^[a-z]{2}$/D', $l)) continue;
+                $p = $l === '' ? '' : "$l/";
+                $out[] = "RewriteRule ^$p$from/?\$ $origin/$p$to/ [R=301,L]";
+                $out[] = "RewriteRule ^$p$from/([a-z0-9-]+)/?\$ $origin/$p$to/\$1/ [R=301,L]";
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Blocco dei redirect 301 scritti dalla build del sito (indirizzi cambiati, tradotti, uniti) nel .htaccess della radice:
      * sostituisce quello precedente, lascia il resto del file com'è (regole di dominio, blocco del Core). Copia .tps-bak.
+     * Le sezioni spostate (movedRules) vanno in coda allo stesso blocco: un indirizzo cambiato singolarmente ha la precedenza.
+     * @param list<string> $moved righe di movedRules(), senza origine
      * @return int righe di redirect
      */
-    public static function buildRedirects(string $root, string $blockFile): int
+    public static function buildRedirects(string $root, string $blockFile, array $moved = []): int
     {
         $file = rtrim($root, '/') . '/.htaccess';
         $block = is_file($blockFile) ? trim((string)file_get_contents($blockFile)) : '';
         if ($block !== '' && (!str_starts_with($block, self::BUILD_BEGIN) || !str_ends_with($block, self::BUILD_END)
             || preg_match('/^(?!#|<IfModule mod_rewrite\.c>$|<\/IfModule>$|RewriteEngine On$|RewriteRule \^[a-z0-9\/-]+\/\?\$ \/[a-z0-9\/-]*\/ \[R=301,L\]$).+$/m', $block)))
             throw new RuntimeException('blocco dei redirect della build non valido');
+        if ($moved) {
+            if ($block === '') $block = self::BUILD_BEGIN . ": indirizzi cambiati, tradotti o uniti; non modificare a mano)\n<IfModule mod_rewrite.c>\nRewriteEngine On\n</IfModule>\n" . self::BUILD_END;
+            $block = substr_replace($block, implode("\n", $moved) . "\n", (int)strrpos($block, '</IfModule>'), 0);
+        }
         $cur = is_file($file) ? (string)file_get_contents($file) : '';
         $q = '/\n*' . preg_quote(self::BUILD_BEGIN, '/') . '.*?' . preg_quote(self::BUILD_END, '/') . '\n?/s';
         $base = rtrim((string)preg_replace($q, "\n", $cur), "\n");
