@@ -25,7 +25,8 @@ try {
     $pdo = webCorePdo(webCoreDatabaseConfig(require $dir . '/config.php', $env));
     if (($argv[1] ?? '') === 'htaccess') {
         // blocco dei redirect 301 della build (backend/content-schemas/redirects-build.txt) nel .htaccess del sito
-        $n = TpsPagePublisher::buildRedirects(contentSiteRoot(), contentSchemaDir() . '/redirects-build.txt');
+        // più le sezioni spostate del sito ("moved_sections" in backend/site.php): regola generale, vale anche per gli articoli futuri
+        $n = TpsPagePublisher::buildRedirects(contentSiteRoot(), contentSchemaDir() . '/redirects-build.txt', TpsPagePublisher::movedRules(contentMovedSections(), contentConfig()['languages']['targets']));
         echo "ESITO: OK redirect 301 della build nel .htaccess: $n\n";
         exit(0);
     }

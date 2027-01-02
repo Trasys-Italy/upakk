@@ -2,6 +2,10 @@
 
 Ultimo aggiornamento: 01/01/2027 (attivazione con activation-key.txt, in attesa di approvazione). Regole: [AGENTS.md](../AGENTS.md) e [TPS Core Shared Rules v1.2](tps/TPS-CORE-SHARED-DEVELOPMENT-RULES.md). Registro: [DEVELOPMENT-LOG](DEVELOPMENT-LOG.md). Priorità: [ROADMAP](ROADMAP.md).
 
+## Redirect 301 delle sezioni spostate nel Core — 02/01/2027
+- **Fatto (segnalazione #206, branch `claude/project-thread-ln9q5i`, da unire solo con l'ok del titolare)**: `TpsPagePublisher::movedRules()` scrive i 301 da `moved_sections` (`backend/site.php`) per ogni sito TPS. Su uPakk non c'è nessuna sezione spostata: nessun effetto.
+- **Prossimo punto di ripartenza**: unire questa PR, poi quella di `Trasys-Italy/trasys` (pubblica www.trasys.it, contiene anche le segnalazioni #207 e #208).
+
 ## Articoli online subito, senza GitHub: tema 0.6.5 — 02/01/2027
 - **Problema (segnalazione #204)**: `contenuti-pubblica.yml` è programmato ogni 10 minuti, ma GitHub lo avvia ogni 3-9 ore. Gli articoli approvati restavano 404 per ore.
 - **Fatto (branch `claude/project-thread-8h8ru4`, da unire solo con l'ok del titolare)**: il Core scrive da solo articolo, elenco del blog, home con gli ultimi articoli e sitemap anche nei siti con viste proprie; prima di ogni pubblicazione `scripts/content-pages-check.php` confronta i contenuti veri con Astro. Acceso su Trasys (`core_pages`), spento su uPakk. Dettagli: [tps/EDITOR-FASE2.md](tps/EDITOR-FASE2.md).
