@@ -28,8 +28,12 @@ return static function (TwcPluginApi $tps): void {
 
     // ------------------------------------------------------------ pannello tecnico
     $tps->section('seo-manager', 'SEO Manager', 'seo.configure', static fn(): string => tpsSeoTechnical($manager()));
-    // Le stesse dashboard dell'Amministratore operativo, in sola lettura (decisione del titolare del 17/12/2026: visibili a entrambi gli amministratori)
-    $techUser = static fn(): array => ['id' => 0, 'username' => '', 'role' => 'technical_admin', 'csrf' => '', 'can' => static fn(string $p): bool => false];
+    // Le stesse dashboard dell'Amministratore operativo (decisione del titolare del 17/12/2026: visibili a entrambi gli amministratori).
+    // Dalla 0.8.2 anche l'Amministratore tecnico aggiunge e toglie le parole chiave (segnalazione #209); il resto è in sola lettura.
+    $techUser = static fn(): array => ['id' => 0, 'username' => 'amministratore tecnico', 'role' => 'technical_admin', 'csrf' => (string)($_SESSION['csrf'] ?? ''),
+        'section' => 'p-tps-seo-manager-seo', 'can' => static fn(string $p): bool => $p === 'seo.manage'];
+    $tps->action('seo_kw_add', 'seo.configure', static fn(array $post): string => tpsSeoKwAdd($manager(), $post, $techUser())['notice'], reauth: false);
+    $tps->action('seo_kw_remove', 'seo.configure', static fn(array $post): string => tpsSeoKwRemove($manager(), $post)['notice'], reauth: false);
     $tps->section('analytics', 'Analytics', 'seo.configure', static fn(): string => tpsSeoAnalytics($manager(), $_GET, 'p-tps-seo-manager-analytics'));
     $tps->section('seo', 'SEO', 'seo.configure', static fn(): string => tpsSeoSeo($manager(), $_GET, $techUser(), 'p-tps-seo-manager-seo'));
     foreach (['seo_run' => false, 'seo_settings' => false, 'seo_gsc_key' => true, 'seo_gsc_remove' => true, 'seo_gsc_oauth_start' => true, 'seo_gsc_oauth_remove' => true, 'seo_secret' => true, 'seo_secret_remove' => true,

@@ -1,5 +1,10 @@
 # Changelog — TPS SEO Manager
 
+## 0.8.2 — 02/01/2027 (segnalazione #209)
+
+- **Modulo «Aggiungi parole chiave» anche nel pannello tecnico.** Dal 17/12/2026 (0.6.0) la sezione SEO del pannello tecnico era in sola lettura: il modulo c'era solo nel pannello operativo. Ora l'Amministratore tecnico aggiunge, segue e toglie le parole chiave con le stesse regole.
+- Con una pagina obiettivo il modulo usa le regole di `track`: una parola già seguita senza pagina viene collegata; una già seguita per un'altra pagina non cambia e compare come conflitto con la sua pagina, invece di contare fra le «già seguite».
+
 ## 0.8.1 — 01/01/2027 (segnalazione #199)
 
 - Google Analytics 4: evento `newsletter_signup` quando un visitatore invia l'iscrizione alla newsletter, con il punto del sito (`form_name`) e mai l'indirizzo. Solo con il consenso. Conta le richieste, prima della conferma via email, e non entra nei contatti. Richiede il tema 0.6.4.
