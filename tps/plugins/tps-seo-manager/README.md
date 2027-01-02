@@ -10,7 +10,7 @@ Non modifica i contenuti: le modifiche SEO restano a SEO Autopilot e alla redazi
 | Operativo | **Analytics** | `analytics.view` | Traffico dai log del server; scheda **Accessi totali (log)** |
 | Operativo | **SEO** | `seo.manage` (moduli), `seo.manage`/`analytics.view` per vedere | Search Console, parole chiave, opportunità, indicizzazione, salute, registro |
 | Tecnico | **SEO Manager** | `seo.configure` (solo Amministratore tecnico) | Collegamenti, impostazioni, lavori manuali |
-| Tecnico | **Analytics**, **SEO** | `seo.configure` | Le stesse dashboard del pannello operativo, in sola lettura |
+| Tecnico | **Analytics**, **SEO** | `seo.configure` | Le stesse dashboard del pannello operativo. In SEO → Parole chiave si aggiungono e si tolgono le parole seguite; il resto è in sola lettura |
 
 ## Fonti dei dati
 

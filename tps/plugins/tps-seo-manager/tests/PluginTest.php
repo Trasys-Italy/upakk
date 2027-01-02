@@ -461,7 +461,14 @@ $tA = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-analytics']['re
 sok(str_contains($tA, 'Accessi totali al sito') && str_contains($tA, '?section=p-tps-seo-manager-analytics&amp;tab=traffico'), 'Analytics nel pannello tecnico, link della sezione tecnica');
 $_GET = ['tab' => 'parole'];
 $tS = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-seo']['render']);
-sok(str_contains($tS, 'SEO e posizionamento') && str_contains($tS, '?section=p-tps-seo-manager-seo&amp;tab=') && !str_contains($tS, 'p_seo_kw_add'), 'SEO nel pannello tecnico in sola lettura');
+sok(str_contains($tS, 'SEO e posizionamento') && str_contains($tS, '?section=p-tps-seo-manager-seo&amp;tab=') && !str_contains($tS, 'p_seo_kw_'), 'SEO nel pannello tecnico');
+sok(str_contains($tS, 'Aggiungi parole chiave') && str_contains($tS, 'value="seo_kw_add"') && str_contains($tS, 'value="seo_kw_remove"') && str_contains($tS, 'name="section" value="p-tps-seo-manager-seo"') && str_contains($tS, 'name="csrf" value="c"'), 'modulo delle parole chiave nel pannello tecnico (#209)');
+$kwT = fn(string $words, string $target): string => $r->run('tps-seo-manager', $r->actions['seo_kw_add']['handler'], ['keywords' => $words, 'target' => $target]);
+sok($r->actions['seo_kw_add']['permission'] === 'seo.configure' && !$r->actions['seo_kw_add']['reauth'] && str_starts_with($kwT("prova tecnica\nPROVA  tecnica", '/prova/'), '1 parole chiave aggiunte'), 'parola aggiunta dal pannello tecnico, doppione scartato');
+sok(str_contains($kwT('prova tecnica', '/prova/'), '0 parole chiave aggiunte, 1 già seguite per questa pagina'), 'già seguita per la stessa pagina');
+sok(str_contains($kwT('prova tecnica', '/altra/'), 'prova tecnica → /prova/') && array_column($rep->keywords(), 'target', 'keyword')['prova tecnica'] === '/prova/', 'conflitto segnalato e non cambiato');
+$kwId = (int)array_column($rep->keywords(), 'id', 'keyword')['prova tecnica'];
+sok($r->run('tps-seo-manager', $r->actions['seo_kw_remove']['handler'], ['id' => (string)$kwId]) === 'Parola chiave tolta.', 'parola tolta dal pannello tecnico');
 $_GET = [];
 $tech = $r->run('tps-seo-manager', $r->sections['p-tps-seo-manager-seo-manager']['render']);
 sok(str_contains($tech, 'example.main.it-ssl_log') && str_contains($tech, 'Stato: collegato') && str_contains($tech, 'id="fonte-bing"') && str_contains($tech, 'Ultimo tentativo') && str_contains($tech, 'seo_gsc_key') && str_contains($tech, 'name="csrf" value="c"'), 'pannello tecnico');

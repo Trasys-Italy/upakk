@@ -1355,3 +1355,10 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Su www.trasys.it i 301 da `/guide/` a `/blog/` rispondono già dal 01/01/2027 (PR trasys #42), ma la regola era scritta a mano solo lì. Ora è nel Core: `movedRules()` in `content-publish.php`, usata da `content-run.php htaccess`.
 - Prove: test PHP senza database, nuovi casi in `tests/content-redirects-build.php`. Non provato su un server.
 - uPakk non dichiara `moved_sections`: nessun effetto sul sito. Stato: PR aperta, non unita.
+
+## 02/01/2027 — Parole chiave dal pannello tecnico (SEO Manager 0.8.2, segnalazione #209)
+- Base `main` @ `537ccd5`, ramo `claude/project-thread-fbv8xs`.
+- Causa: il modulo non era stato rimosso. C'è nel pannello operativo; la sezione SEO del pannello tecnico è nata in sola lettura il 17/12/2026 (0.6.0) e non lo ha mai mostrato.
+- SEO Manager 0.8.2: aggiunta e rimozione delle parole chiave anche nel pannello tecnico (permesso `seo.configure`, CSRF del Core); con una pagina obiettivo il modulo segnala i conflitti come `track`.
+- Core, `backend/index.php`: dopo l'azione di un plugin si torna alla sezione e alla scheda indicate dal modulo, solo se la sezione è dello stesso plugin; altrimenti come prima.
+- Prove in locale: test PHP; con MariaDB, modulo via HTTP nel pannello tecnico (aggiunta, conflitto, pagina esterna rifiutata, CSRF errato rifiutato). Non provato sul server.
