@@ -29,7 +29,7 @@ export async function translationsByKey() {
 export async function postsFor(lang: string): Promise<PostView[]> {
   const tr = await translationsByKey();
   return (await getCollection('blog', ({ data }) => config.env !== 'production' || !data.draft))
-    .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
+    .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf() || (a.id < b.id ? -1 : 1)) // stessa data: ordine di indirizzo, come il Core
     .map((p) => {
       const t = lang === i18n.DEFAULT_LANG ? undefined : tr.get(`blog/${lang}/${p.id}`);
       return {
@@ -39,6 +39,16 @@ export async function postsFor(lang: string): Promise<PostView[]> {
         blocks: (t?.data as any)?.blocks ?? (p.data as any).blocks ?? [], scripts: (p.data as any).scripts ?? []
       };
     });
+}
+
+/**
+ * Copertina di un articolo nelle card: prima immagine del testo, altrimenti quella indicata dal progetto (blog.covers).
+ * La stessa regola la applica il Core quando riscrive gli elenchi (TpsPageGenerator::cover).
+ */
+export function coverOf(p: PostView & { cover?: { src: string; alt: string } | null }): { src: string; alt: string } | null {
+  if (p.cover !== undefined) return p.cover; // modo modello (lib/model.ts)
+  const m = String((p.entry as any)?.body ?? '').match(/!\[([^\]]*)\]\(([^)\s]+)\)/);
+  return m ? { src: m[2], alt: m[1] || p.title } : config.blog?.covers?.[p.id] ?? null;
 }
 
 /** Pagine libere: in produzione solo le pubblicate. Senza traduzione nella lingua si mostra l'originale. */

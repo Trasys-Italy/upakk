@@ -123,6 +123,7 @@ function contentPagesOrNull(TpsContentStore $store): ?TpsPagePublisher
  */
 function contentCron(PDO $pdo, string $privateDir): string
 {
+    TpsImageVariants::configure($privateDir);
     $store = contentStore($pdo);
     $due = $store->publishDue();
     $pages = $due ? contentPagesOrNull($store) : null;
@@ -134,5 +135,10 @@ function contentCron(PDO $pdo, string $privateDir): string
         catch (Throwable $e) { error_log("TPS pagine $key: " . $e->getMessage()); $github = true; }
     }
     if ($github) contentRequestPublish($privateDir, 'programmazione', true);
+    // Richiesta ancora in attesa di GitHub (che avvia i controlli programmati anche con ore di ritardo): i tipi del Core si
+    // riallineano da qui, così una scrittura fallita al momento della pubblicazione si ripara entro un'ora.
+    if (contentPublishRequest($privateDir) && ($pages ??= contentPagesOrNull($store))) {
+        try { $pages->publishAll(); } catch (Throwable $e) { error_log('TPS pagine, riallineamento: ' . $e->getMessage()); }
+    }
     return $due ? 'contenuti programmati pubblicati: ' . implode(', ', array_slice($due, 0, 10)) : 'nessun contenuto programmato in scadenza';
 }

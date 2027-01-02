@@ -37,6 +37,17 @@ final class TpsPageModels
         return is_file($f) ? array_values(array_filter(array_map('trim', file($f) ?: []), fn($l) => str_starts_with($l, '/'))) : [];
     }
 
+    /**
+     * Contenuti che in pubblicazione il Core ha reso in modo diverso da Astro ("blog/x", una riga ciascuno; li scrive
+     * scripts/content-pages-check.php): le loro pagine restano quelle di Astro, senza fermare gli altri.
+     * @return list<string>
+     */
+    public function astroOnly(): array
+    {
+        $f = $this->dir . '/solo-astro.txt';
+        return is_file($f) ? array_values(array_filter(array_map('trim', file($f) ?: []))) : [];
+    }
+
     public function model(string $view, string $lang, string $variant): string
     {
         $f = $this->dir . "/$view/$lang/$variant/index.html";
@@ -124,6 +135,15 @@ final class TpsPageGenerator
 
     // ------------------------------------------------------------------ pagina
 
+    /** Perché questa pagina la deve costruire Astro (testo con un costrutto che il Core non rende uguale), o null. */
+    public function unsupported(array $v): ?string
+    {
+        if (in_array($v['type'] . '/' . $v['id'], $this->models->astroOnly(), true)) return 'resa diversa da Astro';
+        foreach ([$v['body'], ...array_map(fn($b) => ($b['type'] ?? '') === 'text' ? (string)$b['md'] : '', $v['blocks'])] as $md)
+            if ($why = TpsMarkdown::unsupported($md)) return $why;
+        return null;
+    }
+
     public function render(array $v, string $lang): string
     {
         // Varianti (models/paths.ts del tema): solo dove cambia il markup fuori dalle zone.
@@ -156,21 +176,43 @@ final class TpsPageGenerator
         return $out;
     }
 
-    /** Elenco del blog (views/Blog.astro): variante vuota o zona "posts" con un frammento per racconto. */
-    public function renderBlog(string $lang): string
+    /** Elenco del blog (views/Blog.astro del tema o del progetto): tutti i racconti, o solo quelli accettati da $only. */
+    public function renderBlog(string $lang, ?callable $only = null): string
     {
-        $posts = $this->posts($lang);
-        $html = $this->models->model('blog', $lang, 'vuoto-' . (int)!$posts);
+        return $this->renderList('blog', $lang, array_values(array_filter($this->posts($lang), $only ?? fn() => true)));
+    }
+
+    /** Home con gli ultimi racconti (blog.homePosts del progetto): mai bozze. */
+    public function renderHome(string $lang, ?callable $only = null): string
+    {
+        $posts = array_values(array_filter($this->posts($lang), fn($p) => !$p['draft'] && (!$only || $only($p))));
+        return $this->renderList('home', $lang, array_slice($posts, 0, (int)($this->models->index['homePosts'] ?? 0)));
+    }
+
+    /** Elenco di racconti: variante vuota o zona "posts" con un frammento per racconto (con o senza copertina, se la vista la prevede). */
+    private function renderList(string $view, string $lang, array $posts): string
+    {
+        $html = $this->models->model($view, $lang, 'vuoto-' . (int)!$posts);
         if (!$posts) return $html;
-        preg_match_all('/<!--tps:fragment (blog:item:draft-[01])-->(.*?)<!--tps:\/fragment-->/s', $html, $m, PREG_SET_ORDER);
+        preg_match_all('/<!--tps:fragment (' . $view . ':item:[a-z0-9:-]+)-->(.*?)<!--tps:\/fragment-->/s', $html, $m, PREG_SET_ORDER);
         $frag = array_column($m, 2, 1);
         $items = '';
         foreach ($posts as $p) {
-            $items .= self::fill($frag['blog:item:draft-' . (int)$p['draft']] ?? throw new RuntimeException('frammento mancante: blog:item'), [
-                'post_slug' => $p['id'], 'post_lang' => $p['lang'], 'post_title' => $p['title'], 'post_description' => $p['description'],
+            $cover = $this->cover($p);
+            $name = "$view:item:draft-" . (int)$p['draft'];
+            $items .= self::fill($frag[$name . ':cover-' . (int)($cover !== null)] ?? $frag[$name] ?? throw new RuntimeException("frammento mancante: $name"), [
+                'post_slug' => $p['id'], 'post_lang' => $p['lang'], 'post_title' => $p['title'], 'post_description' => $p['description'], 'post_author' => $p['author'],
+                'post_cover_src' => $cover['src'] ?? '', 'post_cover_alt' => $cover['alt'] ?? '',
                 'post_published_iso' => self::iso($p['published']), 'post_published_long' => $this->longDate($lang, $p['published'])]);
         }
         return self::zones($html, ['posts' => $items]);
+    }
+
+    /** Copertina come coverOf() del tema (lib/content.ts): prima immagine del testo, altrimenti quella del progetto (blog.covers). */
+    private function cover(array $p): ?array
+    {
+        if (preg_match('/!\[([^\]]*)\]\(([^)\s]+)\)/', $p['body'], $m)) return ['src' => $m[2], 'alt' => $m[1] !== '' ? $m[1] : $p['title']];
+        return $this->models->index['covers'][$p['id']] ?? null;
     }
 
     // ------------------------------------------------------------------ zone

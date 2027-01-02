@@ -45,6 +45,9 @@ const cases = [
   '## Titolo con *corsivo* e `codice`',
   'Testo con emoji 🌶️ e accenti àèìòù.',
   '1) parentesi\n2) seconda',
+  '![Una foto dell\'ufficio](/media/2027/01/foto.webp)\n\nTesto.',
+  'Testo con ![alt "tra virgolette" & *corsivo*](/x/a-b.webp "Titolo") in mezzo e [![foto](/f.webp)](/pagina/).',
+  'Collegamento con codice: [`SKILL.md`](/blog/skill/) e **`grassetto`**.',
 ];
 const proc = await createMarkdownProcessor({});
 const render = async (md) => (await proc.render(md)).code;

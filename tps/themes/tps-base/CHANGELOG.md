@@ -1,5 +1,8 @@
 # Changelog — Tema base TPS
 
+## 0.6.5 — 2027-01-02
+**Elenco del blog e home del progetto scritti dal Core** (segnalazione #204: articoli online al momento dell'approvazione, senza attendere GitHub). Un progetto con viste proprie le passa al modello (`<Model {...Astro.props} Blog={Blog} Home={Home} />`); `blog.homePosts` in `src/tps.config.ts` aggiunge i modelli della home con gli ultimi articoli, `blog.covers` le copertine degli articoli senza immagine nel testo. Nuovi `coverOf()` (`lib/content`) e `modelPosts()` (`lib/model`) per le card con copertina. Articoli con la stessa data: ordine fisso per indirizzo (prima dipendeva dall'ordine di lettura dei file). Nessun altro cambio nell'HTML delle pagine esistenti.
+
 ## 0.6.4 — 2027-01-01
 **Riquadro newsletter in fondo a ogni articolo di `/blog/`** (segnalazione #199). Nuovo `components/NewsletterBox`, inserito da `views/Post` dopo il testo: vale per tutti gli articoli, anche per quelli generati dal Core. Fa parte della pagina, non è un popup. Testi facoltativi del progetto `newsletter.article` (title, text), altrimenti `boxTitle` e `boxText`. Non compare con il plugin spento né a chi ha confermato l'iscrizione da quel browser (`localStorage` `tps_newsletter`, senza indirizzo: il progetto lo dichiara nell'informativa). `NewsletterForm` segnala ogni iscrizione inviata con l'evento `tps:newsletter` (solo il punto del sito). Cambia l'HTML delle pagine con il modulo e degli articoli.
 

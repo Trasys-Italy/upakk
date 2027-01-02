@@ -1339,3 +1339,12 @@ Ogni voce: data, autore/provider, base (branch e SHA), cosa e perché, file, tes
 - Scelte non chieste esplicitamente: su uPakk il testo dice «nuove ricette e storie» al posto di «nuove guide»; gli articoli di `/calabria/` tengono il riquadro che avevano.
 - Prove: build staging, SEO, marchio, test PHP, `pages-identity`, `test-ga4-consent`, `test-cookie`; percorso completo nel browser su Trasys compilato con posta simulata, a 1280 e 390 px. Non provato sul server né con Turnstile acceso.
 - Stato: PR aperta, non unita.
+
+## 2027-01-02 — Claude (master editor) — Articoli online subito, senza GitHub (segnalazione #204)
+
+- Base `main` @ `3093df4`, branch `claude/project-thread-8h8ru4`. Classificazione: Core (contenuti) + tema base.
+- Causa: `schedule` di GitHub. Su Trasys 8 avvii fra il 31/12 e il 02/01 invece di circa 280, con intervalli da 3 a 9 ore.
+- Core: `content-markdown.php` (immagini, collegamenti con codice, elenchi stretti su più righe, id dei titoli, virgolette dopo il grassetto, `unsupported()`), `content-pages.php` e `content-publish.php` (home, copertine, pagine lasciate ad Astro), `content-core.php` (riallineamento dal cron), `content-review.php`. Nuovo `scripts/content-pages-check.php`. Tema 0.6.5.
+- Scelta non chiesta esplicitamente: articoli con la stessa data in ordine di indirizzo anche in Astro, per avere un ordine uguale a quello del Core.
+- Prove: test PHP, `pages-identity`, 123 testi Markdown, confronto con Astro su testi generati a caso; su Trasys 16 articoli identici e invio di una bozza di prova con auto-approvazione, online subito e identica alla build. Non provato sul server vero.
+- uPakk: nessun tipo acceso, nessun effetto sul sito. Stato: PR aperta, non unita.

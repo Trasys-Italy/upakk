@@ -29,6 +29,11 @@ export interface ThemeConfig<L extends string = string> {
   footerLinks(lang: L): ThemeLink[][];
   /** Script dell'avviso cookie/informativa in public/. */
   cookieScript: string;
+  /**
+   * Blog. homePosts: quanti articoli mostra la home; se indicato, la vista della home ha il modo modello e il Core la riscrive
+   * a ogni articolo pubblicato (docs/tps/EDITOR-FASE2.md). covers: copertine degli articoli senza un'immagine nel testo.
+   */
+  blog?: { homePosts?: number; covers?: Record<string, { src: string; alt: string }> };
 }
 
 export const defineTheme = <L extends string>(c: ThemeConfig<L>) => c;

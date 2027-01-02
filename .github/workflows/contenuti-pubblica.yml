@@ -5,6 +5,7 @@ name: Contenuti - pubblicazione dal pannello
 # Ogni 10 minuti questo workflow la legge via cPanel: se c'è la cancella e avvia la pubblicazione
 #   - "live": true  → staging (anteprima) e www.upakk.com (backup obbligatorio prima dell'aggiornamento);
 #   - "live": false → solo staging (le bozze si vedono lì).
+# GitHub non rispetta l'orario: avvia i workflow programmati anche con ore di ritardo. I tipi in "core_pages" non passano di qui.
 # Nessun token sul server e nessun indirizzo pubblico nuovo. Minuti GitHub gratuiti (repository pubblico).
 on:
   schedule:

@@ -20,6 +20,20 @@ export function modelDate(name: string): Date {
 }
 export const isModelDate = (d: unknown): d is { __tps: string } => !!d && typeof d === 'object' && typeof (d as any).__tps === 'string';
 
+/**
+ * Articoli d'esempio per gli elenchi del progetto (blog, home) in modo modello: uno per frammento, che il Core ripete nella
+ * zona "posts". `frag` è il nome del frammento; con cover la vista mostra la card con e senza copertina (coverOf).
+ */
+export function modelPosts(view: 'blog' | 'home', drafts: boolean[] = [false, true]): any[] {
+  return drafts.flatMap((draft) => [false, true].map((cover) => ({
+    frag: `${view}:item:draft-${draft ? 1 : 0}:cover-${cover ? 1 : 0}`, draft,
+    id: T('post_slug'), lang: T('post_lang'), title: T('post_title'), description: T('post_description'), author: T('post_author'),
+    published: modelDate('post_published'), cover: cover ? { src: T('post_cover_src'), alt: T('post_cover_alt') } : null
+  })));
+}
+export const fragOpen = (name: string) => `<!--tps:fragment ${name}-->`;
+export const fragClose = '<!--tps:/fragment-->';
+
 /** Forme della foto nel catalogo dei frammenti (lib/photos.ts riconosce gli id "__tps_photo_<forma>__"). */
 // "-ss": con varianti WebP (<picture>); "-ss-avif": AVIF + WebP. Senza dimensioni (own-nodim) niente varianti.
 const SRCSET_FORMS = ['own', 'wiki', 'wiki-nourl', 'wiki-nolic'].flatMap((f) => [`${f}-ss`, `${f}-ss-avif`]);

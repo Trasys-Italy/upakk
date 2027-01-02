@@ -8,14 +8,40 @@ declare(strict_types=1);
  * collegamenti, a capo forzato, righe orizzontali. Niente HTML (lo rifiuta già l'archivio).
  * Come Astro (@astrojs/markdown-remark, impostazioni predefinite): GFM, tipografia "smartypants" (virgolette, apostrofi,
  * "--" → trattino lungo, puntini) e id dei titoli alla maniera di github-slugger.
+ * Immagini con indirizzo assoluto ("/media/…", "https://…"). I costrutti che qui non si sanno rendere come Astro (blocchi di
+ * codice, note, indirizzi nudi…) li riconosce unsupported(): quelle pagine le pubblica GitHub, mai una versione diversa.
  * La prova "HTML identico" (tests/content-markdown.php contro l'uscita di Astro) garantisce l'equivalenza: un costrutto
  * non coperto non deve passare al Core finché la prova non è verde.
  */
+/** Testo con un costrutto che il Core non rende come Astro: la pagina la pubblica GitHub. */
+final class TpsMarkdownUnsupported extends RuntimeException {}
+
 final class TpsMarkdown
 {
     /** @var array<string,int> */ private array $slugs = [];
 
     public static function render(string $md): string { return (new self())->blocks(self::lines($md)); }
+
+    /** Costrutto di Astro che il Core non copre, o null. Si guarda il testo senza codice in linea, immagini e collegamenti. */
+    public static function unsupported(string $md): ?string
+    {
+        $md = implode("\n", self::lines($md));
+        if (preg_match('/^[ >]*(?:```|~~~)/m', $md)) return 'blocco di codice';
+        $s = preg_replace('/(`+)(.+?)\1/s', 'x', $md) ?? $md;
+        $s = preg_replace(['/\\\\\n/', '/\\\\[!-\/:-@\[-`{-~]/'], ["  \n", 'y'], $s) ?? $s;
+        if (preg_match('/!\[[^\]]*\]\(\s*<?(?!\/|https?:)/', $s)) return 'immagine con indirizzo relativo';
+        $s = preg_replace(self::IMAGE, 'x', $s) ?? $s;
+        $s = preg_replace([self::LINK, '~<https?://[^\s<>]+>~'], 'x', $s) ?? $s;
+        foreach ([
+            'immagine' => '/!\[/', 'nota o riferimento' => '/\[\^|^ {0,3}\[[^\]]+\]:|\]\[/m', 'casella di controllo' => '/^[ >]*(?:[-*+]|\d+[.)]) +\[[ xX]\] /m',
+            'indirizzo senza collegamento' => '~https?://|\bwww\.|[\w.+-]+@[\w-]+\.\w~i', 'testo barrato' => '/~[^\s~]/', 'HTML' => '~<[a-z/!?]~i', 'entità HTML' => '/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/i',
+            'titolo sottolineato' => '/^ {0,3}[^\s|][^\n]*\n[ >]*(?:=+|-+) *$/m', 'elenco su due livelli nella stessa riga' => '/^[ >]*(?:[-*+]|\d+[.)]) +(?:[-*+]|\d+[.)])(?: |$)|^ *[-*+] +-+ *$/m', 'virgolette dopo un a capo forzato' => '/ {2,}\n[ >]*["\']/', 'asterischi ambigui' => '/\*{4,}|\*\*\*[^*\n]+\*(?!\*\*)/', 'codice rientrato' => '/(?:\A|^(?! |[-*+] |\d+[.)] )[^\n]*\n(?: *\n)+) {4,}\S/m',
+        ] as $what => $re) if (preg_match($re, $s)) return $what;
+        return null;
+    }
+
+    private const IMAGE = '/!\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(\s*<?([^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)>?(?:\s+(?:"([^"]*)"|\'([^\']*)\'))?\s*\)/u';
+    private const LINK = '/\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(\s*<?([^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)>?(?:\s+(?:"([^"]*)"|\'([^\']*)\'))?\s*\)/u';
 
     /** @return list<string> */
     private static function lines(string $md): array
@@ -122,7 +148,7 @@ final class TpsMarkdown
             while ($body && end($body) === '') { array_pop($body); $blankBetween = true; }
             if (in_array('', $body, true)) $loose = true;
             $items[] = $body;
-            if ($i < $n && trim($lines[$i - 1]) === '' && self::listMarker($lines[$i]) !== null) $loose = $loose || $blankBetween;
+            if ($i < $n && trim($lines[$i - 1]) === '' && ($next = self::listMarker($lines[$i])) !== null && $next['ordered'] === $first['ordered'] && $next['char'] === $first['char']) $loose = $loose || $blankBetween;
             $blankBetween = false;
         }
         $tag = $first['ordered'] ? 'ol' : 'ul';
@@ -130,6 +156,7 @@ final class TpsMarkdown
         $lis = [];
         foreach ($items as $body) {
             $inner = $this->blocks($body);
+            if (!$loose && preg_match('~^<p>((?:(?!</p>).)*)</p>$~Ds', $inner, $one)) { $lis[] = "<li>{$one[1]}</li>"; continue; } // un solo paragrafo, anche su più righe
             if (!$loose) $inner = preg_replace('~^<p>(.*?)</p>$~ms', '$1', $inner) ?? $inner; // elenco stretto: niente <p>
             if (!$loose) $inner = preg_replace('~<p>((?:(?!</p>).)*)</p>(?=\n<(?:ul|ol)>)~s', '$1', $inner) ?? $inner;
             $lis[] = $loose || str_contains($inner, "\n") ? "<li>" . ($loose ? "\n" : '') . $inner . ($loose || str_contains($inner, "\n") ? "\n" : '') . "</li>" : "<li>$inner</li>";
@@ -188,14 +215,22 @@ final class TpsMarkdown
 
     // ------------------------------------------------------------------ in linea
 
-    private function inline(string $s): string
+    /** @param list<string> $keep segnaposto già presi dal testo esterno (codice o immagine dentro un collegamento) */
+    private function inline(string $s, array $keep = []): string
     {
         // 1. codice in linea e collegamenti diventano segnaposto; il resto si tratta come testo
-        $keep = [];
         $hold = static function (string $html) use (&$keep): string { $keep[] = $html; return "\u{2}" . (count($keep) - 1) . "\u{3}"; };
         $s = preg_replace_callback('/(`+)(.+?)\1/s', fn($m) => $hold('<code>' . self::esc(self::codeText($m[2])) . '</code>'), $s) ?? $s;
         $s = preg_replace_callback('/\\\\([!"#$%&\'()*+,\-.\/:;<=>?@\[\\\\\]^_`{|}~])/', fn($m) => $hold(self::esc($m[1])), $s) ?? $s;
-        $s = preg_replace_callback('/\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(\s*<?([^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)>?(?:\s+(?:"([^"]*)"|\'([^\']*)\'))?\s*\)/u', function ($m) use ($hold) {
+        // immagini: testo alternativo senza formattazione, né virgolette curve (come Astro)
+        $s = preg_replace_callback(self::IMAGE, function ($m) use ($hold, &$keep) {
+            $raw = fn(string $t): string => html_entity_decode(strip_tags(preg_replace_callback('/\x{2}(\d+)\x{3}/u', fn($k) => $keep[(int)$k[1]] ?? '', $t) ?? $t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $attr = fn(string $t): string => str_replace("'", '&#x27;', self::attr($t));
+            $alt = str_replace(["\u{10}", "\u{11}", "\u{12}", "\u{13}"], '', $this->emphasis($m[1]));
+            $title = ($m[3] ?? '') !== '' ? $m[3] : ($m[4] ?? '');
+            return $hold('<img src="' . self::attr(self::url($m[2])) . '" alt="' . $attr($raw($alt)) . '"' . ($title !== '' ? ' title="' . $attr($raw($title)) . '"' : '') . '>');
+        }, $s) ?? $s;
+        $s = preg_replace_callback(self::LINK, function ($m) use ($hold) {
             $title = ($m[3] ?? '') !== '' ? $m[3] : ($m[4] ?? '');
             return $hold('<a href="' . self::attr(self::url($m[2])) . '"' . ($title !== '' ? ' title="' . self::attr(self::smarty($title)) . '"' : '') . ">\u{4}" . $m[1] . "\u{5}</a>");
         }, $s) ?? $s;
@@ -209,7 +244,7 @@ final class TpsMarkdown
         $s = str_replace(["\u{10}", "\u{11}", "\u{12}", "\u{13}"], ['<strong>', '</strong>', '<em>', '</em>'], $s);
         for ($k = 0; $k < 3 && str_contains($s, "\u{2}"); $k++)
             $s = preg_replace_callback('/\x{2}(\d+)\x{3}/u', function ($m) use ($keep) {
-                return preg_replace_callback('/\x{4}(.*?)\x{5}/su', fn($t) => $this->inline($t[1]), $keep[(int)$m[1]]) ?? '';
+                return preg_replace_callback('/\x{4}(.*?)\x{5}/su', fn($t) => $this->inline($t[1], $keep), $keep[(int)$m[1]]) ?? '';
             }, $s) ?? $s;
         return $s;
     }
@@ -248,10 +283,10 @@ final class TpsMarkdown
         // apostrofi e virgolette singole
         $s = preg_replace("/(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}])/u", "\u{2019}", $s) ?? $s;
         $s = preg_replace("/'(?=\d{2}s)/u", "\u{2019}", $s) ?? $s;
-        $s = preg_replace("/(^|[\s(\[{\x{2014}\x{2013}-]|[\x{10}-\x{13}]|\x{2}\d+\x{3})'(?=\S)/u", "$1\u{2018}", $s) ?? $s;
+        $s = preg_replace("/(^|[\s(\[{\x{2014}\x{2013}-]|[\x{10}\x{12}]|\x{2}\d+\x{3})'(?=\S)/u", "$1\u{2018}", $s) ?? $s;
         $s = str_replace("'", "\u{2019}", $s);
         // virgolette doppie
-        $s = preg_replace('/(^|[\s(\[{\x{2014}\x{2013}-]|[\x{10}-\x{13}])"(?=\S)/u', "$1\u{201C}", $s) ?? $s;
+        $s = preg_replace('/(^|[\s(\[{\x{2014}\x{2013}-]|[\x{10}\x{12}])"(?=\S)/u', "$1\u{201C}", $s) ?? $s;
         $s = str_replace('"', "\u{201D}", $s);
         return $s;
     }
@@ -275,7 +310,7 @@ final class TpsMarkdown
         while (isset($this->slugs[$id]) && $id !== $base) { $k++; $id = "$base-$k"; }
         $this->slugs[$base] = $k + 1;
         $this->slugs[$id] ??= 1;
-        return $id;
+        return str_ends_with($id, '-') ? substr($id, 0, -1) : $id; // come rehypeHeadingIds di Astro
     }
 
     private static function esc(string $s): string { return str_replace(['&', '<', '>'], ['&#x26;', '&#x3C;', '>'], $s); }

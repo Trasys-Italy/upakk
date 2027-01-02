@@ -175,6 +175,21 @@
    "id": "caso",
    "md": "1) parentesi\n2) seconda",
    "html": "<ol>\n<li>parentesi</li>\n<li>seconda</li>\n</ol>"
+  },
+  {
+   "id": "caso",
+   "md": "![Una foto dell'ufficio](/media/2027/01/foto.webp)\n\nTesto.",
+   "html": "<p><img src=\"/media/2027/01/foto.webp\" alt=\"Una foto dell&#x27;ufficio\"></p>\n<p>Testo.</p>"
+  },
+  {
+   "id": "caso",
+   "md": "Testo con ![alt \"tra virgolette\" & *corsivo*](/x/a-b.webp \"Titolo\") in mezzo e [![foto](/f.webp)](/pagina/).",
+   "html": "<p>Testo con <img src=\"/x/a-b.webp\" alt=\"alt &#x22;tra virgolette&#x22; &#x26; corsivo\" title=\"Titolo\"> in mezzo e <a href=\"/pagina/\"><img src=\"/f.webp\" alt=\"foto\"></a>.</p>"
+  },
+  {
+   "id": "caso",
+   "md": "Collegamento con codice: [`SKILL.md`](/blog/skill/) e **`grassetto`**.",
+   "html": "<p>Collegamento con codice: <a href=\"/blog/skill/\"><code>SKILL.md</code></a> e <strong><code>grassetto</code></strong>.</p>"
   }
  ]
 }
